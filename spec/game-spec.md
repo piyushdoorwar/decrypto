@@ -411,6 +411,16 @@ The patterns, not the code: Ahaarly's sign-in runs on .NET and Android, and this
 3. The audience is External and stays on Testing for now, with players of the trial game added as test users. Publish it once the home and privacy pages (PUB-03) are live, then ask for the brand check (PUB-02).
 4. Done, 27 December 2026: the public contact address is `decrypto@piyushdoorwar.com`, forwarded by Cloudflare Email Routing.
 
+### 11.4 Practice bots
+
+These let one person try the game without gathering three others. They are for the test version. A setting turns them off, and they are off at the public opening unless we decide otherwise.
+
+- **BOT-01** In the lobby, the host can add a bot, up to the room's limit of eight. Bots are named and marked "Bot", and can be moved or removed like anyone else.
+- **BOT-02** Bots get ready, agree to new words, give real clues from our own list, and make their guesses a couple of seconds at a time.
+- **BOT-03** A bot never decides for a person. When a person on its team can guess, it waits for their suggestion and confirms it.
+- **BOT-04** Bots do not understand clues. When only bots are guessing, they decode correctly about 85% of the time and intercept about 15% of the time.
+- **BOT-05** A bot is never host, and bots stop when no person is connected.
+
 ## 12. Name and wording
 
 The game is called **Decrypto**.
@@ -440,7 +450,7 @@ Target: ready to play on 31 December 2026, with a full trial game on real phones
 - Naming the words as a tie-break (END-08). A level game would be a draw until then
 - Moving a seat between devices (AUTH-07). The second device would be refused instead
 
-**Not planned:** in-game chat or voice, spectators, player statistics, computer players, more than two teams.
+**Not planned:** in-game chat or voice, spectators, player statistics, more than two teams, and computer players beyond the practice bots of the test version.
 
 **Test version.** Live at `decrypto.piyushdoorwar.com` since 27 December 2026, hidden from search engines. The address itself is not locked: anyone who has it can open the page. At the public opening, remove the no-search header.
 
