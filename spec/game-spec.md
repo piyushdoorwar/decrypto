@@ -305,6 +305,7 @@ The sketches show order and emphasis, not final artwork.
 ```
 
 - **UI-15** Tap a coin and it fills the next empty space. Tap a filled space to clear it. A used coin fades, because digits never repeat.
+- **UI-15a** Coins can also be dragged. Drop one anywhere on a clue's column to place it, on a filled space to replace what is there, or from one space to another to swap them. A coin dropped elsewhere goes back. Tapping always does everything dragging can, for people who cannot drag.
 - **UI-16** In Decode, the coins show your secret words. In Intercept, they show the other team's past clues under each number, because the words are unknown.
 - **UI-17** A teammate's draft appears as it changes, with their name.
 
