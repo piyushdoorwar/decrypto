@@ -1,7 +1,8 @@
 import { useMove } from './hooks.ts';
-import { Coin, list, nameOf, Problem, Ticket } from './pieces.tsx';
+import { Coin, nameOf, Problem, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { Shell } from './Shell.tsx';
+import { WaitList } from './WaitList.tsx';
 import { useTeams } from './teams.tsx';
 
 export function HideWords({ hidden, setHidden }: Pick<PlayProps, 'hidden' | 'setHidden'>) {
@@ -22,19 +23,20 @@ export function YourWords(play: PlayProps) {
   const { view, game, team, room } = play;
   const { move, busy, problem } = useMove(room);
   const ready = game.ready.includes(view.you);
-  const slow = view.players.filter(p => p.team && p.connected && !game.ready.includes(p.id));
   const { askedBy, done } = game.swap;
   const title = `${TEAM[team]}, these are your words`;
   return (
     <Shell {...play} table={team} title={title} foot={<>
       <Problem>{problem?.message}</Problem>
-      {ready && <p>Waiting for {list(slow.map(p => p.name)) || 'the others'}.</p>}
       <button className="go" disabled={busy || ready} onClick={() => void move({ type: 'ready' })}>{ready ? "You're ready" : 'Ready'}</button>
       {ready && view.hostId === view.you && <button className="link" disabled={busy} onClick={() => void move({ type: 'begin' })}>Start without waiting</button>}
     </>}>
       <div className="row"><h1>{title}</h1><HideWords {...play} /></div>
       <WordTicket {...play} />
       <p>Keep them secret from {TEAM[team === 'm' ? 'i' : 'm']}. You'll use the same four words all game.</p>
+      {ready && <WaitList items={view.players.filter(p => p.team).sort((a, b) => (a.team === b.team ? 0 : a.team === 'm' ? -1 : 1)).map(p => ({
+        key: p.id, team: p.team!, who: nameOf(view, p.id), done: game.ready.includes(p.id), doing: 'Reading', did: 'Ready', away: !p.connected,
+      }))} />}
       {!done && (askedBy === view.you
         ? <p>A teammate has to agree to new words.</p>
         : <div>

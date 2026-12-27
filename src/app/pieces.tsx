@@ -30,6 +30,11 @@ export function Symbol({ team }: { team: Team }) {
   );
 }
 
+/** A tick or a cross, always next to a word. */
+export function Mark({ right }: { right: boolean }) {
+  return <svg className="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden="true"><path d={right ? 'M3 13l6 6L21 5' : 'M5 5l14 14M19 5L5 19'} /></svg>;
+}
+
 export type Player = View['players'][number];
 export const nameOf = (view: View, id: string | null | undefined) =>
   id === view.you ? 'You' : view.players.find(p => p.id === id)?.name ?? 'A player who left';
@@ -45,9 +50,9 @@ export function list(names: readonly string[]): string {
 export function SoundSwitch() {
   const [on, setOn] = useSound();
   return (
-    <div className="row">
+    <div className="row setting">
       <span id="sound">Sound on this phone</span>
-      <button className="link" role="switch" aria-checked={on} aria-labelledby="sound" onClick={() => setOn(!on)}>{on ? 'On' : 'Off'}</button>
+      <button className="switch" role="switch" aria-checked={on} aria-labelledby="sound" onClick={() => setOn(!on)}><span>{on ? 'On' : 'Off'}</span><i /></button>
     </div>
   );
 }

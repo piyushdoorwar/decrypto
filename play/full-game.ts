@@ -37,6 +37,16 @@ try {
     if (round === 3) await t.shot(waiting, '06-waiting');
     await t.write(givers[0]!.page);
     await givers[0]!.page.getByRole('heading', { name: 'Your clues are in' }).waitFor();
+    // UI-25: who is done and who is not.
+    const rows = givers[0]!.page.locator('.waits li');
+    assert.deepEqual([await rows.count(), await rows.filter({ hasText: 'Clues sent' }).count(), await rows.filter({ hasText: 'Writing clues' }).count()], [2, 1, 1]);
+    if (round === 1) await givers[0]!.page.waitForTimeout(400);
+    if (round === 1) await t.shot(givers[0]!.page, '05-waiting');
+    if (round === 1 && t.shots) { // the same step on a computer
+      await givers[0]!.page.setViewportSize({ width: 1280, height: 900 });
+      await t.shot(givers[0]!.page, '05-waiting-computer');
+      await givers[0]!.page.setViewportSize({ width: 360, height: 740 });
+    }
     await t.write(givers[1]!.page);
     await t.host.getByText(/Which numbers|Crack|straight face/).first().waitFor();
     if (round === 1) {

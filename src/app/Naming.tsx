@@ -5,6 +5,7 @@ import { useMove } from './hooks.ts';
 import { Coin, Problem, rival, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { HostHelp, Shell } from './Shell.tsx';
+import { WaitList } from './WaitList.tsx';
 import { useTeams } from './teams.tsx';
 
 /** The tie-break: name the other team's words, then mark theirs (END-08). */
@@ -23,7 +24,7 @@ function NameWords(play: PlayProps) {
   return (
     <Shell {...play} table={them} title={title} foot={<>
       <Problem>{problem?.message}</Problem>
-      {sent ? <p>Waiting for {TEAM[them]}.</p> : <>
+      {!sent && <>
         <p>One of you sends for the whole team, so agree first.</p>
         <button className="go" disabled={busy || view.pausedAt !== null || answers.every(a => !a.trim())} onClick={() => void move({ type: 'nameWords', words: answers })}>Send our answers</button>
       </>}
@@ -45,6 +46,7 @@ function NameWords(play: PlayProps) {
           ))}
         </Ticket>
       )}
+      {sent && <WaitList items={(['m', 'i'] as const).map(t => ({ key: t, team: t, who: TEAM[t], done: game.tieBreak!.answered[t], doing: 'Naming words', did: 'Answers sent' }))} />}
       <section className="part"><h2 className="small">Their clues</h2><ClueGrid game={game} side={them} /></section>
     </Shell>
   );
@@ -63,7 +65,7 @@ function MarkAnswers(play: PlayProps) {
   return (
     <Shell {...play} table={team} title={title} foot={<>
       <Problem>{problem?.message}</Problem>
-      {marked ? <p>Marked. Waiting for {TEAM[them]} to mark yours.</p> : <button className="go" disabled={busy || view.pausedAt !== null} onClick={() => void move({ type: 'mark', marks })}>Done marking</button>}
+      {!marked && <button className="go" disabled={busy || view.pausedAt !== null} onClick={() => void move({ type: 'mark', marks })}>Done marking</button>}
       <HostHelp {...play} />
     </>}>
       <div><h1>{title}</h1><p className="sub">Be fair: small spelling differences are fine.</p></div>
@@ -83,6 +85,7 @@ function MarkAnswers(play: PlayProps) {
           </div>
         ))}
       </Ticket>
+      {marked && <WaitList items={(['m', 'i'] as const).map(t => ({ key: t, team: t, who: TEAM[t], done: !!game.tieBreak!.marks[rival(t)], doing: 'Marking', did: 'Marked' }))} />}
     </Shell>
   );
 }

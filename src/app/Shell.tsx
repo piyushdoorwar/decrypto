@@ -28,7 +28,7 @@ export function Shell({ table, title, children, foot, ...play }: PlayProps & { t
   const { view, tab, setTab, team } = play;
   const tabs: [Tab, string][] = [['play', 'Play'], ['clues', 'Clues'], ['help', 'Help']];
   return (
-    <div className={`screen ${table ?? ''}`}>
+    <div className={`screen game ${table ?? ''}`}>
       <ScoreBar view={view} right={<Clock {...play} />} />
       <TimeLine {...play} />
       <p className="hush" aria-live="polite">{title}</p>

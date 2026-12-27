@@ -79,6 +79,26 @@ h3 { margin: 0; font-size: var(--body); font-weight: 700; }
 .row > h1 { flex: 1 1 9rem; }
 .row > .link { flex: none; max-width: 100%; }
 .link:disabled { opacity: .5; }
+.foot > p { text-align: center; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 8px; margin-top: 8px; }
+.pair .second { padding-inline: 8px; }
+.switch { min-height: 48px; display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.switch i { width: 56px; height: 32px; padding: 4px; border: var(--line); border-radius: 8px; }
+.switch i::before { content: ""; display: block; width: 24px; height: 100%; border-radius: 4px; background: currentColor; transition: transform .15s; }
+.switch[aria-checked=true] i { background: var(--ink); color: var(--white); }
+.switch[aria-checked=true] i::before { transform: translateX(21px); }
+
+/* Waiting (UI-25) */
+.waits li { min-height: 56px; padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; border-bottom: var(--line); }
+.waits li:last-child { border: 0; }
+.waits .word { flex: 1 1 5rem; }
+.waits li > span:last-child { display: flex; align-items: center; gap: 6px; }
+.waits .right { font-weight: 600; }
+.dots { display: inline-flex; gap: 4px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: wait 1.2s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; }
+.dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes wait { 0%, 60%, 100% { opacity: .25; transform: none; } 30% { opacity: 1; transform: translateY(-4px); } }
 .part { display: grid; gap: 8px; }
 .code { font-size: min(var(--code), 15vw); font-weight: 800; font-stretch: 110%; letter-spacing: .06em; line-height: 1.25; }
 .problem { padding: 8px 16px; border-radius: 8px; background: var(--white); color: var(--wrong); font-weight: 600; }
@@ -103,7 +123,8 @@ h3 { margin: 0; font-size: var(--body); font-weight: 700; }
 /* With room to spare, the parts stay together in the middle (UI-01). */
 @media (min-width: 600px) and (min-height: 600px) {
   .front { justify-content: center; }
-  .front > main { flex: none; }
+  .front > main, .game > main { flex: none; }
+  .game > .tabs { margin-top: auto; }
 }
 .join { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; }
 .code-field { letter-spacing: .06em; }

@@ -65,9 +65,14 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
         </div>
         {team('m')}
         {team('i')}
-        <div className="row">
-          <span>{COUNT[view.players.length]} {view.players.length === 1 ? 'player' : 'players'}</span>
-          {host && view.players.length > 2 && <button className="link" disabled={busy} onClick={() => void move({ type: 'shuffle' })}>Shuffle teams</button>}
+        <div>
+          <p className="lab">{COUNT[view.players.length]} {view.players.length === 1 ? 'player' : 'players'}</p>
+          {host && (
+            <div className="pair">
+              {view.bots && view.players.length < 8 && <button className="second" disabled={busy} onClick={() => void move({ type: 'addBot' })}>Add a practice bot</button>}
+              {view.players.length > 2 && <button className="second" disabled={busy} onClick={() => void move({ type: 'shuffle' })}>Shuffle teams</button>}
+            </div>
+          )}
         </div>
         <div>
           <p className="lab" id="minutes">Minutes for each step</p>
@@ -88,9 +93,6 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
           ) : <p>{PACKS[view.pack].name}</p>}
         </div>
         <SoundSwitch />
-        {host && view.bots && view.players.length < 8 && (
-          <div><button className="link" disabled={busy} onClick={() => void move({ type: 'addBot' })}>Add a practice bot</button></div>
-        )}
         <Problem>{problem?.message}</Problem>
       </main>
       <div className="foot">
@@ -99,7 +101,7 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
         ) : host ? (
           <>
             <button className="go" disabled={busy} onClick={() => void move({ type: 'start' })}>Start the game</button>
-            {view.players.length < 8 && <button className="link" onClick={() => void invite()}>Invite more players</button>}
+            {view.players.length < 8 && <button className="second" onClick={() => void invite()}>Invite more players</button>}
           </>
         ) : (
           <><p>Waiting for {hostName} to start the game.</p><button className="go" onClick={() => void invite()}>Invite more players</button></>

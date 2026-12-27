@@ -7,6 +7,7 @@ import { Coin, list, nameOf, Problem, rival, spaced, Ticket } from './pieces.tsx
 import type { PlayProps } from './RoomScreen.tsx';
 import { play as sound } from './sound.ts';
 import { HostHelp, Shell } from './Shell.tsx';
+import { WaitList } from './WaitList.tsx';
 import { HideWords } from './YourWords.tsx';
 import { useTeams } from './teams.tsx';
 
@@ -113,17 +114,20 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
 /** Nothing left for this player to guess. A clue-giver can watch, but not react (RND-15). */
 function Watch({ giver, ...play }: PlayProps & { giver: boolean }) {
   const { TEAM } = useTeams();
-  const { view, game, team } = play;
+  const { game, team } = play;
   const live = game.live!;
   const watching = giver && !settled(live.decode);
-  const waitFor = [
-    ...(watching ? view.players.filter(p => p.team === team && p.id !== view.you && p.connected).map(p => p.name) : []),
-    ...(!live.theyLocked.decode || !live.theyLocked.intercept ? [TEAM[rival(team)]] : []),
+  const them = rival(team);
+  const steps = [
+    { team, kind: 'decode', done: settled(live.decode) },
+    ...(live.intercept ? [{ team, kind: 'intercept', done: settled(live.intercept) }] : []),
+    { team: them, kind: 'decode', done: live.theyLocked.decode },
+    ...(live.intercept ? [{ team: them, kind: 'intercept', done: live.theyLocked.intercept }] : []),
   ];
   const title = watching ? 'Your team is guessing. Keep a straight face' : 'Your guesses are locked';
   const own = live.clues![team];
   return (
-    <Shell {...play} table={team} title={title} foot={<><p>Waiting for {list(waitFor) || 'the reveal'}.</p><HostHelp {...play} /></>}>
+    <Shell {...play} table={team} title={title} foot={<HostHelp {...play} />}>
       <h1>{title}</h1>
       {own && (
         <Ticket className="slots">
@@ -131,6 +135,9 @@ function Watch({ giver, ...play }: PlayProps & { giver: boolean }) {
         </Ticket>
       )}
       {!own && <p>Your team sent no clues this round.</p>}
+      <WaitList items={steps.map(({ team: t, kind, done }) => ({
+        key: `${t}-${kind}`, team: t, who: TEAM[t], done, doing: kind === 'decode' ? 'Decoding' : 'Intercepting', did: kind === 'decode' ? 'Decode locked' : 'Intercept locked',
+      }))} />
     </Shell>
   );
 }

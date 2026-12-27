@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { judge, type Team } from '../rules.ts';
 import { useMove } from './hooks.ts';
-import { Coin, nameOf, Problem, rival, Symbol } from './pieces.tsx';
+import { Coin, Mark, nameOf, Problem, rival, Symbol } from './pieces.tsx';
 import { ReactionBar } from './Reactions.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { ScoreBar } from './Shell.tsx';
@@ -99,7 +99,7 @@ function Verdict({ team, code, guess, right, word, none, className, delay }: {
       <div>
         <p className="lab">{TEAM[team]}</p>
         <p className={`word ${right ? 'right' : 'wrong'}`}>
-          <svg className="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden="true"><path d={right ? 'M3 13l6 6L21 5' : 'M5 5l14 14M19 5L5 19'} /></svg>
+          <Mark right={right} />
           {word}
         </p>
       </div>
