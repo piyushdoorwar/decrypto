@@ -37,7 +37,7 @@ export function HowToPlay() {
       </section>
       <section>
         <h3>Fair clues</h3>
-        <p>Clue the meaning of the word, not its spelling, its length or its number. Use up to three words, in any language. You can't repeat a clue or use your secret words.</p>
+        <p>Clue the meaning of the word, not its spelling, its length or its number. Use a single word, in any language. You can't repeat a clue or use your secret words.</p>
       </section>
       <p className="teams"><Symbol team="m" /> {TEAM.m} <Symbol team="i" /> {TEAM.i}</p>
     </div>

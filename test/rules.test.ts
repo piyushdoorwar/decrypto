@@ -255,17 +255,18 @@ test('RND-05 and RND-06 clue checks', () => {
   const own = ['Moon', 'Mango', 'Railway', 'Café'];
   const bad = (clue: string, used: string[] = []) => clueError(clue, own, used);
   assert.equal(bad('night'), null);
-  assert.equal(bad('band baaja baraat'), null);
+  assert.match(bad('band baaja baraat')!, /Only one word/);
   assert.equal(bad('चाँद'), null);
   assert.equal(bad('R2D2'), null);
   assert.match(bad('')!, /Write a clue/);
-  assert.match(bad('one two three four')!, /three words/);
+  for (const two of ['full tide', 'full/tide', 'full_tide', 'full.tide', 'full,tide']) assert.match(bad(two)!, /Only one word/, two);
+  for (const one of ['T-shirt', "rock'n'roll", 'चाँदनी', ' tide ', 'tide!']) assert.equal(bad(one), null, one);
   assert.match(bad('x'.repeat(41))!, /40 characters/);
   assert.match(bad('party \u{1F389}')!, /emojis/);
   assert.match(bad('...')!, /letter/);
   assert.match(bad('MOONlight')!, /your word Moon/);
   assert.match(bad('cafe')!, /your word Café/);
-  assert.match(bad(' Night  Sky ', ['night sky'])!, /already used/);
+  assert.match(bad(' NIGHT ', ['night'])!, /already used/);
   assert.equal(bad('काला', ['कल']), null, 'Hindi vowel signs make a different word');
 });
 

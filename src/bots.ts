@@ -79,9 +79,9 @@ export function writeClues(g: Game, team: Team, code: readonly number[], random:
     const ideas = HINTS.get(words[digit - 1]!) ?? [];
     const allowed = (clue: string) => clueError(clue, words, [...used, ...out]) === null;
     let choices = ideas.filter(allowed);
-    // A long game can use up the ideas, so put two together.
-    if (!choices.length) choices = ideas.flatMap(a => ideas.filter(b => b !== a).map(b => `${a} ${b}`)).filter(allowed);
-    out.push(choices.length ? pick(choices, random) : `hint ${used.length + out.length + 1}`);
+    // Six rounds can use up the ideas, so join two.
+    if (!choices.length) choices = ideas.flatMap(a => ideas.filter(b => b !== a).map(b => `${a}-${b}`)).filter(allowed);
+    out.push(choices.length ? pick(choices, random) : `hint${used.length + out.length + 1}`);
   }
   return out;
 }

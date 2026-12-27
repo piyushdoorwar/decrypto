@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { clueError } from '../rules.ts';
+import { clueError, oneWord } from '../rules.ts';
 import { useKept, useMove, type Game } from './hooks.ts';
 import { Coin, Problem, rival, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
@@ -45,17 +45,18 @@ export function GiveClues(play: PlayProps) {
       <HostHelp {...play} />
     </>}>
       <div><div className="row"><h1>Give a clue for each word</h1><HideWords {...play} /></div>
-        <p className="sub">Clear for your team, hard for {TEAM[rival(team)]}. They see your clues too, and will try to name your words in the final.</p></div>
+        <p className="sub">One word each. Clear for your team, hard for {TEAM[rival(team)]}. They see your clues too, and will try to name your words in the final.</p></div>
       <Ticket>
         {digits.map((d, k) => {
-          const error = (checked[k] && clues[k] ? errors[k] : null) ?? (problem?.field === k ? problem.message : null);
+          // A second word is pointed out at once. The rest can wait until the box is left.
+          const error = (clues[k] && (checked[k] || !oneWord(clues[k])) ? errors[k] : null) ?? (problem?.field === k ? problem.message : null);
           const past = cluesFor(game, team, d);
           return (
             <div className="clue" key={d}>
               <Coin digit={d} team={team} />
               <div>
                 <label className="word" htmlFor={`clue-${k}`}>{hidden ? 'Hidden word' : game.words[d - 1]}</label>
-                <input id={`clue-${k}`} ref={el => { boxes.current[k] = el; }} className="field" value={clues[k]} maxLength={40} placeholder="Your clue"
+                <input id={`clue-${k}`} ref={el => { boxes.current[k] = el; }} className="field" value={clues[k]} maxLength={40} placeholder="One word"
                   autoComplete="off" autoCapitalize="none" enterKeyHint={k < 2 ? 'next' : 'done'} aria-invalid={error ? true : undefined} aria-describedby={`note-${k}`}
                   onChange={e => { setClues(clues.map((c, j) => (j === k ? e.target.value : c))); setChecked(checked.map((c, j) => (j === k ? false : c))); }}
                   onBlur={() => setChecked(c => c.map((x, j) => x || j === k))}

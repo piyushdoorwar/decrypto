@@ -15,18 +15,18 @@ try {
   await t.begin();
   const [giver] = await t.givers();
   const page = giver!.page;
-  await page.locator('#clue-0').fill('half typed');
+  await page.locator('#clue-0').fill('half-typed');
   await page.reload();
-  assert.equal(await page.locator('#clue-0').inputValue(), 'half typed', 'typing survives a reload');
+  assert.equal(await page.locator('#clue-0').inputValue(), 'half-typed', 'typing survives a reload');
   assert.deepEqual((await page.locator('.clue .coin').allInnerTexts()).map(Number), giver!.code);
 
   // Another player's move must not disturb typing.
-  await page.locator('#clue-1').pressSequentially('still', { delay: 5 });
+  await page.locator('#clue-1').pressSequentially('stil', { delay: 5 });
   const other = t.pages.find(p => p !== page)!;
   await other.reload();
   await other.getByRole('button', { name: 'Play', exact: true }).waitFor();
-  await page.keyboard.type(' here');
-  assert.equal(await page.locator('#clue-1').inputValue(), 'still here');
+  await page.keyboard.type('l-here');
+  assert.equal(await page.locator('#clue-1').inputValue(), 'still-here');
 
   // Offline, then back.
   await page.context().setOffline(true);

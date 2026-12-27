@@ -1,66 +1,66 @@
 // Clue ideas for the practice bots (BOT-02), one line for each word in words.ts.
 const LINES = `
 Mango: juice, summer, pulp, orchard, Alphonso
-Coconut: beach, chutney, palm, hard shell, water inside
+Coconut: beach, chutney, palm, Kerala, shell
 Banana: peel, yellow, bunch, milkshake, slippery
 Onion: tears, layers, bhaji, chopping, pink
-Ginger: tea, root, sore throat, spicy, redhead
-Pepper: sneeze, black, grinder, salt's friend, steak
+Ginger: tea, root, spicy, redhead, adrak
+Pepper: sneeze, black, grinder, steak, spice
 Honey: bees, sweet, golden, jar, bear
 Sugar: cube, sweet, cane, diabetes, crystals
 Pickle: jar, sour, lime, grandmother, oily
-Noodles: Maggi, slurp, chopsticks, two minutes, Chinese
-Biscuit: tea time, dunk, crumbs, Parle, crunchy
+Noodles: Maggi, slurp, chopsticks, Chinese, ramen
+Biscuit: dunk, crumbs, Parle, crunchy, Oreo
 Popcorn: cinema, burst, maize, bucket, microwave
 Chocolate: Valentine, cocoa, dark, bar, melts
 Lemon: sour, nimbu, squeeze, yellow, soda
 Potato: chips, samosa, mashed, underground, starch
 Pumpkin: Halloween, orange, carve, carriage, pie
-Peanut: chikki, shell, allergy, elephant snack, roadside
-Mushroom: umbrella shape, forest, fungus, pizza, damp
+Peanut: chikki, shell, allergy, roadside, butter
+Mushroom: forest, fungus, pizza, damp, toadstool
 Garlic: vampire, cloves, naan, smell, bread
 Kettle: whistle, boil, steam, hostel, tea
-Spoon: stir, soup, cutlery, ladle's child, medicine dose
+Spoon: stir, soup, cutlery, sugar, ladle
 Plate: dinner, thali, serve, smash, crockery
-Bottle: cork, milk, thirsty, message inside, recycle
-Bucket: bath, mop, handle, list, ice challenge
+Bottle: cork, milk, thirsty, recycle, cap
+Bucket: bath, mop, handle, list, mug
 Oven: bake, hot, cake, preheat, pizza
 Knife: sharp, cut, butcher, chopping, blade
 Basket: picnic, fruit, woven, shopping, laundry
 Lunchbox: office, tiffin, dabba, school, Mumbai
-Teacup: saucer, storm, chai, porcelain, small handle
-Candle: wax, power cut, flame, birthday, wick
+Teacup: saucer, storm, chai, porcelain, sip
+Candle: wax, flame, birthday, wick, blackout
 Matchbox: strike, fire, tiny, sticks, kitchen
-Broom: sweep, witch, dust, Harry's ride, corner
-Mirror: reflection, selfie, seven years, vanity, glass
+Broom: sweep, witch, dust, corner, jhadu
+Mirror: reflection, selfie, vanity, glass, Snow-White
 Pillow: sleep, soft, feathers, fight, head
 Blanket: winter, cosy, bed, warm, wool
 Curtain: window, stage, drape, privacy, rod
-Ladder: climb, snakes, steps, painter, bad luck
+Ladder: climb, snakes, steps, painter, rungs
 Hammer: nail, Thor, bang, tool, carpenter
 Railway: platform, track, station, coolie, signal
 Aeroplane: pilot, runway, wings, take-off, clouds
-Rickshaw: three wheels, meter, auto, driver, narrow lanes
-Bicycle: pedal, chain, two wheels, helmet, eco
-Tractor: farm, plough, big wheels, field, Punjab
+Rickshaw: meter, auto, driver, three-wheeler, fare
+Bicycle: pedal, chain, helmet, eco, Hercules
+Tractor: farm, plough, field, Punjab, harvest
 Ambulance: siren, emergency, 108, patient, hurry
 Submarine: periscope, underwater, navy, torpedo, deep
 Helicopter: rotor, hover, chopper, helipad, rescue
 Rocket: ISRO, launch, space, Diwali, countdown
-Truck: highway, cargo, horn please, dhaba, heavy
-Ferry: crossing, harbour, boat, passengers, island hop
-Scooter: Vespa, helmet, Bajaj, two wheels, kick start
-Bridge: river, cross, Howrah, London, card game
-Tunnel: dark, underground, mountain, light at end, metro
-Airport: check-in, luggage, passport, duty free, runway
+Truck: highway, cargo, dhaba, heavy, Horn-OK-Please
+Ferry: crossing, harbour, boat, passengers, river
+Scooter: Vespa, helmet, Bajaj, kick-start, two-wheeler
+Bridge: river, cross, Howrah, London, Setu
+Tunnel: dark, underground, mountain, metro, train
+Airport: check-in, luggage, passport, runway, flights
 Harbour: ships, dock, port, anchor, Sydney
-Highway: toll, fast, lanes, road trip, trucks
-Petrol: pump, fuel, price hike, litre, car
+Highway: toll, fast, lanes, trucks, NH44
+Petrol: pump, fuel, litre, car, queue
 Helmet: safety, head, biker, batsman, fine
-Traffic: jam, signal, horn, Bengaluru, red light
+Traffic: jam, signal, horn, Bengaluru, rush-hour
 Moon: tide, night, Chandrayaan, crescent, Armstrong
-Rainbow: seven, colours, after rain, arc, pot of gold
-Thunder: loud, storm, lightning's partner, clouds, rumble
+Rainbow: seven, colours, arc, rain, VIBGYOR
+Thunder: loud, storm, clouds, rumble, Thor
 Desert: camel, sand, Thar, oasis, dunes
 Volcano: lava, erupt, ash, Pompeii, crater
 Island: surrounded, castaway, Andaman, beach, Robinson
@@ -70,85 +70,85 @@ Waterfall: Niagara, Jog, cascade, spray, cliff
 Forest: trees, Mowgli, jungle, green, wild
 Beach: Goa, sand, waves, sunbathe, shells
 Glacier: ice, melting, slow, Siachen, polar
-Cloud: fluffy, sky, storage, grey, rain maker
+Cloud: fluffy, sky, storage, grey, rain
 Earthquake: shake, Richter, tremor, collapse, plates
-Monsoon: umbrella, Kerala, June, puddles, pakora weather
-Shadow: follows you, dark, sun, puppet, silhouette
+Monsoon: umbrella, Kerala, June, puddles, rains
+Shadow: dark, sun, puppet, silhouette, follows
 Sunrise: morning, east, dawn, Kanyakumari, early
 Planet: orbit, Mars, round, Saturn, solar
 Comet: tail, Halley, space, icy, streak
 Ocean: Pacific, deep, whale, waves, blue
 Elephant: trunk, tusk, Ganesha, memory, huge
-Tiger: stripes, national animal, Sundarbans, roar, safari
-Peacock: feathers, dance, national bird, blue, proud
-Camel: hump, Rajasthan, desert ship, thirsty, spit
-Monkey: banana lover, mischief, tail, Hanuman, tree
+Tiger: stripes, Sundarbans, roar, safari, Bengal
+Peacock: feathers, dance, blue, proud, national
+Camel: hump, Rajasthan, thirsty, spit, desert
+Monkey: mischief, tail, Hanuman, tree, banana
 Crocodile: tears, jaws, swamp, handbag, reptile
-Parrot: talks, green, pirate's shoulder, repeat, beak
-Butterfly: caterpillar, wings, stomach nerves, colourful, cocoon
-Spider: web, eight legs, Peter Parker, fly trap, creepy
-Tortoise: slow, shell, hare, long life, race winner
-Rabbit: carrot, hop, ears, magician's hat, burrow
+Parrot: talks, green, repeat, beak, pirate
+Butterfly: caterpillar, wings, colourful, cocoon, flutter
+Spider: web, creepy, eight-legs, Marvel, silk
+Tortoise: slow, shell, hare, old, Aesop
+Rabbit: carrot, hop, ears, burrow, Easter
 Dolphin: smart, leap, friendly, sonar, sea
-Octopus: eight arms, ink, tentacles, suckers, Paul
+Octopus: ink, tentacles, suckers, Paul, eight
 Penguin: tuxedo, Antarctica, waddle, ice, Pingu
-Giraffe: long neck, tall, spots, Africa, treetop
+Giraffe: tall, spots, Africa, treetop, neck
 Snake: venom, slither, charmer, Nag, ladders
-Eagle: soar, sharp eyes, America, talons, nest
-Goat: horns, bleat, eats anything, Messi, hill
+Eagle: soar, America, talons, nest, bald
+Goat: horns, bleat, Messi, hill, beard
 Mosquito: bite, buzz, malaria, coil, net
 Wedding: band, shaadi, bride, mehendi, garlands
 Birthday: cake, candles, gift, yearly, balloons
 Festival: Diwali, holiday, celebrate, sweets, crowd
 Lantern: Diwali, glow, paper, kandil, hang
-Firework: Diwali, bang, sky, sparkle, new year
+Firework: Diwali, bang, sky, sparkle, rocket
 Balloon: helium, pop, party, inflate, float
 Garland: flowers, marigold, bride, temple, welcome
 Drum: beat, sticks, dhol, Ringo, loud
-Guitar: strings, strum, rock star, chords, six
+Guitar: strings, strum, chords, six, Hendrix
 Flute: Krishna, blow, bamboo, holes, Chaurasia
-Piano: keys, black and white, Mozart, concert, pedals
-Trumpet: brass, blow, jazz, announcement, elephant sound
-Dance: Bharatanatyam, steps, floor, Prabhu Deva, rhythm
-Theatre: stage, actor, curtain call, drama, Broadway
+Piano: keys, Mozart, concert, pedals, eighty-eight
+Trumpet: brass, blow, jazz, announcement, Armstrong
+Dance: Bharatanatyam, steps, floor, rhythm, Garba
+Theatre: stage, actor, drama, Broadway, curtain
 Circus: clown, tent, trapeze, joker, ring
 Carnival: Rio, parade, rides, masks, Goa
 Puppet: strings, kathputli, Pinocchio, hand, control
-Magician: wand, rabbit, abracadabra, tricks, top hat
+Magician: wand, rabbit, abracadabra, tricks, hat
 Orchestra: conductor, violins, symphony, baton, musicians
 Microphone: singer, stage, mute, karaoke, loud
 Cricket: bat, Sachin, wicket, IPL, insect
-Football: goal, Messi, kick, World Cup, referee
+Football: goal, Messi, kick, referee, FIFA
 Chess: king, checkmate, Anand, board, sixty-four
 Kite: Uttarayan, string, fly, wind, manjha
 Carrom: striker, queen, pockets, powder, board
 Badminton: shuttle, Sindhu, racket, net, smash
-Wrestling: Dangal, akhada, mud, pin down, Phogat
+Wrestling: Dangal, akhada, mud, Phogat, WWE
 Marathon: run, forty-two, Greek, exhausted, long
 Trophy: winner, cup, shiny, lift, cabinet
-Umpire: finger up, no ball, white coat, decision, neutral
+Umpire: decision, neutral, lbw, cricket, finger
 Stadium: crowd, floodlights, Wankhede, seats, match
 Medal: Olympics, gold, Neeraj, podium, neck
 Swimming: pool, goggles, Phelps, freestyle, float
 Archery: arrow, target, Arjuna, bow, bullseye
 Dice: six, Ludo, roll, Shakuni, cube
 Puzzle: jigsaw, pieces, brain, solve, crossword
-Swing: park, back and forth, jhula, playground, ropes
-Hockey: stick, Dhyan Chand, Chak De, goalie, puck
-Gymnast: flip, flexible, Dipa, balance beam, somersault
-Referee: whistle, red card, football, cards, rules
-Doctor: stethoscope, clinic, prescription, white coat, apple away
-Teacher: classroom, blackboard, homework, September fifth, chalk
+Swing: park, jhula, playground, ropes, pendulum
+Hockey: stick, goalie, puck, Dhyan-Chand, astroturf
+Gymnast: flip, flexible, Dipa, somersault, cartwheel
+Referee: whistle, football, cards, rules, Collina
+Doctor: stethoscope, clinic, prescription, injection, hospital
+Teacher: classroom, blackboard, homework, chalk, Miss
 Farmer: crops, field, harvest, tractor, soil
 Soldier: border, army, salute, uniform, brave
-Pilot: cockpit, captain, fly, aviator glasses, take-off
+Pilot: cockpit, captain, fly, take-off, airline
 Barber: haircut, scissors, salon, shave, chair
 Tailor: stitch, measure, darzi, blouse, tape
 Carpenter: wood, saw, furniture, Jesus, nails
-Astronaut: space, Rakesh Sharma, floating, NASA, suit
-Detective: Sherlock, clues, Byomkesh, magnifying glass, mystery
-Judge: court, gavel, order order, verdict, wig
-Chef: kitchen, Sanjeev Kapoor, tall hat, recipe, restaurant
+Astronaut: space, floating, NASA, suit, moon
+Detective: Sherlock, clues, Byomkesh, mystery, magnifier
+Judge: court, gavel, verdict, wig, hammer
+Chef: kitchen, recipe, restaurant, apron, cook
 Painter: brush, Picasso, canvas, easel, walls
 Fisherman: net, boat, catch, hook, patience
 Potter: wheel, clay, Harry, pots, kumbhar
@@ -161,26 +161,26 @@ Temple: bell, prayer, priest, barefoot, prasad
 Palace: Mysore, king, royal, Rajasthan, luxurious
 Castle: moat, Dracula, knight, sand, fort
 Library: silence, books, shelves, study, borrow
-Hospital: ward, nurse, surgery, patients, visiting hours
+Hospital: ward, nurse, surgery, patients, ambulance
 Museum: ancient, artefacts, Louvre, display, guide
 Market: bargain, vegetables, stalls, stocks, crowded
 Factory: machines, chimney, workers, Wonka, production
-Lighthouse: ship guide, beam, coast, tall, rocks
+Lighthouse: beam, coast, tall, rocks, ships
 Prison: jail, bars, Tihar, escape, warden
-Cinema: Bollywood, screen, tickets, interval, popcorn place
-Bakery: bread, cake, pav, fresh smell, dough
+Cinema: Bollywood, screen, tickets, interval, popcorn
+Bakery: bread, cake, pav, dough, oven
 Garden: flowers, lawn, Eden, plants, watering
 Village: panchayat, rural, Swades, huts, well
 Pyramid: Egypt, pharaoh, triangle, mummy, Giza
-Fountain: water jet, coins, Trevi, pen, plaza
-Elevator: lift, floors, buttons, up and down, stuck
+Fountain: coins, Trevi, pen, plaza, spray
+Elevator: lift, floors, buttons, stuck, up
 Balcony: view, railing, flat, Romeo, plants
 Basement: below, parking, underground, storage, cellar
 Rooftop: terrace, chhat, top, stargazing, kites
 Umbrella: rain, black, Rihanna, open, monsoon
 Spectacles: eyes, Gandhi, frame, reading, vision
 Turban: pagdi, Sikh, wrapped, head, royal
-Slipper: chappal, flip-flop, Cinderella, mother's weapon, foot
+Slipper: chappal, flip-flop, Cinderella, foot, bathroom
 Necklace: jewellery, pearls, neck, mangalsutra, gold
 Pocket: jeans, keys, money, kangaroo, hanky
 Button: shirt, press, hole, sew, click
@@ -195,210 +195,210 @@ Comb: hair, teeth, parting, barber, tangles
 Scarf: neck, winter, knitted, silk, wrap
 Suitcase: travel, pack, wheels, airport, clothes
 Backpack: school, shoulders, trek, straps, zip
-Uniform: school, same clothes, police, ironed, nurse
-Saree: drape, Kanjeevaram, silk, six yards, pallu
+Uniform: school, police, ironed, nurse, identical
+Saree: drape, Kanjeevaram, silk, pallu, pleats
 Camera: photo, click, lens, Nikon, flash
-Telephone: ring, Graham Bell, dial, hello, receiver
+Telephone: ring, dial, hello, receiver, Bell
 Computer: mouse, screen, Babbage, type, virus
 Television: remote, serial, channel, sofa, Doordarshan
-Radio: FM, Mann Ki Baat, tune, jockey, waves
+Radio: FM, tune, jockey, waves, Akashvani
 Battery: charge, dead, cell, power, AA
 Torch: beam, dark, camping, Olympic, bulb
 Robot: Rajinikanth, metal, Asimov, programmed, Chitti
 Calculator: maths, sums, buttons, accountant, plus
 Magnet: attract, fridge, poles, iron, horseshoe
 Telescope: stars, Galileo, far, lens, Hubble
-Compass: north, direction, needle, geometry box, explorer
+Compass: north, direction, needle, explorer, magnet
 Satellite: orbit, Aryabhata, dish, GPS, signal
 Printer: paper, ink, office, jam, copies
 Keyboard: type, QWERTY, computer, letters, Casio
-Headphone: music, ears, Bluetooth, noise cancel, podcast
+Headphone: music, ears, Bluetooth, podcast, listen
 Engine: motor, horsepower, train, search, bonnet
 Antenna: signal, roof, insect, TV, receive
-Switch: light, on off, Nintendo, wall, change
-Alarm: wake up, clock, snooze, fire, morning
+Switch: light, Nintendo, wall, change, toggle
+Alarm: clock, snooze, fire, morning, ringing
 Newspaper: morning, headlines, Times, editor, print
 Dictionary: meanings, Oxford, words, thick, spelling
 Envelope: letter, shagun, seal, post, address
 Stamp: postage, collect, album, lick, passport
 Pencil: sharpen, HB, sketch, lead, write
 Eraser: mistake, rubber, remove, Nataraj, blackboard
-Notebook: ruled, pages, write, class, Ryan Gosling
-Diary: secret, daily, Anne Frank, dear, private
-Passport: visa, travel, immigration, blue book, abroad
-Ticket: Tatkal, entry, conductor, lottery, waiting list
+Notebook: ruled, pages, write, class, Classmate
+Diary: secret, daily, dear, private, Anne-Frank
+Passport: visa, travel, immigration, abroad, stamp
+Ticket: Tatkal, entry, conductor, lottery, railway
 Calendar: dates, months, wall, January, Mayan
-Map: Google, directions, treasure, atlas, X marks
-Letter: alphabet, post, love, write, dear sir
+Map: Google, directions, treasure, atlas, route
+Letter: alphabet, post, love, write, envelope
 Poem: rhyme, Tagore, verse, stanza, haiku
 Signature: cheque, autograph, sign, bank, style
-Homework: school, dog ate it, evening, copy, teacher
+Homework: school, evening, copy, teacher, sums
 Blackboard: chalk, classroom, duster, writing, dark
 Certificate: degree, framed, proof, course, birth
-Novel: Chetan Bhagat, fiction, chapters, author, paperback
+Novel: fiction, chapters, author, paperback, Bhagat
 Skeleton: bones, X-ray, Halloween, closet, skull
 Heart: love, beat, red, Valentine, pump
-Tooth: fairy, brush, root canal, sweet, wisdom
-Finger: ring, five, point, print, thumb's neighbour
+Tooth: fairy, brush, sweet, wisdom, dentist
+Finger: ring, five, point, print, thumb
 Eyebrow: thread, raise, Frida, arch, face
-Shoulder: cry on, bag, shrug, cold, arm top
-Moustache: Virappan, twirl, upper lip, wax, Dali
-Fever: thermometer, Paracetamol, hot, shivering, Saturday night
-Bandage: wound, wrap, Band-Aid, mummy, first aid
+Shoulder: bag, shrug, cold, pads, joint
+Moustache: Virappan, twirl, wax, Dali, handlebar
+Fever: thermometer, Paracetamol, hot, shivering, temperature
+Bandage: wound, wrap, Band-Aid, mummy, injury
 Vaccine: injection, Covid, polio, immunity, dose
 Medicine: tablet, chemist, bitter, cure, syrup
-Sneeze: achoo, bless you, cold, tissue, dust
-Dream: sleep, nightmare, Inception, Martin Luther King, night
+Sneeze: achoo, cold, tissue, dust, bless-you
+Dream: sleep, nightmare, Inception, night, Kalam
 Whistle: referee, blow, cooker, seeti, train
 Tattoo: ink, needle, permanent, arm, design
 Muscle: gym, biceps, strong, protein, flex
 Stomach: hungry, digest, belly, ache, acid
-Tongue: taste, lick, twister, mouth, Einstein photo
-Elbow: bend, funny bone, arm, nudge, joint
-Ghost: haunted, boo, white sheet, Bhoot, spirit
+Tongue: taste, lick, twister, mouth, saliva
+Elbow: bend, arm, nudge, joint, funny-bone
+Ghost: haunted, boo, Bhoot, spirit, Halloween
 Diamond: forever, Kohinoor, ring, carat, cards
-Gold: jewellery, yellow metal, Dhanteras, medal, Olympic first
-Silver: second place, metal, anniversary, shiny, anklet
+Gold: jewellery, Dhanteras, medal, yellow, bangles
+Silver: metal, anniversary, shiny, anklet, second
 Coin: toss, rupee, heads, collector, change
 Treasure: chest, pirates, hidden, map, gold
 Anchor: ship, news, heavy, drop, sailor
-Pirate: Jack Sparrow, eye patch, hook, ship, Somalia
-King: crown, throne, chess, Shah Rukh, ruler
+Pirate: hook, ship, Somalia, parrot, Sparrow
+King: crown, throne, chess, ruler, maharaja
 Queen: Elizabeth, Kangana, bee, throne, Freddie
-Crown: jewels, king, head, Miss World, royal
+Crown: jewels, king, head, royal, kohinoor
 Sword: Shivaji, fight, sheath, fencing, samurai
-Shield: protect, Captain America, warrior, defence, trophy
+Shield: protect, warrior, defence, trophy, sword
 Dragon: fire, China, scales, Khaleesi, wings
 Statue: Liberty, Unity, stone, still, sculptor
-Flag: tricolour, hoist, nation, pole, August fifteenth
+Flag: tricolour, hoist, nation, pole, Independence
 Cage: bird, zoo, bars, trapped, lion
-Rope: tug of war, climb, skipping, knot, thick
-Chain: bicycle, links, gold, prisoner, pull to stop
+Rope: climb, skipping, knot, thick, tug-of-war
+Chain: bicycle, links, gold, prisoner, lock
 Bell: temple, school, ring, jingle, ding
 Lock: key, door, Aligarh, safe, Godrej
-Heroine: leading lady, actress, glamour, love interest, dances in snow
-Villain: evil laugh, bad guy, scar, henchmen, wicked
-Director: action, cut, chair with name, boss on set, megaphone
-Stuntman: jumps, danger, double, crash mat, broken bones
-Choreographer: steps, dance teacher, five six seven, rehearsal, backup dancers
+Heroine: actress, glamour, Deepika, leading-lady, star
+Villain: scar, henchmen, wicked, Gabbar, Mogambo
+Director: action, cut, megaphone, Spielberg, film-maker
+Stuntman: jumps, danger, double, crash, Akshay
+Choreographer: steps, rehearsal, dance, Farah, moves
 Comedian: jokes, funny, laughter, stand-up, timing
-Superstar: fans, Rajinikanth, famous, bodyguards, waves from balcony
-Gangster: underworld, don, guns, black car, bhai
-Smuggler: gold biscuits, border, night boat, illegal, hidden suitcase
-Policeman: siren, khaki, arrives late, handcuffs, lathi
-Lawyer: objection, black coat, argues, milord, fees
-Grandmother: nani, stories, knitting, old lady, laddoos
-Twins: lookalike, double role, same face, separated, birth
-Trailer: preview, two minutes, teaser, coming soon, YouTube
-Poster: wall, printed, glue, big faces, advert
-Premiere: red carpet, first show, celebrities, opening night, flashbulbs
-Interval: samosa time, halfway, break, toilet queue, lights on
-Climax: ending, final fight, peak, last scene, everything explodes
-Flashback: memory, black and white, past, years ago, blurry
-Dialogue: lines, famous speech, kitne aadmi, spoken, memorise
-Sequel: part two, again, continues, number after name, follow-up
-Award: trophy, thank you speech, best actor, envelope, ceremony
-Autograph: signature, fan's request, pen, notebook, scribble
-Spotlight: stage beam, bright circle, centre of attention, theatre lamp, shine
-Costume: fancy dress, wardrobe, outfit, sequins, character's clothes
-Makeup: lipstick, foundation, vanity van, brush, beauty
-Elopement: run away, secret marriage, parents refused, night train, young couple
-Engagement: ring, before marriage, fiance, sagai, busy tone
-Revenge: badla, payback, angry son, served cold, vow
-Kidnapping: ransom, tied up, blindfold, phone call, warehouse
-Amnesia: forgot everything, head injury, who am I, memory gone, accident
-Disguise: fake beard, hidden identity, wig, spy, undercover
-Slap: thappad, cheek, five fingers, loud smack, echo
-Locket: half pendant, lost brother, necklace, tiny photo, chain
+Superstar: fans, Rajinikanth, famous, bodyguards, Shahrukh
+Gangster: underworld, don, guns, bhai, mafia
+Smuggler: border, illegal, contraband, suitcase, Pushpa
+Policeman: siren, khaki, handcuffs, lathi, arrest
+Lawyer: objection, argues, milord, fees, court
+Grandmother: nani, stories, knitting, laddoos, dadi
+Twins: lookalike, separated, birth, two, identical
+Trailer: preview, teaser, YouTube, glimpse, upcoming
+Poster: wall, printed, glue, advert, billboard
+Premiere: celebrities, flashbulbs, first-show, red-carpet, opening
+Interval: halfway, break, popcorn, half, pause
+Climax: ending, peak, finale, twist, finish
+Flashback: memory, past, blurry, yesteryear, remember
+Dialogue: lines, spoken, memorise, speech, script
+Sequel: again, continues, follow-up, two, Dhoom
+Award: trophy, envelope, ceremony, Filmfare, Oscar
+Autograph: signature, pen, notebook, scribble, fan
+Spotlight: shine, stage, beam, lamp, focus
+Costume: wardrobe, outfit, sequins, fancy-dress, clothes
+Makeup: lipstick, foundation, brush, beauty, mirror
+Elopement: runaway, lovers, secret, midnight, wedding
+Engagement: ring, fiance, sagai, proposal, betrothal
+Revenge: badla, payback, vow, enemy, Kill-Bill
+Kidnapping: ransom, blindfold, warehouse, captive, hostage
+Amnesia: accident, forget, memory, Ghajini, blank
+Disguise: wig, spy, undercover, beard, mask
+Slap: thappad, cheek, echo, smack, palm
+Locket: necklace, chain, pendant, neck, photo
 Roses: red, thorns, Valentine, bouquet, petals
-Downpour: wet saree, monsoon, soaked, puddles, heavy
-Sunglasses: shades, cool, Dabangg, dark, beach eyes
-Mansion: haveli, chandelier, rich family, big staircase, servants
-Courtroom: judge, order order, witness, tareekh, hammer
-Motorcycle: Sholay friends, sidecar, vroom, two wheels, Bullet
-Horse: gallop, groom rides, saddle, neigh, race
-Qawwali: clapping, Sufi, dargah, harmonium, singing contest
-Dholak: two sides, sangeet, beat, hands, folk
-Mumbai: dreams, vada pav, Marine Drive, local trains, financial capital
-Switzerland: snow songs, Alps, watches, neutral, cheese
-Samosa: triangle, aloo inside, fried, chai partner, party snack
-Biryani: Hyderabad, dum, layers, saffron, Friday lunch
-Dosa: crispy, sambar, south Indian, fermented, long roll
-Paratha: stuffed, tawa, Punjabi breakfast, curd, flaky
-Paneer: cottage cheese, palak, white cubes, vegetarian favourite, tikka
+Downpour: monsoon, soaked, puddles, heavy, rain
+Sunglasses: shades, cool, Dabangg, dark, Ray-Ban
+Mansion: haveli, chandelier, servants, rich, bungalow
+Courtroom: judge, witness, tareekh, hammer, lawyer
+Motorcycle: sidecar, vroom, Bullet, Harley, Enfield
+Horse: gallop, saddle, neigh, race, Chetak
+Qawwali: clapping, Sufi, dargah, harmonium, Nusrat
+Dholak: sangeet, beat, hands, folk, drumming
+Mumbai: dreams, Bombay, Marine-Drive, locals, Dharavi
+Switzerland: Alps, watches, neutral, cheese, chocolate
+Samosa: triangle, fried, aloo, potato, chutney
+Biryani: Hyderabad, dum, layers, saffron, mutton
+Dosa: crispy, sambar, fermented, masala, Udupi
+Paratha: stuffed, tawa, curd, flaky, aloo
+Paneer: palak, tikka, vegetarian, tofu, cubes
 Jalebi: spiral, orange, syrup, fafda, sticky
-Kulfi: matka, frozen, stick, pistachio, summer dessert
-Lassi: Punjab, tall glass, curd, sweet or salty, churned
+Kulfi: matka, frozen, stick, pistachio, falooda
+Lassi: Punjab, curd, churned, Amritsar, sweet
 Chutney: green, dip, mint, side, grind
-Papad: thin, crackle, roasted, sun dried, Lijjat
-Laddoo: Ganesha, round sweet, Tirupati, motichoor, good news
-Pizza: slices, Italy, delivery, toppings, thirty minutes
-Burger: bun, patty, fast, drive through, fries alongside
-Sandwich: two slices, grilled, between, Subway, picnic
-Omelette: eggs, breakfast, beaten, frying pan, masala
-Cheese: mouse, holes, say it, stretchy, cow product
-Butter: Amul, spread, melts, naan, slippery fingers
-Rice: grains, paddy, steamed, wedding throw, pulao
-Tomato: ketchup, red, festival in Spain, soup, squashy
-Carrot: halwa, rabbit, orange, eyesight, snowman nose
-Cucumber: cool, eyes, salad, green slices, raita
-Spinach: Popeye, palak, iron, leafy, strong arms
-Cabbage: leaves, round, coleslaw, momo filling, green head
-Watermelon: seeds, summer, big, stripes, red inside
-Pineapple: crown, spiky, Hawaii, SpongeBob, tropical rings
-Orange: Nagpur, peel, vitamin C, fruit and shade, segments
-Grapes: bunch, sour fox, wine, Nashik, vine
-Strawberry: Mahabaleshwar, cream, tiny seeds, red heart, jam
-Papaya: black seeds, orange inside, digestion, soft, raw salad
-Guava: Allahabad, salt and masala, pink inside, parrot's favourite, tree
+Papad: thin, crackle, roasted, Lijjat, sundried
+Laddoo: Ganesha, Tirupati, motichoor, sweet, round
+Pizza: slices, Italy, delivery, toppings, mozzarella
+Burger: bun, patty, fast, McDonalds, fries
+Sandwich: grilled, between, Subway, picnic, bread
+Omelette: eggs, breakfast, beaten, masala, pan
+Cheese: mouse, holes, stretchy, pizza, Swiss
+Butter: Amul, spread, melts, naan, makhan
+Rice: grains, paddy, steamed, pulao, basmati
+Tomato: ketchup, red, soup, squashy, salad
+Carrot: halwa, rabbit, orange, eyesight, gajar
+Cucumber: cool, eyes, salad, raita, kheera
+Spinach: Popeye, palak, iron, leafy, green
+Cabbage: leaves, round, coleslaw, sauerkraut, patta-gobi
+Watermelon: seeds, summer, big, stripes, tarbooz
+Pineapple: crown, spiky, Hawaii, SpongeBob, tropical
+Orange: Nagpur, peel, segments, citrus, Vitamin-C
+Grapes: bunch, wine, Nashik, vine, raisins
+Strawberry: Mahabaleshwar, cream, jam, shortcake, red
+Papaya: digestion, soft, seeds, orange, tropical
+Guava: Allahabad, tree, pink, seeds, amrood
 Coffee: filter, awake, beans, barista, morning
-Chilli: hot, green, burning tongue, lemon's hanging partner, red powder
-Turmeric: yellow, golden milk, haldi, wound, stains
-Cardamom: elaichi, green pod, chai, mouth freshener, aromatic
-Vinegar: sour, Chinese table, acid, cleaning, pickling
+Chilli: hot, green, mirchi, spicy, red
+Turmeric: yellow, haldi, wound, stains, antiseptic
+Cardamom: elaichi, chai, aromatic, pod, fragrant
+Vinegar: sour, acid, cleaning, pickling, sirka
 Waiter: menu, tray, tips, serves, restaurant
-Midnight: twelve, Cinderella, dark, owl, clock hands together
-Countdown: ten nine eight, rocket, waiting, backwards, zero
-Resolution: broken by February, promise, screen pixels, gym, fresh start
-Mocktail: umbrella glass, no alcohol, mint, bar, fruity
-Confetti: paper bits, throw, colourful mess, cannon, celebration
-Disco: mirror ball, seventies, flashing lights, Mithun, floor
-Karaoke: off key, lyrics on screen, sing along, Japan, brave
-Selfie: front lens, stick, pout, arm's length, group
-Playlist: songs, Spotify, shuffle, party music, queue
-Loudspeaker: volume, DJ, woofer, noise complaint, bass
-Toast: bread, cheers, raise a glass, burnt, jam
+Midnight: twelve, Cinderella, dark, owl, Nehru
+Countdown: rocket, waiting, backwards, zero, three-two-one
+Resolution: promise, gym, January, vow, pixels
+Mocktail: mint, bar, fruity, Mojito, glass
+Confetti: throw, cannon, celebration, paper, party
+Disco: seventies, Mithun, floor, mirrorball, lights
+Karaoke: Japan, brave, microphone, singing, lyrics
+Selfie: stick, pout, group, front-camera, Instagram
+Playlist: songs, Spotify, shuffle, queue, mixtape
+Loudspeaker: volume, DJ, woofer, bass, noise
+Toast: bread, cheers, burnt, jam, champagne
 Bonfire: logs, Lohri, warmth, camp, flames
 Barbecue: grill, skewers, charcoal, smoky, tikka
-Sweater: wool, knitted, winter, mother insists, pullover
-Fog: Delhi, flights delayed, can't see, winter morning, headlights
-Snowman: carrot nose, melts, Olaf, scarf, white
+Sweater: wool, knitted, winter, pullover, cardigan
+Fog: Delhi, headlights, mist, visibility, winter
+Snowman: melts, Olaf, scarf, white, carrot
 Gift: wrapping, surprise, birthday, box, bow
-Cake: candles, slice, icing, bakery, smeared on face
-Crowd: stadium, many people, pushing, station, packed
-Taxi: meter, Uber, yellow and black, ride home, driver
-Invitation: card, RSVP, please come, wedding, envelope
-Guest: visitor, atithi, doorbell, extra plate, stays too long
-Mask: face cover, Covid, carnival, hidden, Zorro
+Cake: candles, slice, icing, bakery, birthday
+Crowd: stadium, pushing, station, packed, mob
+Taxi: meter, Uber, driver, Ola, cab
+Invitation: card, RSVP, wedding, envelope, invited
+Guest: visitor, atithi, doorbell, hotel, welcome
+Mask: Covid, carnival, hidden, Zorro, surgeon
 Clock: tick, hands, wall, hours, cuckoo
-Horoscope: stars, Leo, prediction, newspaper column, kundli
-Treadmill: running nowhere, gym, belt, sweat, speed
-Diet: salad, lose weight, starts Monday, no sweets, calories
+Horoscope: stars, Leo, prediction, kundli, zodiac
+Treadmill: gym, belt, sweat, speed, jogging
+Diet: salad, calories, keto, weight, Monday
 Promise: pinky, word, kasam, keep, break
-Hug: arms, jadoo ki jhappi, squeeze, warm, teddy
+Hug: arms, squeeze, warm, teddy, embrace
 Handshake: palms, deal, hello, firm, business
-January: first, Republic Day, cold month, thirty-one, beginning
-Goa: beaches, scooters, Portuguese, holiday plan, cashew
-Neighbour: next door, borrows sugar, wall between, complains, building
-Leftovers: fridge, yesterday's dinner, tiffin, reheated, remaining
-Pyjamas: night suit, comfy, sleep, drawstring, lazy Sunday
-Yawn: sleepy, open mouth, bored, contagious, tired
-Concert: live music, tickets, stage, singer, waving phones
+January: first, thirty-one, beginning, Republic, cold
+Goa: beaches, scooters, Portuguese, cashew, Baga
+Neighbour: complains, building, next-door, fence, borrow
+Leftovers: fridge, tiffin, reheated, remaining, yesterday
+Pyjamas: comfy, sleep, drawstring, nightwear, kurta
+Yawn: sleepy, bored, contagious, tired, mouth
+Concert: tickets, stage, singer, Coldplay, crowd
 Applause: clapping, audience, bravo, appreciation, standing
-Glitter: sparkly, craft, everywhere forever, shiny dust, nails
-Ribbon: bow, cutting ceremony, hair, inauguration, tied
-Tambola: housie, numbers, full house, tickets, early five
-Sparkler: phuljhadi, Diwali, handheld, glowing wire, children
+Glitter: sparkly, craft, nails, shiny, sparkle
+Ribbon: bow, hair, inauguration, tied, gift
+Tambola: housie, numbers, tickets, lucky, bingo
+Sparkler: phuljhadi, Diwali, handheld, children, wire
 `;
 
 export const HINTS: ReadonlyMap<string, readonly string[]> = new Map(

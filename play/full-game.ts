@@ -33,6 +33,8 @@ try {
       await g.locator('#clue-0').fill(`${word}s`);
       await g.locator('#clue-1').click();
       await g.getByText(`That clue contains your word ${word}`).waitFor();
+      await g.locator('#clue-1').pressSequentially('water in'); // RND-05: said while still typing
+      await g.getByText('Only one word is allowed.').waitFor();
       await t.shot(g, '05-clue-refused');
     }
     if (round === 3) await t.shot(waiting, '06-waiting');

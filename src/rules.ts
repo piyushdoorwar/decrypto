@@ -239,13 +239,16 @@ export function plain(text: string): string {
 
 // ---------- clues (RND-05, RND-06) ----------
 
+/** RND-05: no spaces, and nothing used in place of one. Hyphens and apostrophes belong to some words. */
+export const oneWord = (text: string) => !/[^\p{L}\p{M}\p{N}\p{Cf}'\u2019-]/u.test(text.trim().replace(/[.!?]+$/, ''));
+
 export function clueError(clue: string, ownWords: readonly string[], usedClues: readonly string[]): string | null {
   const text = cleanText(clue, 200);
   if (!text) return 'Write a clue here.';
   if ([...text].length > 40) return 'Use 40 characters or fewer.';
-  if (text.split(' ').length > 3) return 'Use three words or fewer.';
   if (/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(text)) return 'Use words, not emojis.';
   if (!/[\p{L}\p{N}]/u.test(text)) return 'Use at least one letter.';
+  if (!oneWord(text)) return 'Only one word is allowed.';
   const flat = plain(text);
   const own = ownWords.find(word => flat.includes(plain(word)));
   if (own) return `That clue contains your word ${own}. Try another.`;
