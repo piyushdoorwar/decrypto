@@ -10,13 +10,22 @@
     "dev": "cf dev",
     "build": "cf build",
     "test": "node --test",
-    "check": "cf workers types && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json"
+    "check": "cf workers types && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.app.json"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.2.3",
     "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
     "cf": "1.4.0",
     "typescript": "7.1.2",
     "vite": "8.4.6"
+  },
+  "dependencies": {
+    "@fontsource-variable/anek-devanagari": "6.0.0",
+    "@fontsource-variable/anek-latin": "6.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }

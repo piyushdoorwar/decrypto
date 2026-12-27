@@ -1,0 +1,53 @@
+/* Colours, type and shapes from section 10 of the spec. Use these names; do not add colours or sizes elsewhere. */
+:root {
+  color-scheme: light;
+  --marigold: #F7A81B; --indigo: #2B3A9B; --ink: #17152B; --white: #fff; --mist: #EDEEF3;
+  --soft: #5A5870; --right: #17693F; --wrong: #B3261E;
+  --code: 2.5rem; --title: 1.75rem; --word: 1.375rem; --body: 1.0625rem; --label: .875rem;
+  --line: 1.5px solid currentColor;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--mist); color: var(--ink);
+  font: 400 var(--body)/1.4 "Anek Latin Variable", "Anek Devanagari Variable", system-ui, sans-serif;
+}
+h1, h2, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+h1, h2 { font-size: var(--title); line-height: 1.1; font-weight: 700; text-wrap: balance; }
+
+/* The table: its colour says whose code you are dealing with (LOOK-01). */
+.screen { --go: var(--ink); --on-go: var(--white); min-height: 100dvh; display: flex; flex-direction: column; background: var(--mist); transition: background-color .25s, color .25s; }
+.screen.m { background: var(--marigold); }
+.screen.i { background: var(--indigo); color: var(--white); --go: var(--white); --on-go: var(--ink); }
+.screen > * { width: 100%; max-width: 480px; margin-inline: auto; }
+main { flex: 1; padding: 24px 16px; display: flex; flex-direction: column; gap: 24px; }
+.foot { padding: 0 16px max(16px, env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+.stack { display: grid; gap: 8px; }
+
+.go { min-height: 56px; width: 100%; padding: 8px 16px; border-radius: 8px; background: var(--go); color: var(--on-go); text-align: center; font-weight: 600; }
+.go:disabled { background: none; color: inherit; border: var(--line); }
+.link { min-height: 48px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.field { min-height: 48px; width: 100%; padding: 4px 0; border: 0; border-bottom: var(--line); border-radius: 0; background: none; font-size: var(--word); font-weight: 600; }
+.field:focus { outline: 0; border-bottom-width: 4px; padding-bottom: 1.5px; }
+.word { font-size: var(--word); line-height: 1.2; font-weight: 600; font-stretch: 80%; overflow-wrap: anywhere; }
+
+.coin { position: relative; flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--white); color: var(--ink); font-size: var(--word); font-weight: 800; font-stretch: 115%; line-height: 1; }
+.coin::after { content: ""; position: absolute; inset: 4px; border: var(--line); border-radius: 50%; }
+.coin.m { background: var(--marigold); }
+.coin.i { background: var(--indigo); color: var(--white); }
+.coin.big { width: 76px; height: 76px; font-size: var(--code); }
+.coin.big::after { inset: 6px; }
+
+.ticket { padding-bottom: 8px; border-radius: 4px 4px 0 0; background: var(--white); color: var(--ink); mask: radial-gradient(circle 5px at 8px 100%, #0000 96%, #000) 0 0 / 16px 100%; }
+.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.slots > div { padding: 16px 4px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 16px; text-align: center; border-right: var(--line); }
+.slots > div:last-child { border: 0; }
+.example { display: grid; gap: 16px; margin-block: auto; }
+
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition: none !important; } }

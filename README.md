@@ -24,6 +24,7 @@ npm run check
 | `src/worker.ts` | Sign-in, creating and finding rooms, passing connections on |
 | `src/session.ts` | The signed sign-in cookie |
 | `src/limits.ts` | Limits on new rooms and wrong codes |
+| `src/app/` | The screens, in React. Colours and type live in `theme.css`, coins and tickets in `pieces.tsx` |
 
 `npm run dev` includes a test sign-in that takes any name, so one person can play several players in separate browser profiles. It is left out of the live build.
 
