@@ -58,6 +58,14 @@ try {
     await t.guess((kind, side) => (kind === 'decode' ? code[side] : side === 'i' && round > 1 ? code.i : wrong(code[side])));
     await t.all(p => p.getByText('Codes revealed', { exact: true }).waitFor());
     await t.host.getByText('Codes revealed', { exact: true }).click();
+    // UI-23: each guess says whether it was right, and marks the numbers that missed.
+    const verdicts = t.host.locator('.verdicts li');
+    assert.deepEqual((await verdicts.locator('.word').allInnerTexts()).map(x => x.trim()), round === 1 ? ['Decoded', 'Decoded'] : ['Decoded', 'Not intercepted', 'Decoded', 'Intercepted']);
+    if (round > 1) {
+      const missed = wrong(code.m).map((d, k) => (d === code.m[k] ? 'hit' : 'miss'));
+      assert.deepEqual(await verdicts.nth(1).locator('.digits > :not(.hush)').evaluateAll(all => all.map(e => e.className)), missed);
+      assert.equal(await verdicts.nth(3).locator('.miss').count(), 0);
+    }
     await t.shot(t.host, `12-reveal-${round}`);
     await t.next(round === 3 ? 'See the result' : 'Next round');
   }

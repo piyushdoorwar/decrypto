@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { judge, type Team } from '../rules.ts';
 import { useMove } from './hooks.ts';
-import { Coin, nameOf, Problem, rival, spaced, Symbol, TEAM } from './pieces.tsx';
+import { Coin, nameOf, Problem, rival, Symbol, TEAM } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { ScoreBar } from './Shell.tsx';
 import { buzz, play, type Sound } from './sound.ts';
@@ -65,23 +65,43 @@ export function Reveal({ view, game, room }: PlayProps) {
 
 function Half({ team, round, start, view }: Pick<PlayProps, 'view'> & { team: Team; round: PlayProps['game']['past'][number]; start: number }) {
   const half = round[team];
-  const them = TEAM[rival(team)];
   const { decoded, intercepted } = outcome(half);
   return (
     <section className="rev">
-      <h2 className="who"><Symbol team={team} />{TEAM[team]}'s code</h2>
+      <div className="row"><h2 className="who"><Symbol team={team} />{TEAM[team]}'s code</h2>
+        {half.clues && <span>Clues by {half.giver === view.you ? 'you' : nameOf(view, half.giver)}</span>}</div>
       <div className="trio">
         {half.code.map((d, k) => <div key={d} style={at(start + k * STEP)}><Coin digit={d} team={team} big /></div>)}
         {half.clues?.map((c, k) => <span className="word" key={k}>{c}</span>)}
       </div>
-      <div className="verdict late" style={at(start + VERDICT)}>
-        <p><strong className={decoded ? 'right' : 'wrong'}>{decoded ? 'Decoded' : 'Misread'}</strong>
-          <span>{!half.clues ? 'No clues were sent' : half.decode!.missed ? 'No guess in time' : decoded ? `Clues by ${half.giver === view.you ? 'you' : nameOf(view, half.giver)}` : `${TEAM[team]} guessed ${spaced(half.decode!.digits)}`}</span></p>
-        {half.intercept && half.clues && (intercepted
-          ? <p className="stamp" style={at(start + VERDICT + 0.45)}><strong>Intercepted</strong><span>by {them}</span></p>
-          : <p><span>{half.intercept.missed ? `${them} made no guess` : `${them} guessed ${spaced(half.intercept.digits)}`}</span></p>)}
-      </div>
+      <ul className="verdicts">
+        <Verdict team={team} code={half.code} guess={half.clues && half.decode} right={decoded} word={decoded ? 'Decoded' : 'Misread'}
+          none={half.clues ? 'No guess in time' : 'No clues were sent'} className="late" delay={start + VERDICT} />
+        {half.intercept && half.clues && <Verdict team={rival(team)} code={half.code} guess={half.intercept} right={intercepted}
+          word={intercepted ? 'Intercepted' : 'Not intercepted'} none="No guess in time" className={intercepted ? 'stamp' : 'late'} delay={start + VERDICT + 0.45} />}
+      </ul>
     </section>
   );
 }
 
+/** One team's guess: right or wrong in a word, and which numbers missed (UI-23). */
+function Verdict({ team, code, guess, right, word, none, className, delay }: {
+  team: Team; code: readonly number[]; guess: { digits: number[]; missed: boolean } | null; right: boolean; word: string; none: string; className: string; delay: number;
+}) {
+  return (
+    <li className={className} style={at(delay)}>
+      <div>
+        <p className="lab">{TEAM[team]}</p>
+        <p className={`word ${right ? 'right' : 'wrong'}`}>
+          <svg className="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden="true"><path d={right ? 'M3 13l6 6L21 5' : 'M5 5l14 14M19 5L5 19'} /></svg>
+          {word}
+        </p>
+      </div>
+      {!guess || guess.missed ? <p>{none}</p> : (
+        <p className="digits"><span className="hush">Guessed </span>{guess.digits.map((d, k) => (
+          <span key={k} className={d === code[k] ? 'hit' : 'miss'}>{d}<span className="hush">{d === code[k] ? ' right, ' : ' wrong, '}</span></span>
+        ))}</p>
+      )}
+    </li>
+  );
+}

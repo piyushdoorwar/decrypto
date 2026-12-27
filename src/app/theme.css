@@ -157,9 +157,13 @@ main, .sheet { container-type: inline-size; }
 .rev + .rev { border-top: var(--line); padding-top: 24px; }
 .who { display: flex; align-items: center; gap: 8px; font-size: var(--body); font-weight: 600; }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; text-align: center; gap: 8px; }
-.verdict { display: grid; gap: 4px; }
-.verdict p { display: flex; flex-wrap: wrap; gap: 0 8px; justify-content: space-between; align-items: baseline; }
-.verdict strong { font-size: var(--title); line-height: 1.1; font-weight: 700; }
+.verdicts { display: grid; }
+.verdicts li { padding: 8px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; border-top: var(--line); }
+.verdicts .word { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.mark { width: 20px; height: 20px; flex: none; }
+.digits { display: flex; gap: 6px; }
+.digits > :not(.hush) { position: relative; width: 2.125rem; height: 2.125rem; display: grid; place-items: center; border: 2px solid var(--right); border-radius: 50%; color: var(--right); font-size: 1.1875rem; font-weight: 800; line-height: 1; }
+.digits > .miss { border-color: var(--wrong); background: var(--wrong); color: var(--white); }
 .tally { width: 100%; border-collapse: collapse; table-layout: fixed; overflow-wrap: anywhere; text-align: left; }
 .tally th { font-size: var(--label); font-weight: 500; }
 .tally td { font-size: var(--word); font-weight: 700; }
