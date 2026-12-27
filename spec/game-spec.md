@@ -330,14 +330,29 @@ The sketches show order and emphasis, not final artwork.
 
 **Reveal** (Mist)
 
-- **UI-20** The reveal is the exciting moment, so it gets the only real animation. The three coins of a code turn over one at a time, then the result appears as a word: **Decoded**, **Misread** or **Intercepted**. Then the second code follows. The whole sequence takes under 6 seconds, and any player can tap to skip it on their own phone.
+- **UI-20** The reveal is the exciting moment, so it gets the longest animation. The three coins of a code turn over one at a time, then the result appears as a word: **Decoded**, **Misread** or **Intercepted**. Then the second code follows. The whole sequence takes under 6 seconds, and any player can tap to skip it on their own phone.
 - **UI-21** All phones start the reveal together, so people in one room react together.
 
 ### 10.8 Motion and sound
 
-- **LOOK-13** Outside the reveal, motion only explains a change: a coin moving to its space, a name landing on a ticket, the table changing colour. Each takes 150 to 250 milliseconds.
-- **LOOK-14** With reduced motion turned on, coins change without turning and nothing slides.
-- **LOOK-15** No sound in the first version. A short vibration marks "your turn" and the reveal, on phones that support it (default).
+- **LOOK-13** The game should feel alive, and motion always answers something that happened. Small moves take 150 to 400 milliseconds: a coin pops into its space, a name lands on a ticket, a new step rises in, the score bumps, a refused move shakes.
+- **LOOK-14** With reduced motion turned on, nothing slides, shakes, falls or turns. Every message those movements carry is also in words or colour.
+- **LOOK-15** Sounds are on at first, with a switch in the lobby and under Help that each phone remembers. They are made in the browser, so there is nothing to download. Phones that support it also vibrate for "your turn", the reveal and the last seconds.
+
+| Moment | Sound | Motion |
+|---|---|---|
+| A player joins | A soft pop | The name lands on the ticket |
+| Your turn | Two rising notes | The new step rises in |
+| A coin is placed or cleared | A clink, higher or lower | The coin pops into its space |
+| A teammate suggests a guess | A short question | The button nudges once |
+| A guess locks | A firm click | |
+| A move is refused | A dull thud | The message shakes |
+| Last 10 seconds | A tick each second, quicker in the last 5 | The time turns red and shakes |
+| A coin turns in the reveal | A clink for each | The coin turns over |
+| Decoded, Misread, Intercepted | Rising, falling, and a drum | Intercepted lands like a stamp |
+| The result | A fanfare for the winners, a gentle fall for the others | The winning team's coins rain down |
+
+- **LOOK-19** Time runs out in three stages. A line under the top bar shrinks throughout. With 30 seconds left the time turns bold. With 10 seconds left the line and the time turn red, and the time shakes. Ticking and vibration are only for players who still have something to do, so a room full of phones does not tick at people who have finished.
 
 ### 10.9 Wording
 
