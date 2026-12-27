@@ -85,6 +85,7 @@ Teams are **Marigold** and **Indigo** (default).
 - **ROOM-10** The host can remove a player in the lobby. A removed player cannot rejoin that room.
 - **ROOM-11** If the host is disconnected for 60 seconds during a game, or 5 minutes in the lobby, the longest-present connected player becomes host. The lobby allows longer because the host is likely to be in WhatsApp, sharing the link.
 - **ROOM-12** "Play again" keeps the room and teams, and deals new words.
+- **ROOM-14** An invite link opens in two steps. **Before signing in**, the screen says you are invited and shows a row of eight empty seats with a moving light, and "Sign in to see who's there". It shows nothing about the room, because the server tells nothing to anyone signed out. **After signing in**, the same seats fill one by one with a person symbol for everyone who is there, with the number in words, how many practice bots there are, and whether a game is on. It never shows names. The number keeps up to date while the screen is open. The player then checks their name and taps "Join the room". If the room has ended or the code is wrong, the screen says so at once.
 - **ROOM-13** A room and everything in it is deleted 24 hours after its last activity (default). Its link then says the room has ended.
 
 ## 6. Setup
