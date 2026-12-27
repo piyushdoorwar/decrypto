@@ -332,7 +332,7 @@ The sketches show order and emphasis, not final artwork.
 
 - **UI-20** The reveal is the exciting moment, so it gets the longest animation. The three coins of a code turn over one at a time, then the result appears as a word: **Decoded**, **Misread** or **Intercepted**. Then the second code follows. The whole sequence takes under 6 seconds, and any player can tap to skip it on their own phone.
 - **UI-21** All phones start the reveal together, so people in one room react together.
-- **UI-23** Every guess gets its own line under the code: the team, a verdict in a word with a tick or a cross, and the three numbers they chose. The verdicts are **Decoded** or **Misread** for a team's own code, and **Intercepted** or **Not intercepted** for the other team's. Right is green. Wrong is red, and each number that missed is filled red and struck through, so nobody has to compare codes in their head and nothing depends on colour alone. A missing guess says so in words.
+- **UI-23** Every guess gets its own line under the code: the team, a verdict in a word with a tick or a cross, and the three numbers they chose. The verdicts are **Decoded** or **Misread** for a team's own code, and **Intercepted** or **Not intercepted** for the other team's. Right is green. Wrong is red, and each number that missed is solid red while the ones that were right are only outlined, so nobody has to compare codes in their head and nothing depends on colour alone. A missing guess says so in words.
 
 ### 10.8 Motion and sound
 
