@@ -1,5 +1,5 @@
 // What the practice bots do next (BOT-02 to BOT-05). They run in the room, so they need no sign-in.
-import { clueError, other, plain, TEAMS, usedClues, type Action, type Game, type Player, type State, type Team } from './rules.ts';
+import { clueError, other, TEAMS, usedClues, type Action, type Game, type Player, type State, type Team } from './rules.ts';
 import { HINTS } from './hints.ts';
 
 const DECODES = 0.85;
@@ -45,16 +45,19 @@ export function botMove(s: State, random: () => number): Move | null {
       }
       return null;
     case 'naming': {
-      const bot = bots.find(b => !g.teams[b.team!].answers && !people(b.team!).length);
+      const { turn } = g.final!;
+      const { draft } = g.teams[turn];
+      const bot = bots.find(b => b.team === turn && b.id !== draft.proposedBy);
       if (!bot) return null;
-      const words = g.teams[other(bot.team!)].words.map(w => (random() < NAMES_A_WORD ? w : ''));
+      if (draft.proposedBy) return { id: bot.id, action: { type: 'nameWords', words: draft.words } };
+      if (people(turn).length) return null; // BOT-03: a person decides
+      const words = g.teams[other(turn)].words.map(w => (random() < NAMES_A_WORD ? w : ''));
       return { id: bot.id, action: { type: 'nameWords', words } };
     }
     case 'marking': {
-      const bot = bots.find(b => !g.teams[other(b.team!)].marks && !people(b.team!).length);
-      if (!bot) return null;
-      const mine = g.teams[bot.team!].words;
-      return { id: bot.id, action: { type: 'mark', marks: g.teams[other(bot.team!)].answers!.map((a, k) => plain(a) === plain(mine[k]!)) } };
+      const owners = other(g.final!.turn);
+      const bot = bots.find(b => b.team === owners);
+      return bot && !people(owners).length ? { id: bot.id, action: { type: 'mark', marks: [false, false, false, false] } } : null;
     }
     default:
       return null;

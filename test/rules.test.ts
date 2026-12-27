@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  act, clueError, endsAt, judge, newRoom, nextTick, skipAt, startProblem, tick, upgrade, view,
+  act, clueError, decide, endsAt, newRoom, sameWord, nextTick, skipAt, startProblem, tick, upgrade, view,
   type Action, type GuessKind, type State, type Team,
 } from '../src/rules.ts';
 import { awards } from '../src/awards.ts';
@@ -79,6 +79,21 @@ class Table {
     return this;
   }
   next() { return this.do(this.state.hostId!, { type: 'next' }); }
+  /** Plays every round, with Marigold cracking `m` codes and Indigo `i`, and starts the final. */
+  toFinal(m = 0, i = 0) {
+    this.begin();
+    for (let k = 0; k < this.state.rounds; k++) this.play({ xm: k > 0 && k <= m, xi: k > 0 && k <= i }).next();
+    assert.equal(this.state.phase, 'naming');
+    return this;
+  }
+  /** The team whose turn it is names the first `right` words, and gets the rest wrong. */
+  name(right: number) {
+    const t = this.game.final!.turn;
+    const words = this.game.teams[t === 'm' ? 'i' : 'm'].words.map((w, k) => (k < right ? w : ''));
+    for (const id of this.team(t)) if (this.state.phase === 'naming') this.do(id, { type: 'nameWords', words });
+    assert.equal(this.state.phase, 'named');
+    return this.next();
+  }
 }
 
 // ---------- rooms ----------
@@ -217,7 +232,7 @@ test('SET-05 the first round starts when everyone is ready', () => {
 // ---------- a round ----------
 
 test('RND-01 clue-giving rotates in a fixed order', () => {
-  const t = new Table([...'abcdef']).begin();
+  const t = new Table([...'abcdef']).do('a', { type: 'setRounds', rounds: 6 }).begin();
   const seen: string[] = [];
   for (let k = 0; k < 6; k++) { seen.push(t.giver('m')); t.play().next(); }
   assert.deepEqual(seen.slice(0, 3), t.game.teams.m.order);
@@ -226,8 +241,8 @@ test('RND-01 clue-giving rotates in a fixed order', () => {
 
 test('RND-02 codes have three different digits and never repeat for a team', () => {
   for (let seed = 0; seed < 30; seed++) {
-    const t = new Table(undefined, seed).begin();
-    for (let k = 0; k < 7; k++) t.play().next();
+    const t = new Table(undefined, seed).do('a', { type: 'setRounds', rounds: 6 }).begin();
+    for (let k = 0; k < 6; k++) t.play().next();
     for (const team of ['m', 'i'] as const) {
       const codes = t.game.rounds.map(r => r.halves[team].code);
       for (const c of codes) { assert.equal(new Set(c).size, 3); assert.ok(c.every(d => d >= 1 && d <= 4)); }
@@ -366,60 +381,100 @@ test('TIME-03 a missing decode is a misread, and a missing intercept is only a m
 
 // ---------- the end ----------
 
-test('END-01 to END-03 one code can be misread and intercepted at once', () => {
+test('END-01 to END-03 one code can be cracked and misread at once, for two points', () => {
   const t = new Table().begin().play().next().play({ dm: false, xi: true });
-  assert.deepEqual([t.game.teams.m.misreads, t.game.teams.i.interceptions], [1, 1]);
-  assert.deepEqual([t.game.teams.i.misreads, t.game.teams.m.interceptions], [0, 0]);
+  assert.deepEqual([t.see('a').score!.m.points, t.see('a').score!.i.points], [0, 2]);
 });
 
-test('END-05 to END-07 the worked examples in the spec', () => {
-  const s = (interceptions: number, misreads: number) => ({ interceptions, misreads });
-  assert.deepEqual(judge(s(2, 0), s(1, 1), 4), { winner: 'm', reason: 'interceptions' });
-  assert.deepEqual(judge(s(0, 2), s(0, 0), 4), { winner: 'i', reason: 'misreads' });
-  assert.deepEqual(judge(s(2, 1), s(2, 0), 4), { winner: 'i', reason: 'score' });
-  assert.deepEqual(judge(s(2, 2), s(0, 1), 4), { winner: 'm', reason: 'score' });
-  assert.equal(judge(s(1, 1), s(1, 1), 8), 'level');
-  assert.equal(judge(s(1, 1), s(1, 1), 7), null);
-  assert.equal(judge(s(2, 0), s(2, 0), 4), 'level');
-  assert.deepEqual(judge(s(1, 0), s(0, 0), 8), { winner: 'm', reason: 'score' });
-});
-
-test('END-04 to END-09 a game won by interceptions, ending with everything open', () => {
-  const t = new Table().begin().play().next().play({ xm: true }).next().play({ xm: true });
-  assert.equal(t.see('b').game!.theirWords, null, 'words stay hidden until the result');
-  t.next();
-  assert.deepEqual(t.game.result, { winner: 'm', reason: 'interceptions' });
-  assert.deepEqual(t.see(t.team('i')[0]!).game!.theirWords, t.game.teams.m.words);
-  assert.equal(t.see('b').game!.past.length, 3);
-});
-
-test('END-06 and END-08 a level game after round 8 is settled by naming words', () => {
-  const t = new Table().begin();
-  for (let k = 0; k < 8; k++) t.play().next();
+test('END-04 the host chooses the rounds, and all of them are played', () => {
+  const t = new Table();
+  assert.equal(t.see('b').rounds, 4);
+  t.fails('b', { type: 'setRounds', rounds: 3 }, /Only the host/);
+  t.fails('a', { type: 'setRounds', rounds: 7 as never }, /3, 4, 5 or 6/);
+  t.do('a', { type: 'setRounds', rounds: 5 }).begin();
+  t.fails('a', { type: 'setRounds', rounds: 3 }, /over/);
+  for (let k = 1; k <= 5; k++) {
+    assert.equal(t.round.number, k);
+    t.play({ dm: false, di: true, xi: k > 1 }).next(); // far past the old ending
+  }
   assert.equal(t.state.phase, 'naming');
-  const [m, i] = [t.team('m')[0]!, t.team('i')[0]!];
-  const { m: tm, i: ti } = t.game.teams;
-  t.do(m, { type: 'nameWords', words: [ti.words[0]!, 'nope', '', 'close'] });
-  assert.equal(t.see(i).game!.tieBreak!.theirs, null, 'answers stay hidden until both are in');
-  assert.equal(t.see(i).game!.theirWords, null);
-  t.fails(m, { type: 'nameWords', words: ['a', 'b', 'c', 'd'] }, /already answered/);
-  t.do(i, { type: 'nameWords', words: [tm.words[0]!, '', '', ''] });
-  assert.equal(t.state.phase, 'marking');
-  t.do(i, { type: 'mark', marks: [true, false, true, true] }); // the empty answer cannot count
-  t.do(m, { type: 'mark', marks: [true, false, false, false] });
-  assert.deepEqual(t.game.result, { winner: 'm', reason: 'naming' });
 });
 
-test('END-08 still level is a draw, and skipping uses exact matches', () => {
-  const t = new Table().begin();
-  for (let k = 0; k < 8; k++) t.play().next();
-  t.do(t.team('m')[0]!, { type: 'nameWords', words: [t.game.teams.i.words[0]!.toUpperCase(), '', '', ''] });
-  t.wait(3 * MIN).do('a', { type: 'skip' }).wait(3 * MIN).do('a', { type: 'skip' });
-  assert.deepEqual(t.game.result, { winner: 'm', reason: 'naming' });
-  const d = new Table().begin();
-  for (let k = 0; k < 8; k++) d.play().next();
-  d.wait(3 * MIN).do('a', { type: 'skip' }).wait(3 * MIN).do('a', { type: 'skip' });
-  assert.deepEqual(d.game.result, { winner: null, reason: 'draw' });
+test('END-05 the team ahead goes first, and a level score is settled by chance', () => {
+  assert.equal(new Table().toFinal(0, 1).game.final!.first, 'i');
+  assert.equal(new Table().toFinal(2, 1).game.final!.first, 'm');
+  const firsts = new Set(Array.from({ length: 20 }, (_, seed) => new Table(undefined, seed).toFinal().game.final!.first));
+  assert.equal(firsts.size, 2);
+});
+
+test('END-06 a team fills in the words together, and the other team never sees them', () => {
+  const t = new Table([...'abcdef']).toFinal(1);
+  const [a, b, c] = t.team('m') as [string, string, string];
+  const [x] = t.team('i') as [string];
+  t.do(a, { type: 'draftWord', index: 0, text: ' Moon ' }).do(b, { type: 'draftWord', index: 2, text: 'Kite' });
+  assert.deepEqual(t.see(c).game!.final!.draft, { words: ['Moon', '', 'Kite', ''], proposedBy: null });
+  assert.equal(t.see(x).game!.final!.draft, null);
+  assert.ok(!JSON.stringify(t.see(x)).includes('Kite'));
+  t.fails(x, { type: 'draftWord', index: 0, text: 'no' }, /other team's turn/);
+  t.fails(a, { type: 'draftWord', index: 4, text: 'no' }, /four words/);
+  const words = ['Moon', '', 'Kite', ''];
+  t.do(a, { type: 'nameWords', words }).do(a, { type: 'nameWords', words });
+  assert.equal(t.state.phase, 'naming', 'asking twice is not agreement');
+  t.do(b, { type: 'draftWord', index: 1, text: 'Drum' });
+  assert.equal(t.see(a).game!.final!.draft!.proposedBy, null, 'a change clears it');
+  t.do(b, { type: 'nameWords', words: ['Moon', 'Drum', 'Kite', ''] }).do(c, { type: 'nameWords', words: ['Moon', 'Drum', 'Kite', ''] });
+  assert.notEqual(t.state.phase, 'naming');
+  const lone = new Table().toFinal(1);
+  lone.do('c', { type: 'disconnect' }).do('a', { type: 'nameWords', words });
+  assert.notEqual(lone.state.phase, 'naming', 'a player alone sends alone');
+});
+
+test('END-07 the game accepts near spellings, and the owners can only add to that', () => {
+  for (const [answer, word] of [['MANGO', 'Mango'], ['mangos', 'Mango'], ['light house', 'Lighthouse'], ['Helicoptor', 'Helicopter'], ['Umbrela', 'Umbrella'], ['Trumpett', 'Trumpet']] as const) assert.ok(sameWord(answer, word), answer);
+  for (const [answer, word] of [['', 'Mango'], ['Track', 'Truck'], ['Bat', 'Cat'], ['Hellicoptor', 'Helicopter'], ['Umbrellla stand', 'Umbrella']] as const) assert.ok(!sameWord(answer, word), answer);
+  const t = new Table().toFinal(1);
+  const [w1, , w3] = t.game.teams.i.words as [string, string, string, string];
+  for (const id of t.team('m')) t.do(id, { type: 'nameWords', words: [w1.toLowerCase(), 'nearly', `${w3}s`, ''] });
+  assert.equal(t.state.phase, 'marking');
+  const [owner] = t.team('i') as [string];
+  assert.deepEqual(t.see(owner).game!.final!.m, { words: [w1.toLowerCase(), 'nearly', `${w3}s`, ''], marks: null, sure: [true, false, true, false] });
+  t.fails('a', { type: 'mark', marks: [true, true, true, true] }, /other team checks/);
+  t.do(owner, { type: 'mark', marks: [false, true, false, true] });
+  assert.deepEqual(t.game.teams.m.marks, [true, true, true, false], 'accepted ones stay, and an empty box never counts');
+  assert.equal(t.see(owner).score!.m.points, 16);
+  assert.equal(t.see('a').game!.theirWords, null, 'END-08a the real words wait for the end');
+});
+
+test('END-08 the worked examples in the spec', () => {
+  const sweep = new Table().toFinal(2, 1).name(4);
+  assert.deepEqual(sweep.game.result, { winner: 'm', reason: 'sweep' });
+  assert.equal(sweep.game.teams.i.answers, null, 'the other team gets no turn');
+  assert.deepEqual(sweep.see('b').game!.theirWords, sweep.game.teams.m.words);
+  const b = new Table().toFinal(2, 1).name(1);
+  assert.equal(b.game.final!.turn, 'i');
+  b.name(2);
+  assert.deepEqual([b.game.result, b.see('a').score!.m.points, b.see('a').score!.i.points], [{ winner: 'i', reason: 'points' }, 7, 11]);
+  const c = new Table().toFinal(3, 0).name(2).name(2);
+  assert.deepEqual([c.game.result, c.see('a').score!.m.points, c.see('a').score!.i.points], [{ winner: 'm', reason: 'points' }, 13, 10]);
+  assert.deepEqual(decide({ points: 5, words: 1 }, { points: 5, words: 0 }), { winner: 'm', reason: 'words' });
+  assert.deepEqual(decide({ points: 6, words: 1 }, { points: 6, words: 1 }), { winner: null, reason: 'draw' });
+  // Four words in the second turn win on points, not at once.
+  const second = new Table().toFinal(1).name(3).name(4);
+  assert.deepEqual(second.game.result, { winner: 'i', reason: 'points' });
+});
+
+test('END-08a skipping sends what is in the boxes, and counts only what the game accepts', () => {
+  const t = new Table().toFinal(1);
+  t.do('a', { type: 'draftWord', index: 0, text: t.game.teams.i.words[0]! }).do('a', { type: 'draftWord', index: 1, text: 'something' });
+  t.wait(3 * MIN).do('a', { type: 'skip' });
+  assert.equal(t.state.phase, 'marking');
+  t.wait(3 * MIN).do('a', { type: 'skip' });
+  assert.deepEqual(t.game.teams.m.marks, [true, false, false, false]);
+  t.fails('b', { type: 'next' }, /Only the host/);
+  t.next().wait(3 * MIN).do('a', { type: 'skip' });
+  assert.deepEqual([t.state.phase, t.game.teams.i.marks], ['named', [false, false, false, false]], 'nothing to check, so no check');
+  t.next();
+  assert.deepEqual(t.game.result, { winner: 'm', reason: 'points' });
 });
 
 // ---------- dropping out ----------
@@ -478,8 +533,8 @@ test('TECH-04 whole games of random play never send a phone something secret', (
         const text = JSON.stringify(t.see(p.id));
         if (!g || !p.team) continue;
         const them: Team = p.team === 'm' ? 'i' : 'm';
-        if (!['marking', 'over'].includes(t.state.phase)) {
-          for (const w of g.teams[them].words) assert.ok(!text.includes(`"${w}"`), `${p.id} saw ${w}`);
+        if (t.state.phase !== 'over') { // END-08a. A right answer in the final is this team's own text.
+          if (!g.teams[p.team].answers && !g.teams[p.team].draft.words.some(Boolean)) for (const w of g.teams[them].words) assert.ok(!text.includes(`"${w}"`), `${p.id} saw ${w}`);
         }
         const live = t.see(p.id).game!.live;
         const r = g.rounds.at(-1);
@@ -507,8 +562,20 @@ test('TECH-04 whole games of random play never send a phone something secret', (
       assert.equal(t.state.phase, 'reveal');
       t.next(); check();
     }
-    assert.ok(['over', 'naming'].includes(t.state.phase));
-    assert.ok(t.game.rounds.length <= 8);
+    assert.equal(t.state.phase, 'naming');
+    assert.equal(t.game.rounds.length, 4);
+    while (t.state.phase === 'naming') {
+      const { turn } = t.game.final!;
+      for (const [k, id] of t.team(turn).entries()) if (t.state.phase === 'naming') {
+        t.do(id, { type: 'draftWord', index: k % 4, text: `secret${k}` }); check();
+        for (const p of t.state.players) if (p.team && p.team !== turn) assert.ok(!JSON.stringify(t.see(p.id)).includes('secret'));
+      }
+      for (const id of t.team(turn)) if (t.state.phase === 'naming') t.do(id, { type: 'nameWords', words: ['wrong', '', '', ''] });
+      check();
+      t.do(t.team(turn === 'm' ? 'i' : 'm')[0]!, { type: 'mark', marks: [false, false, false, false] }); check();
+      t.next(); check();
+    }
+    assert.equal(t.state.phase, 'over');
   }
 });
 
@@ -579,11 +646,14 @@ test('LOOK-21 text can be read on every team colour', () => {
   }
 });
 
-test('A room saved before team names existed still opens', () => {
-  const { looks: _, pack: __, ...old } = new Table().begin().state;
+test('A room saved by an earlier version still opens, and an old game goes back to the lobby', () => {
+  const t = new Table().begin();
+  const { looks: _, pack: __, rounds: ___, ...old } = structuredClone(t.state);
+  delete (old.game as { final?: unknown }).final;
   const s = upgrade(old as State);
-  assert.equal(view(s, 'a', 0).teams.m.name, 'Marigold');
-  assert.equal(s.phase, 'clues');
+  assert.deepEqual([s.phase, s.game, s.rounds, view(s, 'a', 0).teams.m.name], ['lobby', null, 4, 'Marigold']);
+  assert.equal(s.players.length, 4);
+  assert.equal(upgrade(t.state).phase, 'clues', 'a current game carries on');
 });
 
 test('END-10 awards come from what happened, and ties of more than two are left out', () => {

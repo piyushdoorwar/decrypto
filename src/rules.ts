@@ -5,10 +5,12 @@ import { COLOURS, type Colour } from './colours.ts';
 import { PACK_KEYS, type Pack } from './words.ts';
 
 export type Team = 'm' | 'i';
-export type Phase = 'lobby' | 'words' | 'clues' | 'guess' | 'reveal' | 'naming' | 'marking' | 'over';
+export type Phase = 'lobby' | 'words' | 'clues' | 'guess' | 'reveal' | 'naming' | 'marking' | 'named' | 'over';
 export type Minutes = 0 | 1 | 2 | 3;
 export type GuessKind = 'decode' | 'intercept';
-export type EndReason = 'interceptions' | 'misreads' | 'score' | 'naming' | 'draw' | 'stopped';
+/** `sweep` is all four words in the first turn, and `words` is level on points but more words named (END-08). */
+export type EndReason = 'sweep' | 'points' | 'words' | 'draw' | 'stopped';
+export type Rounds = 3 | 4 | 5 | 6;
 
 export interface Player {
   id: string;
@@ -56,9 +58,11 @@ export interface TeamState {
   interceptions: number;
   misreads: number;
   usedCodes: string[];
-  /** This team's answers for the other team's words (END-08). */
+  /** The four boxes this team fills in together in the final (END-06). */
+  draft: { words: string[]; proposedBy: string | null };
+  /** This team's final answers for the other team's words. */
   answers: string[] | null;
-  /** The other team's marking of those answers. */
+  /** Which of those answers count. */
   marks: boolean[] | null;
 }
 
@@ -66,6 +70,8 @@ export interface Game {
   teams: Record<Team, TeamState>;
   rounds: Round[];
   ready: string[];
+  /** Who names the words first, and whose turn it is (END-05). */
+  final: { first: Team; turn: Team } | null;
   result: { winner: Team | null; reason: EndReason } | null;
 }
 
@@ -78,6 +84,7 @@ export interface State {
   /** Set while a team is short of players (NET-05). */
   pausedAt: number | null;
   minutes: Minutes;
+  rounds: Rounds;
   hostId: string | null;
   players: Player[];
   removed: string[];
@@ -97,6 +104,7 @@ export type Action =
   | { type: 'addBot' }
   | { type: 'shuffle' }
   | { type: 'setMinutes'; minutes: Minutes }
+  | { type: 'setRounds'; rounds: Rounds }
   | { type: 'remove'; target: string }
   | { type: 'start' }
   | { type: 'swapWords' }
@@ -108,6 +116,7 @@ export type Action =
   | { type: 'skip' }
   | { type: 'replaceGiver'; team: Team }
   | { type: 'next' }
+  | { type: 'draftWord'; index: number; text: string }
   | { type: 'nameWords'; words: string[] }
   | { type: 'mark'; marks: boolean[] }
   | { type: 'stop' }
@@ -123,7 +132,7 @@ export interface Env {
 export const MAX_PLAYERS = 8;
 export const MAX_TEAM = 4;
 export const MIN_TEAM = 2;
-export const LAST_ROUND = 8;
+export const WORD_POINTS = 5;
 export const MAX_TEAM_NAME = 14;
 /** More names than seats, in case a person shares one. */
 const BOT_NAMES = ['Chintu', 'Pinky', 'Bablu', 'Guddi', 'Golu', 'Munni', 'Pappu', 'Sweety', 'Tinku', 'Rinku', 'Bittu', 'Dolly', 'Sonu', 'Monu', 'Lucky', 'Bubbly'];
@@ -163,10 +172,27 @@ export function newRoom(now: number): State {
   };
 }
 
-const fresh = (): Pick<State, 'looks' | 'pack'> => ({ looks: { m: { name: null, colour: 'marigold' }, i: { name: null, colour: 'indigo' } }, pack: 'mixed' });
+const fresh = (): Pick<State, 'looks' | 'pack' | 'rounds'> => ({ rounds: 4, looks: { m: { name: null, colour: 'marigold' }, i: { name: null, colour: 'indigo' } }, pack: 'mixed' });
 
 /** A room saved by an earlier version lacks whatever has been added since. */
-export const upgrade = (saved: State): State => ({ ...fresh(), ...saved });
+export function upgrade(saved: State): State {
+  const s = { ...fresh(), ...saved };
+  if (!s.game || 'final' in s.game) return s;
+  // A game begun under the old ending cannot be finished under this one, so its players go back to the lobby.
+  const free = structuredClone(s);
+  toLobby(free, free.phaseAt);
+  return free;
+}
+
+function toLobby(s: State, now: number) {
+  s.game = null;
+  for (const p of s.players) {
+    if (p.team) continue;
+    const [m, i] = [members(s, 'm').length, members(s, 'i').length];
+    p.team = i < m ? 'i' : 'm';
+  }
+  setPhase(s, 'lobby', now);
+}
 
 // ---------- small helpers ----------
 
@@ -284,11 +310,12 @@ function startGame(s: State, env: Env) {
   const words = dealWords(s, 8, env, []);
   const team = (t: Team, own: string[]): TeamState => ({
     order: members(s, t).map(p => p.id), words: own, swapAskedBy: null, swapped: false,
-    interceptions: 0, misreads: 0, usedCodes: [], answers: null, marks: null,
+    interceptions: 0, misreads: 0, usedCodes: [],
+    draft: { words: ['', '', '', ''], proposedBy: null }, answers: null, marks: null,
   });
   s.game = {
     teams: { m: team('m', words.slice(0, 4)), i: team('i', words.slice(4)) },
-    rounds: [], ready: [], result: null,
+    rounds: [], ready: [], final: null, result: null,
   };
   setPhase(s, 'words', env.now);
 }
@@ -319,21 +346,38 @@ function readDigits(value: unknown, complete: boolean): number[] {
 
 // ---------- scoring and the end (END-01 to END-08) ----------
 
-export type Standing = Pick<TeamState, 'interceptions' | 'misreads'>;
+const count = (marks: readonly boolean[] | null) => (marks ?? []).filter(Boolean).length;
 
-/** What the score means after a finished round: a winner, a level game, or play on (null). */
-export function judge(m: Standing, i: Standing, round: number):
-  { winner: Team; reason: EndReason } | 'level' | null {
-  const wins = (a: Standing, b: Standing) => a.interceptions >= 2 || b.misreads >= 2;
-  const mWins = wins(m, i);
-  const iWins = wins(i, m);
-  if (mWins !== iWins) {
-    const winner: Team = mWins ? 'm' : 'i';
-    return { winner, reason: (mWins ? m : i).interceptions >= 2 ? 'interceptions' : 'misreads' };
-  }
-  if (!mWins && round < LAST_ROUND) return null;
-  const gap = (m.interceptions - m.misreads) - (i.interceptions - i.misreads);
-  return gap === 0 ? 'level' : { winner: gap > 0 ? 'm' : 'i', reason: 'score' };
+/** Points from the rounds: codes cracked, and codes the other team misread (END-01, END-02). */
+export const roundPoints = (teams: Record<Team, Pick<TeamState, 'interceptions' | 'misreads'>>, team: Team) =>
+  teams[team].interceptions + teams[other(team)].misreads;
+
+export interface Total { points: number; words: number }
+
+/** Who has won once both teams have had their turn (END-08). */
+export function decide(m: Total, i: Total): { winner: Team | null; reason: EndReason } {
+  const gap = m.points - i.points;
+  if (gap) return { winner: gap > 0 ? 'm' : 'i', reason: 'points' };
+  const more = m.words - i.words;
+  return more ? { winner: more > 0 ? 'm' : 'i', reason: 'words' } : { winner: null, reason: 'draw' };
+}
+
+const total = (g: Game, team: Team): Total => {
+  const words = count(g.teams[team].marks);
+  return { words, points: roundPoints(g.teams, team) + words * WORD_POINTS };
+};
+
+/** END-07: close enough to count by itself. */
+export function sameWord(answer: string, word: string): boolean {
+  const flat = (text: string) => plain(text).replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+  const [a, b] = [flat(answer), flat(word)];
+  if (!a) return false;
+  if (a === b || a === `${b}s` || b === `${a}s`) return true;
+  if (b.length < 7 || Math.abs(a.length - b.length) > 1) return false;
+  let k = 0;
+  while (k < a.length && a[k] === b[k]) k++;
+  const [x, y] = [a.slice(k), b.slice(k)];
+  return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1);
 }
 
 function scoreRound(s: State, now: number) {
@@ -370,11 +414,43 @@ function finish(s: State, winner: Team | null, reason: EndReason, now: number) {
   setPhase(s, 'over', now);
 }
 
-function afterMarks(s: State, now: number) {
-  const { m, i } = s.game!.teams;
-  const right = (t: TeamState) => (t.marks ?? []).filter(Boolean).length;
-  const gap = right(m) - right(i);
-  finish(s, gap === 0 ? null : gap > 0 ? 'm' : 'i', gap === 0 ? 'draw' : 'naming', now);
+function startFinal(s: State, env: Env) {
+  const g = s.game!;
+  const gap = roundPoints(g.teams, 'm') - roundPoints(g.teams, 'i');
+  const first: Team = gap ? (gap > 0 ? 'm' : 'i') : env.random() < 0.5 ? 'm' : 'i';
+  g.final = { first, turn: first };
+  setPhase(s, 'naming', env.now);
+}
+
+/** The answers the game accepts without asking anyone. */
+const sureMarks = (g: Game, t: Team): boolean[] => g.teams[other(t)].words.map((w, k) => sameWord(g.teams[t].answers?.[k] ?? '', w));
+
+function sendAnswers(s: State, now: number) {
+  const g = s.game!;
+  const team = g.teams[g.final!.turn];
+  team.answers = [...team.draft.words];
+  const sure = sureMarks(g, g.final!.turn);
+  if (team.answers.every((a, k) => !a || sure[k])) setMarks(s, sure, now); // nothing for the owners to decide
+  else setPhase(s, 'marking', now);
+}
+
+function setMarks(s: State, marks: boolean[], now: number) {
+  s.game!.teams[s.game!.final!.turn].marks = marks;
+  setPhase(s, 'named', now);
+}
+
+/** After a turn's result has been shown (END-08). */
+function afterTurn(s: State, now: number) {
+  const g = s.game!;
+  const { first, turn } = g.final!;
+  if (turn !== first) {
+    const { winner, reason } = decide(total(g, 'm'), total(g, 'i'));
+    finish(s, winner, reason, now);
+  } else if (count(g.teams[first].marks) === 4) finish(s, first, 'sweep', now);
+  else {
+    g.final!.turn = other(first);
+    setPhase(s, 'naming', now);
+  }
 }
 
 // ---------- time ----------
@@ -555,6 +631,14 @@ function apply(s: State, id: string, a: Action, env: Env) {
       return;
     }
 
+    case 'setRounds': { // END-04
+      during('lobby');
+      hostOnly();
+      need([3, 4, 5, 6].includes(a.rounds), 'Choose 3, 4, 5 or 6 rounds.');
+      s.rounds = a.rounds;
+      return;
+    }
+
     case 'remove': {
       hostOnly();
       need(a.target !== id, 'You cannot remove yourself.');
@@ -681,14 +765,8 @@ function apply(s: State, id: string, a: Action, env: Env) {
           for (const guess of [half.decode, half.intercept]) if (guess && !guess.locked) guess.missed = true;
         }
         afterGuess(s, now);
-      } else if (s.phase === 'naming') {
-        for (const t of TEAMS) g!.teams[t].answers ??= ['', '', '', ''];
-        setPhase(s, 'marking', now);
-      } else {
-        // Exact matches still count if a team never marked the answers.
-        for (const t of TEAMS) g!.teams[t].marks ??= exactMarks(g!, t);
-        afterMarks(s, now);
-      }
+      } else if (s.phase === 'naming') sendAnswers(s, now); // END-08a
+      else setMarks(s, sureMarks(g!, g!.final!.turn), now);
       return;
     }
 
@@ -705,35 +783,49 @@ function apply(s: State, id: string, a: Action, env: Env) {
     }
 
     case 'next': {
-      during('reveal');
+      during('reveal', 'named');
       hostOnly();
-      const { m, i } = g!.teams;
-      const verdict = judge(m, i, currentRound(g!).number);
-      if (verdict === null) startRound(s, env);
-      else if (verdict === 'level') setPhase(s, 'naming', now);
-      else finish(s, verdict.winner, verdict.reason, now);
+      if (s.phase === 'named') afterTurn(s, now);
+      else if (g!.rounds.length < s.rounds) startRound(s, env);
+      else startFinal(s, env);
       return;
     }
 
+    case 'draftWord':
     case 'nameWords': {
       during('naming');
       running();
-      const team = g!.teams[myTeam()];
-      need(!team.answers, 'Your team has already answered.');
+      const t = myTeam();
+      need(g!.final!.turn === t, 'It is the other team\'s turn.');
+      const { draft } = g!.teams[t];
+      if (a.type === 'draftWord') {
+        need(Number.isInteger(a.index) && a.index >= 0 && a.index < 4, 'Choose one of the four words.');
+        const text = cleanText(a.text, 40);
+        if (draft.words[a.index] === text) return;
+        draft.words[a.index] = text;
+        draft.proposedBy = null; // as with a code, a change clears the confirmation
+        return;
+      }
       need(Array.isArray(a.words) && a.words.length === 4, 'Name four words. Leave one empty if you are not sure.');
-      team.answers = a.words.map(w => cleanText(w, 40));
-      if (TEAMS.every(t => g!.teams[t].answers)) setPhase(s, 'marking', now);
+      const words = a.words.map(w => cleanText(w, 40));
+      if (words.some((w, k) => w !== draft.words[k])) {
+        draft.words = words;
+        draft.proposedBy = null;
+      }
+      const alone = members(s, t).filter(connected).every(p => p.id === id);
+      if (alone || (draft.proposedBy && draft.proposedBy !== id)) sendAnswers(s, now);
+      else draft.proposedBy = id;
       return;
     }
 
     case 'mark': {
       during('marking');
       running();
-      const target = g!.teams[other(myTeam())];
-      need(!target.marks, 'Those answers are already marked.');
+      const { turn } = g!.final!;
+      need(myTeam() !== turn, 'The other team checks your answers.');
       need(Array.isArray(a.marks) && a.marks.length === 4 && a.marks.every(x => typeof x === 'boolean'), 'Mark all four answers.');
-      target.marks = a.marks.map((ok, k) => ok && target.answers![k] !== '');
-      if (TEAMS.every(t => g!.teams[t].marks)) afterMarks(s, now);
+      const sure = sureMarks(g!, turn);
+      setMarks(s, a.marks.map((ok, k) => sure[k]! || (ok && g!.teams[turn].answers![k] !== '')), now); // END-07: never fewer than the game accepted
       return;
     }
 
@@ -747,13 +839,7 @@ function apply(s: State, id: string, a: Action, env: Env) {
     case 'again': {
       during('over');
       hostOnly();
-      s.game = null;
-      for (const p of s.players) {
-        if (p.team) continue;
-        const [m, i] = [members(s, 'm').length, members(s, 'i').length];
-        p.team = i < m ? 'i' : 'm';
-      }
-      setPhase(s, 'lobby', now);
+      toLobby(s, now);
       return;
     }
 
@@ -775,9 +861,6 @@ function maybeBegin(s: State, env: Env) {
   const playing = s.players.filter(p => p.team && present(p, env.now));
   if (!shortTeam(s, env.now) && playing.every(p => s.game!.ready.includes(p.id))) startRound(s, env);
 }
-
-const exactMarks = (g: Game, t: Team): boolean[] =>
-  g.teams[other(t)].words.map((w, k) => plain(g.teams[t].answers?.[k] ?? '') === plain(w));
 
 /** ROOM-07: why the game cannot start yet, or null. */
 export function startProblem(s: State): string | null {
@@ -810,14 +893,14 @@ export function view(s: State, id: string, now: number) {
   const g = s.game;
   const base = {
     teams: { m: openLook(s.looks.m), i: openLook(s.looks.i) }, pack: s.pack,
-    now, phase: s.phase, minutes: s.minutes, you: id, hostId: s.hostId,
+    now, phase: s.phase, minutes: s.minutes, rounds: s.rounds, you: id, hostId: s.hostId,
     players: s.players.map(publicPlayer),
     endsAt: endsAt(s), skipAt: skipAt(s), pausedAt: s.pausedAt,
     startProblem: s.phase === 'lobby' ? startProblem(s) : null,
   };
   if (!g) return { ...base, waiting: false, round: 0, score: null, game: null };
 
-  const standing = (t: Team) => ({ interceptions: g.teams[t].interceptions, misreads: g.teams[t].misreads });
+  const standing = (t: Team) => ({ ...total(g, t), rounds: roundPoints(g.teams, t) });
   const score = { m: standing('m'), i: standing('i') };
   const shared = { ...base, waiting: me.team === null, round: g.rounds.length, score };
   if (me.team === null) return { ...shared, game: null }; // ROOM-09
@@ -850,22 +933,24 @@ export function view(s: State, id: string, now: number) {
     return { number: r.number, m: open('m'), i: open('i') };
   });
 
-  const marking = s.phase === 'marking' || over;
-  const tieBreak = s.phase === 'naming' || (marking && own.answers) ? {
-    answered: { m: !!g.teams.m.answers, i: !!g.teams.i.answers },
-    yours: own.answers,
-    theirs: marking ? g.teams[theirs].answers : null,
-    marks: { m: g.teams.m.marks, i: g.teams.i.marks },
-  } : null;
+  const turn = g.final?.turn;
+  const answered = (t: Team) => g.teams[t].answers && {
+    words: g.teams[t].answers!, marks: g.teams[t].marks, sure: sureMarks(g, t),
+  };
+  const final = g.final && {
+    ...g.final,
+    draft: s.phase === 'naming' && turn === mine ? own.draft : null, // END-06: never the other team's
+    m: answered('m'), i: answered('i'),
+  };
 
   return {
     ...shared,
     game: {
       words: own.words,
-      theirWords: marking ? g.teams[theirs].words : null, // END-08, END-09
+      theirWords: over ? g.teams[theirs].words : null, // END-08a
       swap: { askedBy: own.swapAskedBy, done: own.swapped },
       ready: g.ready,
-      live, past, tieBreak,
+      live, past, final,
       result: g.result,
     },
   };

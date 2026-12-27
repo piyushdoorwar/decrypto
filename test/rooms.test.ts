@@ -194,7 +194,7 @@ test('A full round on six live phones, with nothing secret sent to the wrong one
     await b.do({ type: 'lock', kind: 'decode', digits });
   }
   await all(phones, 'the reveal', p => p.view!.phase === 'reveal');
-  assert.deepEqual(host.view!.score, { m: { interceptions: 0, misreads: 0 }, i: { interceptions: 0, misreads: 0 } });
+  assert.deepEqual(host.view!.score, { m: { points: 0, words: 0, rounds: 0 }, i: { points: 0, words: 0, rounds: 0 } });
   assert.deepEqual(host.view!.game!.past[0]!.m.code, codes.m);
 });
 

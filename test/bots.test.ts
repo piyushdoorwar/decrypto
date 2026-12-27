@@ -69,7 +69,6 @@ test('BOT-02 every word has clue ideas, and bots never break the clue rules', ()
 
 test('BOT-02 to BOT-04 whole games of one person and three bots', () => {
   const ends = new Map<string, number>();
-  let rounds = 0;
   for (let seed = 0; seed < 60; seed++) {
     const r = new Room(seed).do('me', { type: 'start' }).bots();
     assert.equal(r.phase(), 'words', 'bots do not start without the person');
@@ -93,18 +92,22 @@ test('BOT-02 to BOT-04 whole games of one person and three bots', () => {
       assert.equal(r.phase(), 'reveal');
       r.do('me', { type: 'next' }).bots();
     }
-    rounds += r.state.game!.rounds.length;
-    if (r.phase() === 'naming') {
-      r.do('me', { type: 'nameWords', words: ['a', '', '', ''] }).bots();
-      assert.equal(r.phase(), 'marking');
-      r.do('me', { type: 'mark', marks: [true, true, false, false] }).bots();
+    assert.equal(r.state.game!.rounds.length, 4);
+    for (let turn = 0; turn < 2 && r.phase() !== 'over'; turn++) {
+      if (r.phase() === 'naming') {
+        assert.equal(r.state.game!.final!.turn, 'm', 'bots play a turn of their own');
+        r.do('me', { type: 'nameWords', words: ['a guess', '', '', ''] }).bots();
+        assert.notEqual(r.phase(), 'naming', 'the bot confirms');
+      }
+      if (r.phase() === 'marking') r.do('me', { type: 'mark', marks: [true, true, false, false] }).bots();
+      assert.equal(r.phase(), 'named');
+      r.do('me', { type: 'next' }).bots();
     }
     assert.equal(r.phase(), 'over');
-    const { reason } = r.state.game!.result!;
-    ends.set(reason, (ends.get(reason) ?? 0) + 1);
+    const { winner } = r.state.game!.result!;
+    ends.set(`${winner}`, (ends.get(`${winner}`) ?? 0) + 1);
   }
-  assert.ok(ends.size >= 2, `games end in different ways: ${[...ends]}`);
-  assert.ok(rounds / 60 > 2 && rounds / 60 < 8);
+  assert.ok(ends.size >= 2, `either team can win: ${[...ends]}`);
 });
 
 test('BOT-05 a bot is never host, and bots stop when nobody is connected', () => {

@@ -31,8 +31,8 @@ const BURST_MS = 10_000;
 
 /** Actions a phone may send. Joining and dropping out come from the connection itself. */
 const FROM_PHONE: ReadonlySet<string> = new Set<Action['type']>([
-  'leave', 'setTeam', 'setLook', 'setPack', 'addBot', 'shuffle', 'setMinutes', 'remove', 'start', 'swapWords', 'ready', 'begin', 'sendClues', 'draft', 'lock',
-  'skip', 'replaceGiver', 'next', 'nameWords', 'mark', 'stop', 'again',
+  'leave', 'setTeam', 'setLook', 'setPack', 'addBot', 'shuffle', 'setMinutes', 'setRounds', 'remove', 'start', 'swapWords', 'ready', 'begin', 'sendClues', 'draft', 'lock',
+  'skip', 'replaceGiver', 'next', 'draftWord', 'nameWords', 'mark', 'stop', 'again',
 ]);
 
 /**
