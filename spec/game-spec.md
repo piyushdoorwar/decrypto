@@ -251,7 +251,7 @@ This is the check against the generic look of last year's version, whose stylesh
 | Result | The winner, all the words, the full history | Play again, for the host |
 | How to play | Section 1, one picture per step. Always one tap away | Got it |
 
-- **UI-01** Each screen has one main button, fixed at the bottom within thumb reach. On a computer or tablet, the screens before a room keep their parts together in the middle instead of spreading them over the height of the window.
+- **UI-01** Each screen has one main button, fixed at the bottom within thumb reach. On a computer or tablet, the screens before a room keep their parts together in the middle instead of spreading them over the height of the window, and questions open in the middle. A link alone under a wide button is centred.
 - **UI-02** A thin top bar always shows the round, both scores and the player's team. The screen instruction below it says what to do now.
 - **UI-03** During play, three tabs are always available: **Play**, **Clues** and **Help**. Help holds How to play, who is in the room, leaving, and the host's controls. The reveal has no tabs.
 - **UI-04** Each player has private notes for guessing the other team's four words. They stay on that phone.
