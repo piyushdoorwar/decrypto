@@ -1,0 +1,81 @@
+// Reloads, lost connections, a second device, a late arrival, a removed player and a locked-out one.
+import assert from 'node:assert/strict';
+import { Table } from './table.ts';
+
+const t = await Table.set('dropping-out', 8803);
+try {
+  await t.seat(['Ravi', 'Kabir', 'Asha', 'Sana', 'Meera', 'Dev']);
+  await t.host.getByRole('button', { name: /^Dev\. Change/ }).click();
+  await t.shot(t.host, '01-seat');
+  await t.host.getByRole('button', { name: 'Remove from the room' }).click();
+  const dev = t.pages.pop()!;
+  await dev.getByText('The host removed you from this room.').waitFor();
+  await t.shot(dev, '02-removed');
+
+  await t.begin();
+  const [giver] = await t.givers();
+  const page = giver!.page;
+  await page.locator('#clue-0').fill('half typed');
+  await page.reload();
+  assert.equal(await page.locator('#clue-0').inputValue(), 'half typed', 'typing survives a reload');
+  assert.deepEqual((await page.locator('.clue .coin').allInnerTexts()).map(Number), giver!.code);
+
+  // Another player's move must not disturb typing.
+  await page.locator('#clue-1').pressSequentially('still', { delay: 5 });
+  const other = t.pages.find(p => p !== page)!;
+  await other.reload();
+  await other.getByRole('button', { name: 'Play', exact: true }).waitFor();
+  await page.keyboard.type(' here');
+  assert.equal(await page.locator('#clue-1').inputValue(), 'still here');
+
+  // Offline, then back.
+  await page.context().setOffline(true);
+  await page.evaluate(() => dispatchEvent(new Event('online')));
+  await page.getByText('Connection lost. Reconnecting.').waitFor({ timeout: 12_000 });
+  await t.shot(page, '03-offline');
+  await page.context().setOffline(false);
+  await page.getByText('Connection lost. Reconnecting.').waitFor({ state: 'hidden', timeout: 12_000 });
+
+  // The same person on a second device.
+  const twin = await t.player('twin');
+  await twin.goto(`${t.home}/r/${t.code}`);
+  await t.signIn(twin, t.names[t.pages.indexOf(page)]!);
+  await twin.getByRole('button', { name: 'Join the room' }).click();
+  await twin.getByRole('button', { name: 'Send clues' }).waitFor();
+  await page.getByRole('heading', { name: 'Playing on another device' }).waitFor();
+  await t.shot(page, '04-moved');
+  await page.getByRole('button', { name: 'Play here instead' }).click();
+  await page.getByRole('button', { name: 'Send clues' }).waitFor();
+  await twin.getByRole('heading', { name: 'Playing on another device' }).waitFor();
+
+  const late = await t.player('Late');
+  await late.goto(`${t.home}/r/${t.code.toLowerCase()}`);
+  await t.signIn(late, 'Late');
+  await t.shot(late, '05-invited');
+  await late.getByRole('button', { name: 'Join the room' }).click();
+  await late.getByRole('heading', { name: 'A game is on' }).waitFor();
+  await t.shot(late, '06-late');
+
+  await late.goto(`${t.home}/r/ZZZZZZ`);
+  await late.getByRole('button', { name: 'Join the room' }).click();
+  await late.getByText('There is no room with that code').waitFor();
+  await late.getByRole('button', { name: 'Go to the start page' }).click();
+  await late.getByRole('button', { name: 'Create a room' }).waitFor();
+  await t.shot(late, '07-home');
+
+  // Leaving keeps the seat, and the host can end the game.
+  const leaver = t.pages.find(p => p !== page && p !== t.host)!;
+  await leaver.getByRole('button', { name: 'Help', exact: true }).click();
+  await leaver.getByRole('button', { name: 'Leave the game' }).click();
+  await leaver.getByRole('button', { name: 'Leave', exact: true }).click();
+  await leaver.getByRole('button', { name: 'Create a room' }).waitFor();
+  await leaver.goBack();
+  await leaver.getByRole('button', { name: 'Join the room' }).click();
+  await leaver.getByRole('button', { name: 'Play', exact: true }).waitFor();
+  await t.host.getByRole('button', { name: 'Help', exact: true }).click();
+  await t.host.getByRole('button', { name: 'End the game for everyone' }).click();
+  await t.shot(t.host, '08-end-question');
+  await t.host.getByRole('button', { name: 'End the game', exact: true }).click();
+  await t.all(p => p.getByRole('heading', { name: 'Game ended' }).waitFor());
+  console.log('dropping out: ok');
+} finally { await t.clear(); }

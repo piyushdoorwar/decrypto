@@ -1,13 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Person } from '../session.ts';
 import { api, ApiError } from './api.ts';
+import { Home, Join } from './Home.tsx';
+import { RoomScreen } from './RoomScreen.tsx';
 import { Welcome } from './Welcome.tsx';
 
 type Status = { at: 'loading' } | { at: 'problem'; message: string } | { at: 'ready'; you: Person | null };
 
+const roomIn = (path: string) => /^\/r\/([^/]+)\/?$/.exec(path)?.[1]?.toUpperCase() ?? null;
+
+/** Rooms this browser has already joined, so a reload goes straight back in (NET-01). */
+const joined = {
+  has: (code: string) => { try { return sessionStorage.getItem(`joined:${code}`) === 'yes'; } catch { return false; } },
+  set: (code: string, on: boolean) => {
+    try { if (on) sessionStorage.setItem(`joined:${code}`, 'yes'); else sessionStorage.removeItem(`joined:${code}`); } catch { /* storage may be off */ }
+  },
+};
+
 export function App() {
   const [status, setStatus] = useState<Status>({ at: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const [code, setCode] = useState(() => roomIn(location.pathname));
+  const [inside, setInside] = useState(() => code !== null && joined.has(code));
 
   useEffect(() => {
     let current = true;
@@ -20,6 +34,29 @@ export function App() {
     return () => { current = false; };
   }, [attempt]);
 
+  useEffect(() => {
+    const back = () => {
+      const next = roomIn(location.pathname);
+      setCode(next);
+      setInside(next !== null && joined.has(next));
+    };
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, []);
+
+  const goHome = useCallback(() => {
+    history.pushState(null, '', '/');
+    setCode(null);
+    setInside(false);
+  }, []);
+  const enter = useCallback((next: string) => {
+    joined.set(next, true);
+    if (roomIn(location.pathname) !== next) history.pushState(null, '', `/r/${next}`);
+    setCode(next);
+    setInside(true);
+  }, []);
+  const signedOut = useCallback(() => setStatus({ at: 'ready', you: null }), []);
+
   if (status.at === 'loading') return <div className="screen" aria-busy="true" />;
   if (status.at === 'problem') {
     return (
@@ -31,15 +68,14 @@ export function App() {
       </div>
     );
   }
-  if (!status.you) return <Welcome onSignIn={you => setStatus({ at: 'ready', you })} />;
+  const { you } = status;
+  const setYou = (next: Person) => setStatus({ at: 'ready', you: next });
 
-  // Home, the lobby and the game screens are built next.
-  return (
-    <div className="screen">
-      <main><h1>Hello, {status.you.name}</h1><p>You are signed in. Creating and joining rooms comes next.</p></main>
-      <div className="foot">
-        <button className="link" onClick={() => void api.signOut().then(() => setStatus({ at: 'ready', you: null }))}>Sign out</button>
-      </div>
-    </div>
-  );
+  // AUTH-03: the address keeps the room while someone signs in.
+  if (!you) return <Welcome invited={code !== null} onSignIn={setYou} />;
+  if (code && inside) {
+    return <RoomScreen key={code} code={code} onSignedOut={signedOut} onLeave={() => { joined.set(code, false); goHome(); }} />;
+  }
+  if (code) return <Join key={code} code={code} you={you} onYou={setYou} onJoin={() => enter(code)} onHome={goHome} />;
+  return <Home you={you} onYou={setYou} onEnter={enter} onSignOut={signedOut} />;
 }

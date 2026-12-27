@@ -5,11 +5,11 @@ import { Coin, Ticket } from './pieces.tsx';
 
 const EXAMPLE = [['band', 4], ['juice', 1], ['night', 3]] as const;
 
-export function Welcome({ onSignIn }: { onSignIn: (you: Person) => void }) {
+export function Welcome({ invited, onSignIn }: { invited: boolean; onSignIn: (you: Person) => void }) {
   return (
     <div className="screen m">
       <main>
-        <h1>Decrypto</h1>
+        <h1>{invited ? "You're invited to play Decrypto" : 'Decrypto'}</h1>
         <p>Two teams, secret words and a three-number code. Give clues your team will understand and the other team won't.</p>
         <div className="example">
           <Ticket className="slots">
@@ -17,7 +17,7 @@ export function Welcome({ onSignIn }: { onSignIn: (you: Person) => void }) {
               <div key={clue}><span className="word">{clue}</span><Coin digit={digit} team="m" big /></div>
             ))}
           </Ticket>
-          <p>If your words are 1&nbsp;Mango, 3&nbsp;Moon and 4&nbsp;Wedding, these clues mean 4 1 3.</p>
+          <p>If your words are 1&nbsp;Mango, 3&nbsp;Moon and 4&nbsp;Wedding, these clues mean 4&nbsp;1&nbsp;3.</p>
         </div>
       </main>
       <div className="foot">

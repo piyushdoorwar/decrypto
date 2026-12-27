@@ -1,12 +1,69 @@
 // The objects everything is made of (spec 10.1): coins for digits, tickets for printed things.
-import type { ReactNode } from 'react';
-import type { Team } from '../rules.ts';
+import { useEffect, useRef, type ReactNode } from 'react';
+import type { Team, View } from '../rules.ts';
 
-/** A digit, always. Without a team it is white, for coloured tables. */
+export const TEAM = { m: 'Marigold', i: 'Indigo' } as const;
+export const rival = (team: Team): Team => (team === 'm' ? 'i' : 'm');
+
+/** A digit, always. Without a team it is white, for coloured tables. An empty space has no digit. */
 export function Coin({ digit, team, big = false }: { digit: number; team?: Team; big?: boolean }) {
-  return <span className={['coin', team, big && 'big'].filter(Boolean).join(' ')}><span>{digit}</span></span>;
+  return (
+    <span className={['coin', digit ? team : 'none', big && 'big'].filter(Boolean).join(' ')}>
+      {digit > 0 && <span>{digit}</span>}
+    </span>
+  );
 }
 
 export function Ticket({ className = '', children }: { className?: string; children: ReactNode }) {
   return <div className={`ticket ${className}`}>{children}</div>;
+}
+
+const RAYS = [0, 45, 90, 135, 180, 225, 270, 315];
+
+export function Symbol({ team }: { team: Team }) {
+  return (
+    <svg className="sym" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      {team === 'm'
+        ? <><circle cx="12" cy="12" r="5" />{RAYS.map(a => <path key={a} d="M12 1.5 14 6.5h-4z" transform={`rotate(${a} 12 12)`} />)}</>
+        : <path d="M15.5 2.5a10 10 0 1 0 6 13.2A8.3 8.3 0 0 1 15.5 2.5z" />}
+    </svg>
+  );
+}
+
+export type Player = View['players'][number];
+export const nameOf = (view: View, id: string | null | undefined) =>
+  id === view.you ? 'You' : view.players.find(p => p.id === id)?.name ?? 'A player who left';
+
+/** A code or guess in a sentence, kept on one line. */
+export const spaced = (digits: readonly number[]) => digits.join('\u00a0');
+
+export function list(names: readonly string[]): string {
+  if (names.length < 2) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+export function Problem({ children }: { children?: string | null | undefined }) {
+  return children ? <p className="problem" role="alert">{children}</p> : null;
+}
+
+/** A question that needs a deliberate answer. */
+export function Ask({ title, text, yes, onYes, onClose }: { title: string; text: string; yes: string; onYes: () => void; onClose: () => void }) {
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <p>{text}</p>
+      <button className="go" onClick={() => { onYes(); onClose(); }}>{yes}</button>
+      <button className="link" onClick={onClose}>Cancel</button>
+    </Sheet>
+  );
+}
+
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  return (
+    <dialog ref={ref} aria-labelledby="sheet-title" onCancel={e => { e.preventDefault(); onClose(); }}
+      onClick={e => { if (e.target === ref.current) onClose(); }}>
+      <div className="sheet"><h2 id="sheet-title">{title}</h2>{children}</div>
+    </dialog>
+  );
 }

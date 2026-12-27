@@ -1,0 +1,70 @@
+// Five players, three against two, until Marigold intercepts twice. Then another game.
+import assert from 'node:assert/strict';
+import { Table, wrong } from './table.ts';
+
+const t = await Table.set('full-game', 8801);
+try {
+  const welcome = await t.player('Visitor');
+  await welcome.goto(t.home);
+  await welcome.getByLabel("Test player's name").waitFor();
+  await t.shot(welcome, '01-welcome');
+  await t.seat(['Ravi']);
+  await t.shot(t.host, '02-lobby-alone');
+  await t.seat(['Asha', 'Kabir', 'Sana']);
+  await t.seat(['Meera']);
+  await t.host.getByRole('button', { name: 'Start the game' }).waitFor();
+  await t.shot(t.host, '03-lobby');
+  await t.host.getByRole('button', { name: 'Copy link' }).click();
+  assert.equal(await t.host.evaluate(() => navigator.clipboard.readText()), `${t.home}/r/${t.code}`);
+
+  await t.host.getByRole('button', { name: 'Start the game' }).click();
+  await t.host.getByRole('heading', { name: /these are your words/ }).waitFor();
+  await t.shot(t.host, '04-words');
+  await t.all(p => p.getByRole('button', { name: 'Ready', exact: true }).click());
+
+  for (let round = 1; round <= 3; round++) {
+    const givers = await t.givers();
+    const code = Object.fromEntries(givers.map(g => [g.team, g.code])) as Record<'m' | 'i', number[]>;
+    const waiting = t.pages.find(p => !givers.some(g => g.page === p))!;
+    if (round === 1) {
+      const g = givers[0]!.page;
+      const word = await g.locator('.clue label').first().innerText();
+      await g.locator('#clue-0').fill(`${word}s`);
+      await g.locator('#clue-1').click();
+      await g.getByText(`That clue contains your word ${word}`).waitFor();
+      await t.shot(g, '05-clue-refused');
+    }
+    if (round === 3) await t.shot(waiting, '06-waiting');
+    await t.write(givers[0]!.page);
+    await givers[0]!.page.getByRole('heading', { name: 'Your clues are in' }).waitFor();
+    await t.write(givers[1]!.page);
+    await t.host.getByText(/Which numbers|Crack|straight face/).first().waitFor();
+    if (round === 1) {
+      await t.shot(givers[0]!.page, '07-watching');
+      const guesser = t.pages.find(p => !givers.some(g => g.page === p))!;
+      await t.shot(guesser, '08-decode');
+    }
+    if (round === 3) {
+      const page = givers.find(g => g.team === 'm')!.page; // a clue-giver may help intercept
+      await page.getByRole('heading', { name: "Crack Indigo's code" }).waitFor();
+      await t.shot(page, '09-intercept');
+      await page.getByRole('button', { name: 'Clues', exact: true }).click();
+      await page.getByRole('button', { name: /round 1\. Show the code/ }).first().click();
+      await t.shot(page, '10-clues');
+      await page.getByRole('button', { name: 'Help', exact: true }).click();
+      await t.shot(page, '11-help');
+      await page.getByRole('button', { name: 'Play', exact: true }).click();
+    }
+    await t.guess((kind, side) => (kind === 'decode' ? code[side] : side === 'i' && round > 1 ? code.i : wrong(code[side])));
+    await t.all(p => p.getByText('Codes revealed', { exact: true }).waitFor());
+    await t.host.getByText('Codes revealed', { exact: true }).click();
+    await t.shot(t.host, `12-reveal-${round}`);
+    await t.next(round === 3 ? 'See the result' : 'Next round');
+  }
+  await t.all(p => p.getByRole('heading', { name: 'Marigold wins' }).waitFor());
+  await t.shot(t.host, '13-result');
+  await t.host.getByRole('button', { name: 'Play again' }).click();
+  await t.begin();
+  await t.givers();
+  console.log('full game: ok');
+} finally { await t.clear(); }

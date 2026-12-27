@@ -17,6 +17,9 @@ async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Pr
 
 export const api = {
   me: () => call<{ you: Person | null }>('GET', '/api/me'),
+  rename: (name: string) => call<{ you: Person }>('POST', '/api/name', { name }),
+  createRoom: () => call<{ code: string }>('POST', '/api/rooms'),
+  findRoom: (code: string) => call<{ code: string }>('GET', `/api/rooms/${encodeURIComponent(code)}`),
   signOut: () => call<{ you: null }>('POST', '/api/sign-out'),
 };
 

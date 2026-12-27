@@ -19,7 +19,7 @@ button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
-h1, h2 { font-size: var(--title); line-height: 1.1; font-weight: 700; text-wrap: balance; }
+h1, h2 { font-size: var(--title); line-height: 1.1; font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; }
 
 /* The table: its colour says whose code you are dealing with (LOOK-01). */
 .screen { --go: var(--ink); --on-go: var(--white); min-height: 100dvh; display: flex; flex-direction: column; background: var(--mist); transition: background-color .25s, color .25s; }
@@ -41,6 +41,8 @@ main { flex: 1; padding: 24px 16px; display: flex; flex-direction: column; gap: 
 .coin::after { content: ""; position: absolute; inset: 4px; border: var(--line); border-radius: 50%; }
 .coin.m { background: var(--marigold); }
 .coin.i { background: var(--indigo); color: var(--white); }
+.coin.none { background: none; color: inherit; border: 1.5px dashed currentColor; }
+.coin.none::after { display: none; }
 .coin.big { width: 76px; height: 76px; font-size: var(--code); }
 .coin.big::after { inset: 6px; }
 
@@ -50,4 +52,133 @@ main { flex: 1; padding: 24px 16px; display: flex; flex-direction: column; gap: 
 .slots > div:last-child { border: 0; }
 .example { display: grid; gap: 16px; margin-block: auto; }
 
-@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition: none !important; } }
+/* Shared bits */
+h3 { margin: 0; font-size: var(--body); font-weight: 700; }
+.small { font-size: var(--body); }
+.lab { font-size: var(--label); font-weight: 500; }
+.soft { color: var(--soft); font-size: var(--label); }
+.right { color: var(--right); }
+.wrong { color: var(--wrong); font-weight: 600; }
+.sub { margin-top: 8px; }
+.sym { width: 20px; height: 20px; flex: none; display: block; }
+/* With large text there is no room side by side, so the link drops below. */
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
+.row > h1 { flex: 1 1 9rem; }
+.row > .link { flex: none; max-width: 100%; }
+.link:disabled { opacity: .5; }
+.part { display: grid; gap: 8px; }
+.code { font-size: min(var(--code), 15vw); font-weight: 800; font-stretch: 110%; letter-spacing: .06em; line-height: 1.25; }
+.problem { padding: 8px 16px; border-radius: 8px; background: var(--white); color: var(--wrong); font-weight: 600; }
+.hush { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.field::placeholder { color: inherit; opacity: .7; font-weight: 400; }
+
+.screen > .bar, .screen > .tabs, .screen > .banner { max-width: none; padding-inline: max(16px, calc(50% - 224px)); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: max(8px, env(safe-area-inset-top)) 8px; min-height: 42px; border-bottom: var(--line); font-size: var(--label); font-weight: 500; }
+.bar > :first-child, .bar > :last-child { flex: 1; }
+.bar > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.score { display: flex; align-items: center; gap: 8px; font-size: var(--body); font-weight: 700; white-space: nowrap; }
+.banner { padding: 8px max(16px, calc(50% - 224px)); background: var(--ink); color: var(--white); font-weight: 600; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-top: var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.tabs button { min-height: 52px; text-align: center; font-weight: 500; }
+.tabs [aria-current] { font-weight: 700; box-shadow: inset 0 4px 0 currentColor; }
+
+/* Home and lobby */
+.join { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; }
+.code-field { letter-spacing: .06em; }
+.code-field::placeholder { letter-spacing: 0; }
+.team { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.stub { min-width: 88px; padding: 16px 8px; margin-bottom: -8px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; border-right: 3px dotted var(--white); }
+.stub .sym { width: 40px; height: 40px; }
+.stub.m { background: var(--marigold); }
+.stub.i { background: var(--indigo); color: var(--white); }
+.team ul { min-height: 104px; }
+.team li { border-bottom: var(--line); }
+.team li:last-child { border: 0; }
+.team li > button, .team li:not(:has(button)) { width: 100%; min-height: 48px; padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.team li .word { flex: 1 1 5rem; }
+.more { font-size: var(--label); text-decoration: underline; text-underline-offset: 3px; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 8px; overflow: hidden; border: 1.5px solid var(--ink); border-radius: 8px; }
+.seg.two { grid-template-columns: 1fr 1fr; }
+.seg button { min-height: 48px; text-align: center; border-right: 1.5px solid var(--ink); }
+.seg button:last-child { border: 0; }
+.seg [aria-pressed=true] { background: var(--ink); color: var(--white); font-weight: 600; }
+
+/* Playing */
+.words { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.words > div { min-height: 80px; padding: 8px; display: flex; align-items: center; gap: 8px; }
+.words > div:nth-child(odd) { border-right: var(--line); }
+.words > div:nth-child(-n+2) { border-bottom: var(--line); }
+.clue { display: grid; grid-template-columns: 72px minmax(0, 1fr); border-bottom: var(--line); }
+.clue:last-child { border: 0; }
+.clue > .coin { margin: 16px 12px; }
+.clue > div { padding: 16px 16px 16px 12px; border-left: 3px dotted var(--ink); }
+.clue .lab { margin-top: 8px; }
+.clue .field { font-stretch: 80%; }
+.pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin-top: auto; }
+.pick button { min-height: 64px; display: flex; align-items: center; gap: 12px; }
+.pick.past button { align-items: flex-start; padding: 8px 0; min-height: 80px; }
+.pick.past .word { min-height: 48px; display: grid; align-content: center; }
+.pick .used { opacity: .45; }
+.none-yet { font-size: var(--label); font-weight: 400; font-stretch: 100%; }
+.hist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hist > div { padding: 12px; min-height: 128px; border-bottom: var(--line); }
+.hist > div:nth-child(odd) { border-right: var(--line); }
+.hist > div:nth-child(n+3) { border-bottom: 0; }
+.hist li, .hist li button { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; }
+.hist li { margin-top: 4px; }
+.hist li button { min-height: 32px; }
+.hist li .word { flex: 1 1 0; text-align: left; }
+.hist small { color: var(--soft); font-size: var(--label); white-space: nowrap; }
+.notes { display: grid; gap: 8px; }
+.notes label { display: flex; align-items: center; gap: 12px; }
+
+/* Large text: one word to a row instead of two. */
+main, .sheet { container-type: inline-size; }
+@container (max-width: 16rem) {
+  .words, .hist, .pick { grid-template-columns: minmax(0, 1fr); }
+  .ticket.words > div, .ticket.hist > div { border-right: 0; border-bottom: var(--line); }
+  .ticket.words > div:last-child, .ticket.hist > div:last-child { border-bottom: 0; }
+}
+
+/* Reveal and result */
+.rev { display: grid; gap: 16px; }
+.rev + .rev { border-top: var(--line); padding-top: 24px; }
+.who { display: flex; align-items: center; gap: 8px; font-size: var(--body); font-weight: 600; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; text-align: center; gap: 8px; }
+.verdict { display: grid; gap: 4px; }
+.verdict p { display: flex; flex-wrap: wrap; gap: 0 8px; justify-content: space-between; align-items: baseline; }
+.verdict strong { font-size: var(--title); line-height: 1.1; font-weight: 700; }
+.tally { width: 100%; border-collapse: collapse; table-layout: fixed; overflow-wrap: anywhere; text-align: left; }
+.tally th { font-size: var(--label); font-weight: 500; }
+.tally td { font-size: var(--word); font-weight: 700; }
+.tally th, .tally td { padding: 4px 0; border-bottom: var(--line); line-height: 1.3; }
+.tally tbody tr:last-child > * { border: 0; }
+.tally .t { display: flex; align-items: center; gap: 8px; font-size: var(--body); font-weight: 600; }
+.win { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.win .sym { width: 40px; height: 40px; }
+.log > div { padding: 12px 16px; border-bottom: var(--line); display: grid; gap: 4px; }
+.log > div:last-child { border: 0; }
+.log p { display: flex; gap: 8px; align-items: center; }
+.log b { white-space: nowrap; }
+.play .trio .coin { animation: turn .35s ease-in-out both; animation-delay: var(--d); }
+.play .trio .coin span { animation: show .35s step-end both; animation-delay: var(--d); }
+.play .late { animation: rise .25s ease-out both; animation-delay: var(--d); }
+@keyframes turn { 0% { transform: scaleX(1); } 50% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+@keyframes show { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Help and questions */
+.help { display: grid; gap: 24px; }
+.help section { display: grid; gap: 8px; }
+.teams { display: flex; align-items: center; gap: 8px; }
+.people li { min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; border-bottom: var(--line); }
+.people .word { flex: 1 1 5rem; }
+dialog { width: min(480px, 100%); max-width: none; max-height: 90dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 8px 8px 0 0; background: var(--mist); color: var(--ink); overflow-y: auto; }
+dialog::backdrop { background: rgb(23 21 43 / .6); }
+.sheet { --go: var(--ink); --on-go: var(--white); padding: 24px 16px max(16px, env(safe-area-inset-bottom)); display: grid; gap: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+  .play .trio .coin { animation-name: none; }
+  .play .late { animation-name: show; }
+}

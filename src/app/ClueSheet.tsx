@@ -1,0 +1,64 @@
+import { useState } from 'react';
+import type { Team } from '../rules.ts';
+import { cluesFor } from './GiveClues.tsx';
+import { useKept } from './hooks.ts';
+import { Coin, rival, TEAM, Ticket } from './pieces.tsx';
+import type { PlayProps } from './RoomScreen.tsx';
+import { Shell } from './Shell.tsx';
+
+/** This player's private guesses at the other team's words (UI-04). Kept on this phone, for this game only. */
+export const useNotes = (code: string, words: readonly string[]) => useKept<string[]>(`notes:${code}:${words.join('-')}`, ['', '', '', '']);
+
+export function ClueGrid({ game, side, onRound }: Pick<PlayProps, 'game'> & { side: Team; onRound?: (round: number) => void }) {
+  return (
+    <Ticket className="hist">
+      {[1, 2, 3, 4].map(d => (
+        <div key={d}>
+          <Coin digit={d} team={side} />
+          <ul>{cluesFor(game, side, d).map(({ clue, round }) => (
+            <li key={round}>{onRound
+              ? <button onClick={() => onRound(round)} aria-label={`${clue}, round ${round}. Show the code`}><span className="word">{clue}</span><small>R{round}</small></button>
+              : <><span className="word">{clue}</span><small>R{round}</small></>}</li>
+          ))}</ul>
+        </div>
+      ))}
+    </Ticket>
+  );
+}
+
+export function ClueSheet(play: PlayProps) {
+  const { game, team, code } = play;
+  const them = rival(team);
+  const [side, setSide] = useState<Team>(them);
+  const [round, setRound] = useState<number | null>(null);
+  const [notes, setNotes] = useNotes(code, game.words);
+  const shown = game.past.find(r => r.number === round);
+  const title = `${TEAM[side]}'s clues`;
+  return (
+    <Shell {...play} table={side} title={title}>
+      <div className="row"><h1>{title}</h1><button className="link" onClick={() => { setSide(rival(side)); setRound(null); }}>See {TEAM[rival(side)]}'s</button></div>
+      <p>{!game.past.length ? 'Clues appear here after the first reveal, sorted by number.' : side === them ? 'What word is behind each number? Tap a clue to see its round.' : `What ${TEAM[them]} knows about your words.`}</p>
+      {game.past.length > 0 && <ClueGrid game={game} side={side} onRound={setRound} />}
+      {shown && (
+        <section className="part" aria-live="polite">
+          <h2 className="small">Round {shown.number}</h2>
+          <div className="trio">
+            {shown[side].code.map(d => <Coin key={d} digit={d} />)}
+            {shown[side].clues?.map(c => <span className="word" key={c}>{c}</span>)}
+          </div>
+        </section>
+      )}
+      {side === them && (
+        <section className="part">
+          <h2 className="small">My guesses, only on this phone</h2>
+          <div className="notes">
+            {notes.map((note, k) => (
+              <label key={k}><Coin digit={k + 1} /><input className="field" value={note} maxLength={40} autoComplete="off" aria-label={`My guess for word ${k + 1}`}
+                onChange={e => setNotes(notes.map((n, j) => (j === k ? e.target.value : n)))} /></label>
+            ))}
+          </div>
+        </section>
+      )}
+    </Shell>
+  );
+}

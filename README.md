@@ -12,6 +12,7 @@ Needs Node 24.
 npm install
 npm run dev     # http://localhost:8787
 npm test
+npm run play    # whole games in Chrome, one browser per player
 npm run check
 ```
 
@@ -25,6 +26,7 @@ npm run check
 | `src/session.ts` | The signed sign-in cookie |
 | `src/limits.ts` | Limits on new rooms and wrong codes |
 | `src/app/` | The screens, in React. Colours and type live in `theme.css`, coins and tickets in `pieces.tsx` |
+| `play/` | Whole games played by tapping the real screens. Set `SHOTS=folder` to keep pictures of every screen |
 
 `npm run dev` includes a test sign-in that takes any name, so one person can play several players in separate browser profiles. It is left out of the live build.
 

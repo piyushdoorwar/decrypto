@@ -1,0 +1,149 @@
+// Real browsers, one per player, tapping the real screens on this computer.
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium, errors, type Browser, type Page } from 'playwright-core';
+import { createServer, type ViteDevServer } from 'vite';
+
+export class Table {
+  pages: Page[] = [];
+  names: string[] = [];
+  code = '';
+  faults: string[] = [];
+  readonly home: string;
+  readonly server: ViteDevServer;
+  readonly browser: Browser;
+  readonly state: string;
+  readonly shots: string;
+  private constructor(home: string, server: ViteDevServer, browser: Browser, state: string, shots: string) {
+    this.home = home;
+    this.server = server;
+    this.browser = browser;
+    this.state = state;
+    this.shots = shots;
+  }
+
+  static async set(name: string, port: number) {
+    const state = await mkdtemp(join(tmpdir(), `decrypto-${name}-`));
+    process.env.TEST_STATE = state;
+    const server = await createServer({ mode: 'development', logLevel: 'error', cacheDir: join(state, 'vite'), server: { port, strictPort: true, hmr: false } });
+    await server.listen();
+    const browser = await chromium.launch({ channel: 'chrome' });
+    const shots = process.env.SHOTS ? join(process.env.SHOTS, name) : '';
+    if (shots) await mkdir(shots, { recursive: true });
+    return new Table(`http://localhost:${port}`, server, browser, state, shots);
+  }
+
+  async clear() {
+    await this.browser.close();
+    await this.server.close();
+    await rm(this.state, { recursive: true, force: true });
+    assert.equal(this.faults.join('\n'), '', 'no faults in any browser');
+  }
+
+  async player(name: string, width = 360, height = 740) {
+    const context = await this.browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] });
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    page.on('pageerror', e => this.faults.push(`${name}: ${e.message}`));
+    page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|WebSocket connection/.test(m.text())) this.faults.push(`${name}: ${m.text()}`); });
+    return page;
+  }
+
+  async signIn(page: Page, name: string) {
+    await page.getByLabel("Test player's name").fill(name);
+    await page.getByRole('button', { name: 'Sign in as a test player' }).click();
+  }
+
+  /** The first player makes the room, and the rest open the invite link. */
+  async seat(names: string[]) {
+    for (const name of names) {
+      const page = await this.player(name);
+      if (!this.code) {
+        await page.goto(this.home);
+        await this.signIn(page, name);
+        await page.getByRole('button', { name: 'Create a room' }).click();
+        await page.waitForURL(/\/r\//);
+        this.code = page.url().split('/r/')[1]!;
+      } else {
+        await page.goto(`${this.home}/r/${this.code}`);
+        await this.signIn(page, name);
+        await page.getByRole('button', { name: 'Join the room' }).click();
+      }
+      await page.getByRole('heading', { name: this.code }).waitFor();
+      this.pages.push(page);
+      this.names.push(name);
+    }
+  }
+  get host() { return this.pages[0]!; }
+
+  async all(work: (page: Page, k: number) => Promise<unknown>) { await Promise.all(this.pages.map(work)); }
+
+  async shot(page: Page, name: string) {
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth) - page.viewportSize()!.width;
+    if (wide > 0) this.faults.push(`${name} is ${wide}px too wide`);
+    if (this.shots) await page.screenshot({ path: join(this.shots, `${name}.png`), fullPage: true });
+  }
+
+  async begin() {
+    await this.host.getByRole('button', { name: 'Start the game' }).click();
+    await this.all(p => p.getByRole('button', { name: 'Ready', exact: true }).click());
+  }
+
+  async givers() {
+    const out: { page: Page; team: 'm' | 'i'; code: number[] }[] = [];
+    await this.all(async page => {
+      await page.getByText(/^(Send clues|Waiting for .*)\.?$/).first().waitFor();
+      if (!await page.getByRole('button', { name: 'Send clues' }).count()) return;
+      const code = (await page.locator('.clue .coin').allInnerTexts()).map(Number);
+      out.push({ page, team: await page.locator('.screen.m').count() ? 'm' : 'i', code });
+    });
+    assert.equal(out.length, 2);
+    return out;
+  }
+
+  n = 0;
+  async write(page: Page) {
+    for (const k of [0, 1, 2]) await page.locator(`#clue-${k}`).fill(`clue${++this.n}`);
+    await page.getByRole('button', { name: 'Send clues' }).click();
+  }
+
+  /** Makes every guess on the screen until nothing is left. `pick` decides the numbers for each code. */
+  async guess(pick: (kind: 'decode' | 'intercept', side: 'm' | 'i') => number[]) {
+    for (let turn = 0; turn < 60; turn++) {
+      let left = false;
+      for (const page of this.pages) {
+        if (await page.getByText('Codes revealed', { exact: true }).count()) return;
+        try {
+          const confirm = page.getByRole('button', { name: 'Confirm' });
+          if (await confirm.isVisible()) { await confirm.click({ timeout: 800 }); left = true; continue; }
+          if (!await page.getByRole('button', { name: /^(Suggest this|Lock guess)$/ }).count()) continue;
+          const side = await page.locator('.screen.m').count() ? 'm' : 'i';
+          const kind = await page.getByRole('heading', { name: /^Which numbers/ }).count() ? 'decode' : 'intercept';
+          for (const d of pick(kind, side)) {
+            const coin = page.locator('.pick button').nth(d - 1);
+            if (await coin.isEnabled()) await coin.click({ timeout: 800 });
+          }
+          const lock = page.getByRole('button', { name: /^(Suggest this|Lock guess)$/ });
+          if (await lock.count() && await lock.isEnabled()) await lock.click({ timeout: 800 });
+          left = true;
+        } catch (error) {
+          // The screen moved on under the finger. Look again.
+          if (!(error instanceof errors.TimeoutError)) throw error;
+          left = true;
+        }
+      }
+      if (!left) await this.host.waitForTimeout(50);
+    }
+    const screens = await Promise.all(this.pages.map(async (p, k) => `${this.names[k]}: ${(await p.locator('body').innerText()).replace(/\s+/g, ' ')}`));
+    assert.fail(`the guesses never finished\n${screens.join('\n')}`);
+  }
+
+  async next(label: string | RegExp = 'Next round') {
+    await this.all(p => p.getByText('Codes revealed', { exact: true }).click()); // tap to skip the reveal
+    await this.host.getByRole('button', { name: label }).click();
+  }
+}
+
+export const wrong = (c: number[]) => [c[1]!, c[0]!, c[2]!];
