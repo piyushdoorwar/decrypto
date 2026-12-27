@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GuessKind } from '../rules.ts';
 import { cluesFor } from './GiveClues.tsx';
+import { useCoinDrag } from './drag.tsx';
 import { useMove } from './hooks.ts';
 import { Coin, list, nameOf, Problem, rival, spaced, TEAM, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
@@ -48,6 +49,13 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
     await move({ type: 'draft', kind, digits: next });
     if (latest.current === n) setMine(null);
   };
+  /** Drops a coin on a space. Whatever was there moves to where the coin came from, or back to the bottom. */
+  const place = (d: number, to: number) => {
+    const from = digits.indexOf(d);
+    if (from === to) return;
+    void change(digits.map((x, k) => (k === to ? d : k === from ? digits[to]! : x)));
+  };
+  const { ghost, over, held, spaces, grip } = useCoinDrag(place, side, !stopped);
   const put = (d: number) => {
     const space = digits.indexOf(0);
     if (space >= 0) void change(digits.map((x, k) => (k === space ? d : x)));
@@ -58,7 +66,7 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
     : proposed ? `${nameOf(view, proposed)} suggests ${spaced(guess.digits)}.`
     : guess.editedBy && guess.editedBy !== view.you && !mine && digits.some(Boolean) ? `${nameOf(view, guess.editedBy)} is choosing.`
     : full && helpers.length ? `${list(helpers).replace(' and ', ' or ')} will be asked to confirm.`
-    : decode ? 'Tap the numbers in order.' : 'Tap three numbers. A wrong guess is free.';
+    : decode ? 'Tap the numbers in order, or drag them.' : 'Tap or drag three numbers. A wrong guess is free.';
   const label = proposed && proposed !== view.you ? 'Confirm' : proposed ? 'Suggested' : helpers.length ? 'Suggest this' : 'Lock guess';
 
   return (
@@ -72,9 +80,9 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
       <div className="row"><h1>{title}</h1>{decode && <HideWords {...play} />}</div>
       <Ticket className="slots">
         {clues.map((clue, k) => (
-          <div key={k}>
+          <div key={k} ref={el => { spaces.current[k] = el; }} className={over === k ? 'over' : ''}>
             <span className="word">{clue}</span>
-            <button disabled={!digits[k] || stopped} aria-label={digits[k] ? `Clear ${digits[k]} from ${clue}` : `${clue}, empty`} onClick={() => void change(digits.map((x, j) => (j === k ? 0 : x)))}>
+            <button {...grip(digits[k]!, () => void change(digits.map((x, j) => (j === k ? 0 : x))))} className={held && held === digits[k] ? 'held' : ''} disabled={!digits[k] || stopped} aria-label={digits[k] ? `Clear ${digits[k]} from ${clue}` : `${clue}, empty`}>
               <Coin digit={digits[k]!} team={side} big />
             </button>
           </div>
@@ -84,7 +92,7 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
         {[1, 2, 3, 4].map(d => {
           const past = cluesFor(game, side, d).map(c => c.clue);
           return (
-            <button key={d} disabled={stopped || digits.includes(d) || full} className={digits.includes(d) ? 'used' : ''} onClick={() => put(d)}>
+            <button key={d} {...grip(d, () => put(d))} disabled={stopped || digits.includes(d)} className={digits.includes(d) ? 'used' : held === d ? 'held' : ''}>
               <Coin digit={d} />
               {decode ? <span className="word">{hidden ? 'Hidden' : game.words[d - 1]}</span>
                 : <span className="word">{past.length ? past.map(c => <span key={c}>{c}</span>) : <span className="none-yet">No clues yet</span>}</span>}
@@ -92,6 +100,7 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
           );
         })}
       </div>
+      {ghost}
     </Shell>
   );
 }

@@ -122,6 +122,13 @@ h3 { margin: 0; font-size: var(--body); font-weight: 700; }
 .pick.past button { align-items: flex-start; padding: 8px 0; min-height: 80px; }
 .pick.past .word { min-height: 48px; display: grid; align-content: center; }
 .pick .used { opacity: .45; }
+/* Dragging starts on the coin itself, so the rest of the screen still scrolls. */
+.pick .coin, .slots button .coin { touch-action: none; }
+.pick button, .slots button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.held .coin { opacity: .3; }
+.slots .over { background: var(--mist); }
+.slots .over .coin { outline: 3px solid var(--ink); outline-offset: 3px; }
+.ghost { position: fixed; left: 0; top: 0; z-index: 1; pointer-events: none; }
 .none-yet { font-size: var(--label); font-weight: 400; font-stretch: 100%; }
 .hist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hist > div { padding: 12px; min-height: 128px; border-bottom: var(--line); }
