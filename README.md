@@ -10,11 +10,22 @@ Needs Node 24.
 
 ```bash
 npm install
+npm run dev     # http://localhost:8787
 npm test
 npm run check
 ```
 
-The rules are plain TypeScript in `src/rules.ts`, with no Cloudflare or browser code.
+## How it fits together
+
+| File | What it does |
+|---|---|
+| `src/rules.ts` | The whole game as plain TypeScript, with no Cloudflare or browser code |
+| `src/room.ts` | One room: live connections, saving, dropped phones, deletion after 24 hours |
+| `src/worker.ts` | Sign-in, creating and finding rooms, passing connections on |
+| `src/session.ts` | The signed sign-in cookie |
+| `src/limits.ts` | Limits on new rooms and wrong codes |
+
+`npm run dev` includes a test sign-in that takes any name, so one person can play several players in separate browser profiles. It is left out of the live build.
 
 ## Licence
 

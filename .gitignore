@@ -3,4 +3,6 @@ node_modules/
 .wrangler/
 dist/
 .env*
+!.env.development
+!.env.test
 .dev.vars*
