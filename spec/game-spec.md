@@ -65,6 +65,7 @@ Teams are **Marigold** and **Indigo** (default).
 - **AUTH-04** Google refuses sign-in inside some apps' built-in browsers. When we detect one, we show "Open in your browser" with a copy-link button. If detection misses it, the sign-in screen still offers that help.
 - **AUTH-05** Players can change their display name before joining, up to 20 characters. Screens show names and no photos.
 - **AUTH-06** Sign-in lasts 7 days on that browser (default). There is a sign-out option.
+- **AUTH-08** The home screen shows who is signed in, with a person symbol and their name in the top corner. Tapping it says how they are signed in and offers Sign out. No photo is shown (AUTH-05).
 - **AUTH-07** One Google account holds one seat. Opening the room on a second device moves the seat there, and the first device says so.
 
 ## 5. Rooms
@@ -156,6 +157,7 @@ Worked examples for testing:
 ## 9. When phones drop out
 
 - **NET-01** A phone that locks, changes network or reloads returns to the same seat and the same step, without signing in again.
+- **NET-07** The browser remembers the last room its player was in. The home screen then offers "Go back to room ABC234" as its main button, and opening that room's link goes straight in. This is not offered once the room has ended, the player was removed, or they left where no seat is kept for them. Someone who left during a game gets the offer, but the link asks before joining again. Signing out forgets the room.
 - **NET-02** Text the player was typing survives a reload.
 - **NET-03** Everyone can see who is disconnected.
 - **NET-04** If a clue-giver is gone for 60 seconds before submitting, the host can pass the role to a teammate. The game deals a new code, because the first one has been seen.
@@ -195,6 +197,7 @@ Three objects make up the whole interface:
 | Right | `#17693F` | Correct result, always with a word |
 | Wrong | `#B3261E` | Misread, always with a word |
 
+- **LOOK-20** The game's icon is a keyhole split down the middle, half on marigold and half on indigo: one secret, two teams. It is not a coin (LOOK-03). It is the browser and app icon, and sits beside the name on the home screen.
 - **LOOK-04** These are the only colours. Every text pairing above has been calculated at 5.9 to 1 or better, over the 4.5 to 1 accessibility minimum. Marigold text on white is not allowed, because it measures only 2 to 1.
 - **LOOK-05** Colours are flat. One theme only, with no separate dark mode in the first version (default).
 - **LOOK-06** Marigold also carries a sun symbol and Indigo a moon, wherever a team is named.
@@ -248,7 +251,7 @@ This is the check against the generic look of last year's version, whose stylesh
 | Result | The winner, all the words, the full history | Play again, for the host |
 | How to play | Section 1, one picture per step. Always one tap away | Got it |
 
-- **UI-01** Each screen has one main button, fixed at the bottom within thumb reach.
+- **UI-01** Each screen has one main button, fixed at the bottom within thumb reach. On a computer or tablet, the screens before a room keep their parts together in the middle instead of spreading them over the height of the window.
 - **UI-02** A thin top bar always shows the round, both scores and the player's team. The screen instruction below it says what to do now.
 - **UI-03** During play, three tabs are always available: **Play**, **Clues** and **Help**. Help holds How to play, who is in the room, leaving, and the host's controls. The reveal has no tabs.
 - **UI-04** Each player has private notes for guessing the other team's four words. They stay on that phone.
