@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  // Fonts stay in files of their own: the page's security policy does not allow embedded ones.
+  build: { assetsInlineLimit: 0 },
   server: { port: 8787, strictPort: true },
   plugins: [react(), cloudflare(process.env.TEST_STATE ? { persistState: { path: process.env.TEST_STATE }, inspectorPort: false } : {})],
 });
