@@ -78,3 +78,12 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     </dialog>
   );
 }
+
+/** PUB-07, PUB-10: on the screens people see before a game. */
+export function SiteLinks() {
+  return (
+    <nav className="links" aria-label="About this site">
+      <a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:decrypto@piyushdoorwar.com">Report a problem</a>
+    </nav>
+  );
+}

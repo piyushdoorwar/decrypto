@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { Person } from '../session.ts';
 import { ApiError, testSignIn } from './api.ts';
-import { Coin, Problem, Ticket } from './pieces.tsx';
+import { Coin, Problem, SiteLinks, Ticket } from './pieces.tsx';
 
 const EXAMPLE = [['band', 4], ['juice', 1], ['night', 3]] as const;
 
@@ -41,6 +41,7 @@ export function Welcome({ code, problem, onSignIn }: { code: string | null; prob
             {help ? <OpenElsewhere code={code} /> : <button className="link" onClick={() => setHelp(true)}>Google won't let me sign in</button>}
           </>
         )}
+        <SiteLinks />
         {import.meta.env.DEV && <TestSignIn onSignIn={onSignIn} />}
       </div>
     </div>

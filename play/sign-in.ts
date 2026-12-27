@@ -49,5 +49,28 @@ try {
   assert.equal(await inside.getByRole('link', { name: 'Sign in with Google' }).count(), 0);
   await inside.getByText(`${t.home}/r/ABC234`).waitFor();
   await t.shot(inside, '3-inside-an-app');
+
+  // PUB-03, PUB-10: both pages read well signed out, with no script, and lead to each other and back.
+  const plain = await t.browser.newContext({ viewport: { width: 360, height: 740 }, javaScriptEnabled: false });
+  const reader = await plain.newPage();
+  await reader.goto(`${t.home}/privacy`);
+  await reader.getByRole('heading', { name: 'Privacy', level: 1 }).waitFor();
+  await reader.getByRole('link', { name: 'Terms' }).click();
+  await reader.getByRole('heading', { name: 'Terms', level: 1 }).waitFor();
+  assert.equal(new URL(reader.url()).pathname, '/terms');
+  const visitor = await t.player('Visitor');
+  await visitor.goto(t.home);
+  await visitor.waitForTimeout(800); // the screen has settled
+  await t.shot(visitor, '4-welcome');
+  for (const name of ['Privacy', 'Terms']) {
+    await visitor.getByRole('link', { name, exact: true }).click();
+    await visitor.getByRole('heading', { name, level: 1 }).waitFor();
+    assert.match(await visitor.locator('body').evaluate(e => getComputedStyle(e).fontFamily), /Anek/, 'the page has its styles');
+    await t.shot(visitor, `5-${name.toLowerCase()}`);
+    await visitor.addStyleTag({ content: 'html{font-size:200%}' });
+    await t.shot(visitor, `5-${name.toLowerCase()}-200`);
+    await visitor.getByRole('link', { name: 'Back to the game' }).click();
+    await visitor.getByRole('link', { name: 'Sign in with Google' }).waitFor();
+  }
   console.log('sign-in: ok');
 } finally { await t.clear(); certs.close(); }

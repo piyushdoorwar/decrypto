@@ -12,3 +12,7 @@
   Cache-Control: no-cache, no-transform
 /r/*
   Cache-Control: no-cache, no-transform
+/privacy
+  Cache-Control: no-cache, no-transform
+/terms
+  Cache-Control: no-cache, no-transform

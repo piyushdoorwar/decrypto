@@ -1,0 +1,8 @@
+/* The privacy and terms pages (PUB-03): the game's own type and colours, with no script. */
+@import "@fontsource-variable/anek-latin/standard.css";
+@import "./theme.css";
+main { gap: 16px; }
+main h2 { margin-top: 16px; font-size: var(--word); }
+main ul { display: grid; gap: 8px; padding-left: 20px; list-style: disc; }
+main a { font-weight: 600; text-underline-offset: 4px; overflow-wrap: anywhere; }
+a { color: inherit; }

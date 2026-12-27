@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { Person } from '../session.ts';
 import { api, ApiError } from './api.ts';
 import { HowToPlay } from './HowToPlay.tsx';
-import { Problem, Sheet } from './pieces.tsx';
+import { Problem, Sheet, SiteLinks } from './pieces.tsx';
 
 /** Runs a request, showing its reason if it fails. */
 function useRequest() {
@@ -76,6 +76,7 @@ export function Home({ you, onYou, onEnter, onSignOut }: {
       <div className="foot">
         <button className="go" disabled={busy || !name.trim()} onClick={() => void create()}>Create a room</button>
         <button className="link" onClick={() => void run(async () => { await api.signOut(); onSignOut(); })}>Sign out</button>
+        <SiteLinks />
       </div>
       {help && <Sheet title="How to play" onClose={() => setHelp(false)}><HowToPlay /><button className="go" onClick={() => setHelp(false)}>Got it</button></Sheet>}
     </div>
