@@ -114,7 +114,7 @@ Both teams play at the same time, so nobody waits through the other team's turn.
 - **RND-02** The game deals each team a random code of three different digits. A team never gets the same code twice in a game.
 - **RND-03** Only the clue-giver's phone receives that code before the reveal. Not even their teammates' phones receive it.
 - **RND-04** The clue-giver sees the three digits, each next to its secret word, with one text box for each.
-- **RND-05** A clue is 1 to 3 words and at most 40 characters (default). Any language or script is allowed. Emojis are not (default).
+- **RND-05** A clue is a single word of at most 40 characters. A hyphen or an apostrophe inside it is fine; a space or any other joiner is not. Changed from three words on 27 December 2026, because longer clues gave too much away. The page says so as soon as a second word is typed. Joining words together to get round this is against the spirit of the game, and players enforce that themselves. Any language or script is allowed. Emojis are not (default).
 - **RND-06** The game rejects a clue that:
   - contains one of the team's own secret words, ignoring case and accents
   - repeats a clue that team already used in this game
