@@ -97,17 +97,20 @@ jobs:
         run: |
           home=https://decrypto.piyushdoorwar.com
           want=$(grep -oE '/static/index-[^"]+\.js' .cloudflare/output/v1/workers/default/assets/index.html)
-          for _ in $(seq 1 24); do
-            if curl -fsS -A Chrome -H 'Accept: text/html' "$home/" | grep -qF "$want"; then
-              # The page is new. Its script must be a script, on several tries, and a missing one must say so.
-              for _ in 1 2 3 4 5; do
-                curl -fsS -o /dev/null -w '%{content_type}\n' "$home$want" | grep -q javascript
-              done
-              test "$(curl -s -o /dev/null -w '%{http_code}' "$home/static/missing-$GITHUB_RUN_ID.js")" = 404
-              curl -fsS "$home/api/me"
+          # While a version spreads, some places still answer with the old one, so a miss means wait, not fail.
+          good() {
+            curl -fsS -m 10 -A Chrome -H 'Accept: text/html' "$home/" | grep -qF "$want" &&
+            curl -fsS -m 20 -o /dev/null -w '%{content_type}' "$home$want" | grep -q javascript
+          }
+          in_a_row=0
+          for _ in $(seq 1 60); do
+            if good; then in_a_row=$((in_a_row + 1)); else in_a_row=0; fi
+            if [ "$in_a_row" = 5 ]; then
+              test "$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$home/static/missing-$GITHUB_RUN_ID.js")" = 404
+              curl -fsS -m 10 "$home/api/me"
               exit 0
             fi
-            sleep 5
+            sleep 2
           done
           echo '::error::The new version did not appear within two minutes.'
           exit 1
