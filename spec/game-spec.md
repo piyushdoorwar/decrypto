@@ -76,10 +76,10 @@ Teams are **Marigold** and **Indigo** (default).
 - **ROOM-05** Players can also join by typing the code. Case does not matter.
 - **ROOM-06** Players choose a team in the lobby. The host can move players and shuffle the teams.
 - **ROOM-07** The host can start when each team has 2 to 4 players. Uneven teams are allowed. The Start button says what is missing when it is disabled.
-- **ROOM-08** A ninth person sees "This room is full".
+- **ROOM-08** A ninth person sees "This room is full". In the lobby, a player who has been gone for a minute gives up their place to a newcomer. The host never does.
 - **ROOM-09** Someone who arrives during a game waits in the lobby for the next one. They see only the score and the round, because anything more could help a team.
 - **ROOM-10** The host can remove a player in the lobby. A removed player cannot rejoin that room.
-- **ROOM-11** If the host is disconnected for 60 seconds, the longest-present connected player becomes host.
+- **ROOM-11** If the host is disconnected for 60 seconds during a game, or 5 minutes in the lobby, the longest-present connected player becomes host. The lobby allows longer because the host is likely to be in WhatsApp, sharing the link.
 - **ROOM-12** "Play again" keeps the room and teams, and deals new words.
 - **ROOM-13** A room and everything in it is deleted 24 hours after its last activity (default). Its link then says the room has ended.
 
@@ -140,7 +140,7 @@ Both teams play at the same time, so nobody waits through the other team's turn.
 - **END-05** A team with two interceptions wins. A team with two misreads loses.
 - **END-06** The game ends after round 8 if nobody has won or lost.
 - **END-07** If END-05 does not give one clear winner, or END-06 applies, each team scores its interceptions minus its misreads. The higher score wins.
-- **END-08** If that is also level, each team gets one try at naming the other team's four words. The game then shows the real words, and each team marks the other team's answers right or wrong, so that small spelling differences do not matter. More correct words wins. If still level, it is a draw.
+- **END-08** If that is also level, each team gets one try at naming the other team's four words. The game then shows the real words, and each team marks the other team's answers right or wrong, so that small spelling differences do not matter. More correct words wins. If still level, it is a draw. If a team never marks and the host skips, only exact matches count.
 - **END-09** The final screen shows the winner, both teams' words, and every code and clue by round.
 
 Worked examples for testing:
@@ -159,7 +159,7 @@ Worked examples for testing:
 - **NET-02** Text the player was typing survives a reload.
 - **NET-03** Everyone can see who is disconnected.
 - **NET-04** If a clue-giver is gone for 60 seconds before submitting, the host can pass the role to a teammate. The game deals a new code, because the first one has been seen.
-- **NET-05** If a team has fewer than two connected players, the game pauses. The host can wait, or end the game with no winner.
+- **NET-05** If a team has fewer than two players for 30 seconds, the game and its timer pause. The 30 seconds stop a briefly locked phone from pausing everyone. The host can wait, or end the game with no winner.
 - **NET-06** A player who leaves on purpose is asked to confirm. Their seat stays open for them until the game ends.
 
 ## 10. Interface
@@ -444,7 +444,7 @@ Target: ready to play on 31 December 2026, with a full trial game on real phones
 
 1. Agree this spec.
 2. Done: mockups of the four main screens approved (section 10.10).
-3. Build and test the rules on their own.
+3. Done: the rules are built and tested on their own (`src/rules.ts`).
 4. Rooms, live connection and reconnecting.
 5. Google sign-in and invite links.
 6. All the screens.
