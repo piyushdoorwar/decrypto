@@ -119,6 +119,8 @@ export default {
     if (response.webSocket) return response;
     const safe = new Response(response.body, response);
     safe.headers.set('Cache-Control', 'no-store');
+    safe.headers.set('X-Content-Type-Options', 'nosniff');
+    safe.headers.set('X-Robots-Tag', 'noindex'); // until the public opening, with public/_headers
     return safe;
   },
 } satisfies ExportedHandler<Env>;

@@ -6,7 +6,8 @@ export default defineConfig(({ mode }) => ({
     name: "decrypto",
     entrypoint,
     compatibilityDate: "2026-12-08",
-    // The custom domain is added with the first public release. Until then this is not published.
+    domains: ["decrypto.piyushdoorwar.com"],
+    workersDev: false,
     assets: {
       notFoundHandling: "single-page-application",
       runWorkerFirst: ["/api/*", "/auth/*"],
