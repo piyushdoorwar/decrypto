@@ -40,6 +40,8 @@ main { flex: 1; padding: 24px 16px; display: flex; flex-direction: column; gap: 
 .google { min-height: 56px; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--white); color: var(--ink); font-weight: 600; text-decoration: none; }
 .address { overflow-wrap: anywhere; user-select: all; }
 .link { min-height: 48px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+/* Alone under a wide button, a link sits in the middle, like the button's own text. */
+.foot > .link, .sheet > .link, .foot > .stack > .link { justify-self: center; text-align: center; }
 .field { min-height: 48px; width: 100%; padding: 4px 0; border: 0; border-bottom: var(--line); border-radius: 0; background: none; font-size: var(--word); font-weight: 600; }
 .field:focus { outline: 0; border-bottom-width: 4px; padding-bottom: 1.5px; }
 .word { font-size: var(--word); line-height: 1.2; font-weight: 600; font-stretch: 80%; overflow-wrap: anywhere; }
@@ -205,6 +207,7 @@ main, .sheet { container-type: inline-size; }
 .people li { min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; border-bottom: var(--line); }
 .people .word { flex: 1 1 5rem; }
 dialog { width: min(480px, 100%); max-width: none; max-height: 90dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 8px 8px 0 0; background: var(--mist); color: var(--ink); overflow-y: auto; }
+@media (min-width: 600px) and (min-height: 600px) { dialog { margin: auto; border-radius: 8px; } }
 dialog::backdrop { background: rgb(23 21 43 / .6); }
 .sheet { --go: var(--ink); --on-go: var(--white); padding: 24px 16px max(16px, env(safe-area-inset-bottom)); display: grid; gap: 16px; }
 

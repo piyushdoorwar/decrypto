@@ -62,6 +62,11 @@ try {
   await visitor.goto(t.home);
   await visitor.waitForTimeout(800); // the screen has settled
   await t.shot(visitor, '4-welcome');
+  const centred = async (name: string) => {
+    const box = (await visitor.getByRole('button', { name, exact: true }).boundingBox())!;
+    assert.ok(Math.abs(box.x + box.width / 2 - visitor.viewportSize()!.width / 2) < 1, `${name} is centred`);
+  };
+  await centred("Google won't let me sign in");
   for (const name of ['Privacy', 'Terms']) {
     await visitor.getByRole('link', { name, exact: true }).click();
     await visitor.getByRole('heading', { name, level: 1 }).waitFor();
@@ -97,6 +102,12 @@ try {
   await visitor.getByRole('button', { name: 'Your account: Visitor' }).click();
   await visitor.getByRole('button', { name: 'Sign out' }).waitFor();
   await t.shot(visitor, '6-account');
+  await centred('Close');
+  await visitor.setViewportSize({ width: 1280, height: 900 });
+  const panel = (await visitor.locator('dialog').boundingBox())!;
+  assert.ok(Math.abs(panel.y + panel.height / 2 - 450) < 1, 'the panel is in the middle of a computer screen');
+  if (t.shots) await visitor.screenshot({ path: `${t.shots}/6-account-computer.png` });
+  await visitor.setViewportSize({ width: 360, height: 740 });
   await visitor.getByRole('button', { name: 'Close' }).click();
   await offer.click();
   assert.equal(await visitor.title(), 'asked');
