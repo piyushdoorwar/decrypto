@@ -91,6 +91,14 @@ Teams are **Marigold** and **Indigo** (default).
 - **SET-03** Words do not repeat within a room until the word list runs out.
 - **SET-04** Before round 1, any player can ask for a new set for their team, once per game, if a teammate agrees (default). This helps when someone does not know a word.
 - **SET-05** Each player taps Ready. The game starts when everyone is ready, or when the host starts it.
+- **SET-06** The host picks the words in the lobby: **Mixed** (default, the full list), **Bollywood**, **Food** or **New Year**. Each themed set has at least 48 words, follows the same rules as the main list, and has clue ideas for the practice bots. Everyone in the lobby sees the choice.
+
+### Team names and colours
+
+- **TEAM-01** In the lobby, anyone on a team can change that team's name and colour, and the host can change either team's. Everyone sees it at once. Both are fixed once the game starts, and "Play again" keeps them.
+- **TEAM-02** The colours are Marigold, Indigo, Plum, Sky and Pink. Two teams never have the same one. Red and green are left out because they mean wrong and right.
+- **TEAM-03** A name has up to 14 characters, and the two teams' names must differ. A team without a name of its own is called by its colour, so a new colour brings a new name.
+- **TEAM-04** The first team keeps the sun and the second keeps the moon, whatever they are called, so nothing depends on colour alone. This spec calls them Marigold and Indigo throughout.
 
 ## 7. A round
 
@@ -143,6 +151,8 @@ Both teams play at the same time, so nobody waits through the other team's turn.
 - **END-07** If END-05 does not give one clear winner, or END-06 applies, each team scores its interceptions minus its misreads. The higher score wins.
 - **END-08** If that is also level, each team gets one try at naming the other team's four words. The game then shows the real words, and each team marks the other team's answers right or wrong, so that small spelling differences do not matter. More correct words wins. If still level, it is a draw. If a team never marks and the host skips, only exact matches count.
 - **END-09** The final screen shows the winner, both teams' words, and every code and clue by round.
+- **END-10** It also gives up to four awards, worked out from the game: **Code-cracker** (put in the most correct intercepts), **Clearest clues** (most codes their team decoded and nobody intercepted), **Most confusing clue** (their own team got that number wrong) and **Open book** (codes intercepted most often). An award is left out if nobody earned it or more than two people tie.
+- **END-11** "Share the result" makes a picture with the winner, the score and both teams' words, and opens the phone's share sheet, which includes WhatsApp. Where that is not possible the picture is downloaded. It is drawn on the phone, sent nowhere by us, and shows no players' names.
 
 Worked examples for testing:
 
@@ -199,6 +209,7 @@ Three objects make up the whole interface:
 
 - **LOOK-20** The game's icon is a keyhole split down the middle, half on marigold and half on indigo: one secret, two teams. It is not a coin (LOOK-03). It is the browser and app icon, and sits beside the name on the home screen.
 - **LOOK-04** These are the only colours. Every text pairing above has been calculated at 5.9 to 1 or better, over the 4.5 to 1 accessibility minimum. Marigold text on white is not allowed, because it measures only 2 to 1.
+- **LOOK-21** Teams may also choose (TEAM-02) Plum `#7A2673` with white text, Sky `#7CC8F2` with ink text, or Pink `#F59ABF` with ink text. Each team's table, coins and ticket stub take its colour. The same accessibility minimum applies and is tested.
 - **LOOK-05** Colours are flat. One theme only, with no separate dark mode in the first version (default).
 - **LOOK-06** Marigold also carries a sun symbol and Indigo a moon, wherever a team is named.
 
@@ -228,7 +239,7 @@ Three objects make up the whole interface:
 This is the check against the generic look of last year's version, whose stylesheet has 28 shadow rules, six corner sizes and emojis for headings. A screen with any of these fails review:
 
 - Gradients, glows, blurred glass or neon
-- Emojis as icons or headings
+- Emojis as icons or headings. The one exception is players' own reactions (UI-24)
 - Boxes inside boxes, or a row of identical rounded cards
 - Pill badges for information that could be plain text
 - Everything centred, or everything the same size
@@ -336,6 +347,7 @@ The sketches show order and emphasis, not final artwork.
 - **UI-20** The reveal is the exciting moment, so it gets the longest animation. The three coins of a code turn over one at a time, then the result appears as a word: **Decoded**, **Misread** or **Intercepted**. Then the second code follows. The whole sequence takes under 6 seconds, and any player can tap to skip it on their own phone.
 - **UI-21** All phones start the reveal together, so people in one room react together.
 - **UI-23** Every guess gets its own line under the code: the team, a verdict in a word with a tick or a cross, and the three numbers they chose. The verdicts are **Decoded** or **Misread** for a team's own code, and **Intercepted** or **Not intercepted** for the other team's. Right is green. Wrong is red, and each number that missed is solid red while the ones that were right are only outlined, so nobody has to compare codes in their head and nothing depends on colour alone. A missing guess says so in words.
+- **UI-24** After the coins have turned, and on the final screen, each player can tap one of six reactions: 😂 👏 🤯 🔥 😭 🤦. It floats up on every player's screen with their name for about two seconds. Reactions are not stored, and one player can send at most three a second.
 
 ### 10.8 Motion and sound
 
