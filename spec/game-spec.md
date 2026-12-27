@@ -332,6 +332,7 @@ The sketches show order and emphasis, not final artwork.
 
 - **UI-20** The reveal is the exciting moment, so it gets the longest animation. The three coins of a code turn over one at a time, then the result appears as a word: **Decoded**, **Misread** or **Intercepted**. Then the second code follows. The whole sequence takes under 6 seconds, and any player can tap to skip it on their own phone.
 - **UI-21** All phones start the reveal together, so people in one room react together.
+- **UI-23** Every guess gets its own line under the code: the team, a verdict in a word with a tick or a cross, and the three numbers they chose. The verdicts are **Decoded** or **Misread** for a team's own code, and **Intercepted** or **Not intercepted** for the other team's. Right is green. Wrong is red, and each number that missed is filled red and struck through, so nobody has to compare codes in their head and nothing depends on colour alone. A missing guess says so in words.
 
 ### 10.8 Motion and sound
 
@@ -440,6 +441,13 @@ These let one person try the game without gathering three others. They are for t
 - **BOT-03** A bot never decides for a person. When a person on its team can guess, it waits for their suggestion and confirms it.
 - **BOT-04** Bots do not understand clues. When only bots are guessing, they decode correctly about 85% of the time and intercept about 15% of the time.
 - **BOT-05** A bot is never host, and bots stop when no person is connected.
+
+### 11.5 Installing it as an app
+
+- **APP-01** The game can be added to a phone's home screen, with its own icon and name, and opens full screen without the browser's bars.
+- **APP-02** The home screen offers "Install the app" where the browser allows it. On iPhones and iPads, where a page cannot ask, it shows the steps in Safari's Share menu. Once installed, the offer is gone.
+- **APP-03** Playing needs the internet, installed or not. Nothing is stored for offline use, so an installed game is never an old version (TECH-17).
+- **APP-04** Installing is optional. Invite links keep working in the browser, and someone in the installed app can type the room code instead.
 
 ## 12. Name and wording
 
