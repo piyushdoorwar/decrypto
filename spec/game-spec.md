@@ -201,7 +201,7 @@ Three objects make up the whole interface:
 
 ### 10.3 Type
 
-- **LOOK-07** One family throughout: **Anek**, by Ek Type, which covers Latin and Devanagari, so an English and a Hindi clue look like they belong together. Other scripts use the phone's own font. The font files are served from our own site.
+- **LOOK-07** One family throughout: **Anek**, by Ek Type, which covers Latin and Devanagari, so an English and a Hindi clue look like they belong together. Other scripts use the phone's own font. The font files are served from our own site. The Hindi file has weights but no narrow width, because the full one is 722 KB instead of 254 KB; phones load it only when Hindi appears.
 - **LOOK-08** Five sizes only:
 
 | Use | Size | Style |
