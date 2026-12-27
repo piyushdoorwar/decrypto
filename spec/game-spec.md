@@ -212,7 +212,7 @@ Three objects make up the whole interface:
 | Body text, inputs, buttons | 17 px | Regular or semibold |
 | Labels | 14 px | Medium. Nothing is smaller than this |
 
-- **LOOK-09** Text respects the phone's larger-text setting up to 200% without being cut off.
+- **LOOK-09** Text respects the phone's larger-text setting up to 200% without being cut off. When there is no room for two columns, words and clues go one to a row.
 
 ### 10.4 Shape and spacing
 
@@ -250,7 +250,7 @@ This is the check against the generic look of last year's version, whose stylesh
 
 - **UI-01** Each screen has one main button, fixed at the bottom within thumb reach.
 - **UI-02** A thin top bar always shows the round, both scores and the player's team. The screen instruction below it says what to do now.
-- **UI-03** During play, two tabs are always available: **Play** and **Clues**.
+- **UI-03** During play, three tabs are always available: **Play**, **Clues** and **Help**. Help holds How to play, who is in the room, leaving, and the host's controls. The reveal has no tabs.
 - **UI-04** Each player has private notes for guessing the other team's four words. They stay on that phone.
 - **UI-05** A "Hide words" button covers the secret words, for when people sit side by side.
 - **UI-06** The on-screen keyboard never covers the box being typed in or the main button.
@@ -386,7 +386,7 @@ Anyone with a Google account can create a room. Rooms themselves stay private: t
 - **PUB-01** The Google sign-in is published for everyone. In Google's testing mode, only a limited list of people is supported.
 - **PUB-02** Google shows the game's name on the sign-in screen only after checking the brand, which requires proof that we own the domain. The public version therefore needs a domain you own. This check is outside our control, so it is started early.
 - **PUB-03** The site has a public home page, a privacy page and short terms, all readable without signing in.
-- **PUB-04** Limits stop abuse (default): 10 new rooms and 20 wrong room codes an hour per account, and 40 messages in 10 seconds from one phone.
+- **PUB-04** Limits stop abuse (default): 10 new rooms and 20 wrong room codes an hour per account, and 80 messages in 10 seconds from one phone. A phone that passes the last limit is disconnected but can go straight back in.
 - **PUB-05** The host can also remove a player during a game, not only in the lobby. NET-04 and NET-05 then apply.
 - **PUB-06** Names and clues are always shown as plain text, so nobody can insert links or code.
 - **PUB-07** `decrypto@piyushdoorwar.com` is on the home and privacy pages, for reporting a problem.
@@ -451,7 +451,7 @@ Target: ready to play on 31 December 2026, with a full trial game on real phones
 3. Done: the rules are built and tested on their own (`src/rules.ts`).
 4. Done: rooms, live connection and reconnecting (`src/worker.ts`, `src/room.ts`).
 5. Google sign-in and invite links.
-6. All the screens.
+6. Done: all the screens (`src/app/`), played through in desktop Chrome at phone size (`play/`).
 7. Trial game with at least four real phones, on Android and iPhone.
 8. Public opening, once section 11.1 is complete.
 
