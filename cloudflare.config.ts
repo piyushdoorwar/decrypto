@@ -13,7 +13,8 @@ export default defineConfig(({ mode }) => ({
       notFoundHandling: "none",
       runWorkerFirst: ["/api/*", "/auth/*"],
     },
-    observability: { enabled: true, redactQueryString: true },
+    // Errors only (TECH-09). The log of every request would keep IP addresses, room links and names.
+    observability: { enabled: true, redactQueryString: true, logs: { enabled: true, invocationLogs: false } },
     exports: {
       Room: exports.durableObject({ storage: "sqlite" }),
       Limits: exports.durableObject({ storage: "sqlite" }),

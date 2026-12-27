@@ -72,7 +72,7 @@ export class Room extends DurableObject<Env> {
 
   /** The live connection. Only our own Worker can reach this, after checking the sign-in. */
   override async fetch(request: Request): Promise<Response> {
-    const person = JSON.parse(decodeURIComponent(request.headers.get('x-person')!)) as Person;
+    const person = JSON.parse(decodeURIComponent(request.headers.get('x-person-token')!)) as Person;
     const { 0: phone, 1: here } = new WebSocketPair();
     this.ctx.acceptWebSocket(here, [person.id]);
     here.serializeAttachment({ id: person.id, openedAt: Date.now() } satisfies Link);

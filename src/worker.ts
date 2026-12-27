@@ -115,7 +115,8 @@ async function api(request: Request, env: Env, { exports }: ExecutionContext): P
     const found = stub !== null && await stub.exists();
     if (!found && !await limits.take('miss', 20, HOUR)) return fail(429, 'Too many wrong codes. Try again in an hour.');
     if (live && stub) { // a missing room answers for itself, so the page learns why it closed
-      const headers = new Headers({ Upgrade: 'websocket', 'x-person': encodeURIComponent(JSON.stringify(you)) });
+      // Cloudflare hides headers named "token" if an error is ever logged with its request (TECH-09).
+      const headers = new Headers({ Upgrade: 'websocket', 'x-person-token': encodeURIComponent(JSON.stringify(you)) });
       return stub.fetch(new Request(request.url, { headers }));
     }
     return found ? Response.json({ code }) : fail(404, 'There is no room with that code. It may have ended.');
