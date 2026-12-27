@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { LAST_ROUND, type Team } from '../rules.ts';
+import type { Phase, Team } from '../rules.ts';
 import { useMove, useNow } from './hooks.ts';
 import { list, nameOf, Problem, Symbol } from './pieces.tsx';
 import type { PlayProps, Tab } from './RoomScreen.tsx';
@@ -11,15 +11,23 @@ export function ScoreBar({ view, right, hideScore = false }: Pick<PlayProps, 'vi
   const { score } = view;
   return (
     <header className="bar">
-      <span>{view.round ? `Round ${view.round} of ${LAST_ROUND}` : 'New game'}</span>
+      <span>{view.round ? `Round ${view.round} of ${view.rounds}` : 'New game'}</span>
       {score && !hideScore && (
-        <span className="score" role="img" aria-label={`Interceptions: ${TEAM.m} ${score.m.interceptions}, ${TEAM.i} ${score.i.interceptions}`}>
-          <Symbol team="m" /><b className="bump" key={`m${score.m.interceptions}`}>{score.m.interceptions}</b>:<b className="bump" key={`i${score.i.interceptions}`}>{score.i.interceptions}</b><Symbol team="i" />
+        <span className="score" role="img" aria-label={`Points: ${TEAM.m} ${score.m.points}, ${TEAM.i} ${score.i.points}`}>
+          <Symbol team="m" /><b className="bump" key={`m${score.m.points}`}>{score.m.points}</b>:<b className="bump" key={`i${score.i.points}`}>{score.i.points}</b><Symbol team="i" />
         </span>
       )}
       <span>{right}</span>
     </header>
   );
+}
+
+const STEPS: readonly [string, readonly Phase[]][] = [['Clues', ['clues']], ['Guess', ['guess']], ['Reveal', ['reveal']], ['The final', ['naming', 'marking', 'named']]];
+
+/** UI-29: where the game is. The first three repeat every round. */
+export function Where({ phase }: { phase: Phase }) {
+  if (!STEPS.some(([, phases]) => phases.includes(phase))) return null;
+  return <ol className="where" aria-label="Steps">{STEPS.map(([name, phases]) => <li key={name} aria-current={phases.includes(phase) ? 'step' : undefined}>{name}</li>)}</ol>;
 }
 
 /** The frame around every step of a game: score, tabs, pauses, and the colour of the table. */
@@ -31,6 +39,7 @@ export function Shell({ table, title, children, foot, ...play }: PlayProps & { t
     <div className={`screen game ${table ?? ''}`}>
       <ScoreBar view={view} right={<Clock {...play} />} />
       <TimeLine {...play} />
+      <Where phase={view.phase} />
       <p className="hush" aria-live="polite">{title}</p>
       {view.pausedAt !== null && <Paused {...play} />}
       <main>{children}</main>

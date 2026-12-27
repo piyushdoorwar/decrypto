@@ -1,7 +1,7 @@
 // The harsh cases: 200% text, the longest names and clues, a wide phone, and little height with the keyboard open.
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright-core';
-import { Table, wrong } from './table.ts';
+import { finalists, Table, wrong } from './table.ts';
 
 const t = await Table.set('phone-sizes', 8804);
 const LONG = 'Wmxqzwjkvw'.repeat(4);
@@ -56,12 +56,13 @@ try {
     await t.host.getByRole('button', { name: 'Save' }).click();
     await t.host.locator('.stub', { hasText: name }).waitFor();
   }
+  await t.host.getByRole('button', { name: '3 rounds' }).click();
   await check(t.host, '1-lobby');
   await t.host.getByRole('button', { name: 'Start the game' }).click();
   await t.host.getByRole('button', { name: 'Ready', exact: true }).waitFor();
   await check(t.host, '2-words');
   await t.all(p => p.getByRole('button', { name: 'Ready', exact: true }).click());
-  for (let round = 1; round <= 2; round++) {
+  for (let round = 1; round <= 3; round++) {
     const givers = await t.givers();
     const code = Object.fromEntries(givers.map(g => [g.team, g.code])) as Record<'m' | 'i', number[]>;
     for (const g of givers) {
@@ -79,7 +80,7 @@ try {
         assert.ok(size >= 16, 'iPhones zoom in on smaller text');
         await g.page.setViewportSize({ width: 360, height: 740 });
       }
-      for (const k of [0, 1, 2]) await g.page.locator(`#clue-${k}`).fill(LONG.slice(0, 38) + g.team + (round * 3 + k));
+      for (const k of [0, 1, 2]) await g.page.locator(`#clue-${k}`).fill(LONG.slice(0, 37) + g.team + (round * 3 + k));
       if (round === 1 && g === givers[0]) await check(g.page, '3-give');
       await g.page.getByRole('button', { name: 'Send clues' }).click();
     }
@@ -99,9 +100,19 @@ try {
     await t.guess((kind, side) => (kind === 'decode' ? wrong(code[side]) : code[side])); // everyone misreads
     await t.host.getByText('Codes revealed', { exact: true }).click();
     if (round === 2) await check(t.host, '8-reveal');
-    await t.next(round === 2 ? 'Settle the tie' : 'Next round');
+    await t.next(round === 3 ? 'Go to the final' : 'Next round');
   }
-  await t.host.locator('#answer-0').fill(LONG);
-  await check(t.host, '9-naming');
+  const { guessers, owners } = await finalists(t);
+  await guessers[0]!.locator('#answer-0').fill(LONG);
+  await check(guessers[0]!, '9-naming');
+  await check(owners[0]!, '10-their-turn');
+  await guessers[0]!.getByRole('button', { name: 'Suggest these' }).click();
+  await guessers[1]!.getByRole('button', { name: 'Confirm and send' }).click();
+  await owners[0]!.getByRole('button', { name: 'Done checking' }).waitFor();
+  await check(owners[0]!, '11-check');
+  await check(guessers[0]!, '12-being-checked');
+  await owners[0]!.getByRole('button', { name: 'Done checking' }).click();
+  await t.host.getByText(/^0 of 4 right/).click();
+  await check(t.host, '13-named');
   console.log('phone sizes: ok');
 } finally { await t.clear(); }

@@ -1,6 +1,6 @@
 // Who did what in a finished round, in words (UI-27, UI-28).
 import { other, type Team, type View } from '../rules.ts';
-import { list, nameOf } from './pieces.tsx';
+import { list, nameOf, Symbol } from './pieces.tsx';
 import { useTeams } from './teams.tsx';
 
 export type Past = NonNullable<View['game']>['past'][number];
@@ -23,14 +23,14 @@ export function useHeadline(round: Past): string {
   const said = (['m', 'i'] as const).flatMap(t => {
     const { decoded, intercepted } = outcome(round[t]);
     return [
-      ...(intercepted ? [`${TEAM[other(t)]} intercepted ${OWN[t]} code.`] : []),
+      ...(intercepted ? [`${TEAM[other(t)]} cracked ${OWN[t]} code.`] : []),
       ...(decoded ? [] : [`${TEAM[t]} misread their own code.`]),
     ];
   });
-  return said.join(' ') || 'Both codes were safe. Nobody scored.';
+  return said.join(' ') || 'Both codes were safe. No points.';
 }
 
-/** One team's code in a past round: who gave the clues, who decoded it, and whether it was intercepted. */
+/** One team's code in a past round: who gave the clues, who decoded it, and whether it was cracked. */
 export function Story({ round, team, view }: { round: Past; team: Team; view: View }) {
   const { TEAM } = useTeams();
   const half = round[team];
@@ -41,8 +41,31 @@ export function Story({ round, team, view }: { round: Past; team: Team; view: Vi
     <span className="story">
       Clues by {half.giver === view.you ? 'you' : nameOf(view, half.giver)}.{' '}
       <span className={decoded ? 'right' : 'wrong'}>{half.decode!.missed ? 'Not decoded in time' : `${decoded ? 'Decoded' : 'Misread'}${by(half.decode)}`}.</span>{' '}
-      {half.intercept && (intercepted ? <b>Intercepted for {TEAM[other(team)]}{by(half.intercept)}.</b>
-        : half.intercept.missed ? 'No intercept tried.' : `Not intercepted${by(half.intercept).replace(' by ', ', tried by ')}.`)}
+      {half.intercept && (intercepted ? <b>Cracked for {TEAM[other(team)]}{by(half.intercept)}.</b>
+        : half.intercept.missed ? 'Nobody tried to crack it.' : `Not cracked${by(half.intercept).replace(' by ', ', tried by ')}.`)}
     </span>
+  );
+}
+
+/** Points a team earned in one round (END-01, END-02). */
+export const earned = (round: Past, team: Team) => {
+  const theirs = outcome(round[other(team)]);
+  return Number(theirs.intercepted) + Number(!theirs.decoded);
+};
+
+/** How each team's points add up. During the rounds, `round` adds what the last one was worth. */
+export function Totals({ view, round }: { view: View; round?: Past }) {
+  const { TEAM } = useTeams();
+  const words = ['naming', 'marking', 'named', 'over'].includes(view.phase);
+  const head = round ? [`After round ${round.number}`, 'This round', 'Points'] : words ? ['', 'Rounds', 'Words', 'Points'] : [`Round ${view.round}`, 'Points'];
+  return (
+    <table className="tally">
+      <thead><tr>{head.map((h, k) => <th scope="col" key={k}>{h || <span className="hush">Team</span>}</th>)}</tr></thead>
+      <tbody>{(['m', 'i'] as const).map(t => {
+        const s = view.score![t];
+        const cells = round ? [earned(round, t) ? `+${earned(round, t)}` : '0', s.points] : words ? [s.rounds, s.points - s.rounds, s.points] : [s.points];
+        return <tr key={t}><th scope="row"><span className="t"><Symbol team={t} />{TEAM[t]}</span></th>{cells.map((c, k) => <td key={k}>{c}</td>)}</tr>;
+      })}</tbody>
+    </table>
   );
 }

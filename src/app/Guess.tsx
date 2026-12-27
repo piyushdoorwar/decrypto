@@ -29,7 +29,7 @@ export function Guess(play: PlayProps) {
 }
 
 function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSwitch: (() => void) | null }) {
-  const { OWN } = useTeams();
+  const { TEAM, OWN } = useTeams();
   const { view, game, team, room, hidden } = play;
   const live = game.live!;
   const decode = kind === 'decode';
@@ -72,7 +72,7 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
     : proposed ? `${nameOf(view, proposed)} suggests ${spaced(guess.digits)}.`
     : guess.editedBy && guess.editedBy !== view.you && !mine && digits.some(Boolean) ? `${nameOf(view, guess.editedBy)} is choosing.`
     : full && helpers.length ? `${list(helpers).replace(' and ', ' or ')} will be asked to confirm.`
-    : decode ? 'Tap the numbers in order, or drag them.' : 'Tap or drag three numbers. A wrong guess is free.';
+    : decode ? 'Tap the numbers in order, or drag them.' : 'Tap or drag three numbers.';
   const label = proposed && proposed !== view.you ? 'Confirm' : proposed ? 'Suggested' : helpers.length ? 'Suggest this' : 'Lock guess';
 
   return (
@@ -83,7 +83,8 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
       {onSwitch && proposed === view.you && <button className="link" onClick={onSwitch}>{decode ? `Meanwhile, crack ${OWN[rival(team)]} code` : 'Meanwhile, decode your own'}</button>}
       <HostHelp {...play} />
     </>}>
-      <div className="row"><h1>{title}</h1>{decode && <HideWords {...play} />}</div>
+      <div><div className="row"><h1>{title}</h1>{decode && <HideWords {...play} />}</div>
+        <p className="sub">{decode ? `Match each clue to one of your words. If you get it wrong, ${TEAM[rival(team)]} gets a point.` : 'Which number is each clue about? Their older clues are a hint. Right is 1 point, and wrong costs nothing.'}</p></div>
       <Ticket className="slots">
         {clues.map((clue, k) => (
           <div key={k} ref={el => { spaces.current[k] = el; }} className={over === k ? 'over' : ''}>
@@ -136,7 +137,7 @@ function Watch({ giver, ...play }: PlayProps & { giver: boolean }) {
       )}
       {!own && <p>Your team sent no clues this round.</p>}
       <WaitList items={steps.map(({ team: t, kind, done }) => ({
-        key: `${t}-${kind}`, team: t, who: TEAM[t], done, doing: kind === 'decode' ? 'Decoding' : 'Intercepting', did: kind === 'decode' ? 'Decode locked' : 'Intercept locked',
+        key: `${t}-${kind}`, team: t, who: TEAM[t], done, doing: kind === 'decode' ? 'Decoding' : 'Cracking', did: kind === 'decode' ? 'Decode locked' : 'Crack locked',
       }))} />
     </Shell>
   );

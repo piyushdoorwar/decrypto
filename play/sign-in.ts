@@ -120,5 +120,27 @@ try {
   await apple.getByRole('button', { name: 'Install the app' }).click();
   await apple.getByText('Add to Home Screen').waitFor();
   await t.shot(apple, '7-iphone-steps');
+
+  // LOOK-22: the opening plays for a new visitor, once, and a tap skips it.
+  const fresh = await t.browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
+  const film = await fresh.newPage();
+  await film.goto(`${t.home}/r/ABC234`);
+  const opening = film.getByRole('button', { name: 'Decrypto. Skip the opening' });
+  await opening.waitFor();
+  if (t.shots) for (const [k, wait] of [500, 700, 650, 900, 450].entries()) { await film.waitForTimeout(wait); await film.screenshot({ path: `${t.shots}/8-opening-${k + 1}.png` }); }
+  await opening.waitFor({ state: 'detached', timeout: 6000 });
+  await film.getByRole('link', { name: 'Sign in with Google' }).waitFor();
+  await film.reload();
+  await film.getByRole('link', { name: 'Sign in with Google' }).waitFor();
+  assert.equal(await opening.count(), 0, 'once per visit');
+  await film.evaluate(() => sessionStorage.clear());
+  await film.reload();
+  await opening.tap();
+  assert.equal(await opening.count(), 0, 'a tap skips it');
+  await film.evaluate(() => sessionStorage.clear());
+  await film.emulateMedia({ reducedMotion: 'reduce' });
+  await film.reload();
+  await film.getByRole('link', { name: 'Sign in with Google' }).waitFor();
+  assert.equal(await opening.count(), 0, 'not where motion is reduced');
   console.log('sign-in: ok');
 } finally { await t.clear(); certs.close(); }

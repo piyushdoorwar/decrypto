@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { PACKS } from '../src/words.ts';
-import { Table, wrong } from './table.ts';
+import { finalists, Table, wrong } from './table.ts';
 
 const t = await Table.set('party', 8810);
 try {
@@ -27,6 +27,7 @@ try {
   await t.all(p => p.locator('.stub.i', { hasText: 'Tigers' }).waitFor());
 
   // SET-06
+  await ravi.getByRole('button', { name: '3 rounds' }).click();
   await ravi.getByRole('button', { name: 'Bollywood' }).click();
   await kabir.getByText('Bollywood').waitFor();
   await t.shot(ravi, '2-lobby');
@@ -36,7 +37,7 @@ try {
   await t.shot(kabir, '3-words');
   await t.all(p => p.getByRole('button', { name: 'Ready', exact: true }).click());
 
-  for (let round = 1; round <= 2; round++) {
+  for (let round = 1; round <= 3; round++) {
     const givers = await t.givers();
     const code = Object.fromEntries(givers.map(g => [g.team, g.code])) as Record<'m' | 'i', number[]>;
     await Promise.all(givers.map(g => t.write(g.page)));
@@ -60,8 +61,15 @@ try {
       const box = (await ravi.getByRole('button', { name: 'Clapping' }).boundingBox())!;
       assert.ok(box.y + box.height <= 740, 'reactions are in reach without scrolling');
     }
-    await t.next(round === 2 ? 'See the result' : 'Next round');
+    await t.next(round === 3 ? 'Go to the final' : 'Next round');
   }
+
+  const { guessers, words } = await finalists(t);
+  for (const [k, w] of words.entries()) await guessers[0]!.locator(`#answer-${k}`).fill(w);
+  await guessers[0]!.getByRole('button', { name: 'Suggest these' }).click();
+  await guessers[1]!.getByRole('button', { name: 'Confirm and send' }).click();
+  await ravi.getByText('All four! Plum wins the game.').click();
+  await ravi.getByRole('button', { name: 'See the result' }).click();
 
   // END-10, END-11
   await t.all(p => p.getByRole('heading', { name: 'Plum wins' }).waitFor());

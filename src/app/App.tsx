@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Person } from '../session.ts';
 import { api, ApiError } from './api.ts';
 import { Home, Join } from './Home.tsx';
+import { Intro, introDue } from './Intro.tsx';
 import { forgetRoom, lastRoom, stepOut } from './lastRoom.ts';
 import { RoomScreen } from './RoomScreen.tsx';
 import { Welcome } from './Welcome.tsx';
@@ -81,11 +82,22 @@ export function App() {
   const setYou = (next: Person) => setStatus({ at: 'ready', you: next });
 
   // AUTH-03: the address keeps the room while someone signs in.
-  if (!you) return <Welcome code={code} problem={arrivedWith} onSignIn={setYou} />;
+  if (!you) return <Arrival code={code} onSignIn={setYou} />;
   const last = lastRoom(you.id);
   if (code && (inside || (last?.code === code && !last.left))) { // NET-07
     return <RoomScreen key={code} code={code} onSignedOut={signedOut} onLeave={() => { joined.set(code, false); stepOut(you.id); goHome(); }} />;
   }
   if (code) return <Join key={code} code={code} you={you} onYou={setYou} onJoin={() => enter(code)} onHome={goHome} />;
   return <Home you={you} onYou={setYou} onEnter={enter} onSignOut={() => { forgetRoom(); signedOut(); }} />;
+}
+
+/** The welcome screen, after the opening if it is due (LOOK-22). */
+function Arrival({ code, onSignIn }: { code: string | null; onSignIn: (you: Person) => void }) {
+  const [intro, setIntro] = useState(() => arrivedWith === null && introDue());
+  return (
+    <>
+      {intro && <Intro onDone={() => setIntro(false)} />}
+      <div inert={intro}><Welcome code={code} problem={arrivedWith} onSignIn={onSignIn} /></div>
+    </>
+  );
 }

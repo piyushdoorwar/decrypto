@@ -46,6 +46,7 @@ export class Table {
 
   async player(name: string, width = 360, height = 740) {
     const context = await this.browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] });
+    await context.addInitScript(() => sessionStorage.setItem('intro', 'yes')); // play/sign-in.ts watches the opening
     const page = await context.newPage();
     page.setDefaultTimeout(process.env.CI ? 20_000 : 8000); // GitHub's computers are slower
     page.on('pageerror', e => this.faults.push(`${name}: ${e.message}`));
@@ -146,6 +147,15 @@ export class Table {
     await this.all(p => p.getByText('Codes revealed', { exact: true }).click()); // tap to skip the reveal
     await this.host.getByRole('button', { name: label }).click();
   }
+}
+
+/** The pages of the team whose turn it is in the final, the other team's pages, and the words to be named. */
+export async function finalists(t: Table) {
+  await t.all(p => p.getByRole('heading', { name: /^Name .* four words$|turn to guess your words$/ }).waitFor());
+  const guessers: Page[] = [];
+  const owners: Page[] = [];
+  for (const p of t.pages) (await p.getByRole('heading', { name: /^Name .* four words$/ }).count() ? guessers : owners).push(p);
+  return { guessers, owners, words: (await owners[0]!.locator('.words .word').allInnerTexts()).map(w => w.trim()) };
 }
 
 export const wrong = (c: number[]) => [c[1]!, c[0]!, c[2]!];

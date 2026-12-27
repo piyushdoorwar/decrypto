@@ -7,7 +7,7 @@ import { Coin, list, nameOf, Problem, rival, Symbol, Ticket } from './pieces.tsx
 import { drawResult, shareResult } from './picture.ts';
 import { ReactionBar } from './Reactions.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
-import { Story } from './story.tsx';
+import { Story, Totals } from './story.tsx';
 import { ScoreBar } from './Shell.tsx';
 import { useTeams, winsText } from './teams.tsx';
 
@@ -30,14 +30,13 @@ export function Result({ view, game, team, room, onLeave }: PlayProps) {
   const { move, busy, problem } = useMove(room);
   const { winner, reason } = game.result!;
   const host = view.hostId === view.you;
-  const points = (t: Team) => view.score![t].interceptions - view.score![t].misreads;
   const loser = winner && rival(winner);
+  const score = winner && `${view.score![winner].points} points to ${view.score![loser!].points}`;
   const why = {
-    interceptions: winner && `${TEAM[winner]} intercepted two of ${OWN[loser!]} codes.`,
-    misreads: winner && `${TEAM[loser!]} misread their own code twice.`,
-    score: winner && `Interceptions minus misreads: ${TEAM[winner]} ${points(winner)}, ${TEAM[loser!]} ${points(loser!)}.`,
-    naming: winner && `The scores were level, and ${TEAM[winner]} named more of the other team's words.`,
-    draw: 'Level on points, and level on naming words.',
+    sweep: winner && `${TEAM[winner]} named all four of ${OWN[loser!]} words in the first turn.`,
+    points: `${score}.`,
+    words: winner && `Level on points, but ${TEAM[winner]} named more words.`,
+    draw: 'Level on points, and on words named.',
     stopped: `${nameOf(view, view.hostId)} ended the game early.`,
   }[reason];
   const words = { [team]: game.words, [rival(team)]: game.theirWords! } as Record<Team, string[]>;
@@ -58,6 +57,7 @@ export function Result({ view, game, team, room, onLeave }: PlayProps) {
       <main>
         <div><h1 className="win">{winner && <Symbol team={winner} />}{winner ? winsText(TEAM[winner]) : reason === 'draw' ? "It's a draw" : 'Game ended'}</h1><p>{why}</p></div>
         <ReactionBar room={room} />
+        {reason !== 'stopped' && <Totals view={view} />}
         {prizes.length > 0 && (
           <section className="part">
             <h2 className="small">Awards</h2>
@@ -65,7 +65,7 @@ export function Result({ view, game, team, room, onLeave }: PlayProps) {
               {prizes.map(({ title, who, about }) => (
                 <div key={title}><h3>{title}</h3><p className="word">{list(who.map(id => nameOf(view, id)))}</p>
                   <p className="soft">{title === 'Most confusing clue' ? `"${about.clue}" fooled their own team.`
-                    : `${about.count} ${about.count === 1 ? 'code' : 'codes'} ${{ 'Code-cracker': 'intercepted', 'Clearest clues': 'their team got, and nobody intercepted', 'Open book': 'given away to the other team' }[title]}.`}</p></div>
+                    : `${about.count} ${about.count === 1 ? 'code' : 'codes'} ${{ 'Code-cracker': 'cracked', 'Clearest clues': 'their team got, and nobody cracked', 'Open book': 'given away to the other team' }[title]}.`}</p></div>
               ))}
             </Ticket>
           </section>

@@ -10,7 +10,7 @@ export function mustAct(view: View): boolean {
   const g = view.game;
   const me = view.players.find(p => p.id === view.you);
   if (!g || !me?.team) return false;
-  const { live, tieBreak } = g;
+  const { live, final } = g;
   switch (view.phase) {
     case 'clues': return !!live?.code && !live.cluesSent[me.team];
     case 'guess': {
@@ -19,8 +19,8 @@ export function mustAct(view: View): boolean {
       const open = (x: typeof live.decode) => !settled(x) && x!.proposedBy !== view.you;
       return (!giver && open(live.decode)) || open(live.intercept);
     }
-    case 'naming': return !tieBreak?.answered[me.team];
-    case 'marking': return !tieBreak?.marks[me.team === 'm' ? 'i' : 'm'];
+    case 'naming': return final?.turn === me.team && final.draft?.proposedBy !== view.you;
+    case 'marking': return final?.turn !== me.team;
     default: return false;
   }
 }

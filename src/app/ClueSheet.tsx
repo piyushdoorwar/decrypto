@@ -40,7 +40,7 @@ export function ClueSheet(play: PlayProps) {
   return (
     <Shell {...play} table={side} title={title}>
       <div className="row"><h1>{title}</h1><button className="link" onClick={() => { setSide(rival(side)); setRound(null); }}>See {OWN[rival(side)]}</button></div>
-      <p>{!game.past.length ? 'Clues appear here after the first reveal, sorted by number.' : side === them ? 'What word is behind each number? Tap a clue to see its round.' : `What ${TEAM[them]} can see of your words.`}</p>
+      <p>{!game.past.length ? 'Clues appear here after the first reveal, sorted by number.' : side === them ? 'What word is behind each number? You name them in the final, for 5 points each. Tap a clue to see its round.' : `What ${TEAM[them]} can see of your words.`}</p>
       {game.past.length > 0 && <ClueGrid game={game} side={side} onRound={setRound} />}
       {shown && (
         <section className="part" aria-live="polite">

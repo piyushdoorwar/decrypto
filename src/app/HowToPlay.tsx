@@ -22,18 +22,18 @@ export function HowToPlay() {
       </section>
       <section>
         <h3>Decode your team's clues</h3>
-        <p>Match each clue to one of your words and enter the three numbers. If you get your own code wrong, that is a misread.</p>
+        <p>Match each clue to one of your words and enter the three numbers. If you get your own code wrong, the other team gets 1 point.</p>
       </section>
       <section>
-        <h3>Intercept the other team</h3>
+        <h3>Crack the other team's code</h3>
         <Ticket className="slots">
           {['bank', 'boat', 'swim'].map(clue => <div key={clue}><span className="word">{clue}</span><Coin digit={1} team="i" /></div>)}
         </Ticket>
-        <p>You can't see their words, but their clues for the same number are linked. After "bank" and "boat", a clue like "swim" is probably 1 again. You can intercept from round 2.</p>
+        <p>You can't see their words, but their clues for the same number are linked. After "bank" and "boat", a clue like "swim" is probably 1 again. Get their code right for 1 point. This starts in round 2.</p>
       </section>
       <section>
-        <h3>How it ends</h3>
-        <p>Two interceptions win. Two misreads lose. After 8 rounds, interceptions minus misreads decides it.</p>
+        <h3>The final: name their words</h3>
+        <p>After the last round, each team tries to name the other's four words from all the clues. Each word is 5 points. The team ahead goes first, and all four at once wins the game. Otherwise the other team has a turn, and the most points wins.</p>
       </section>
       <section>
         <h3>Fair clues</h3>

@@ -1,3 +1,4 @@
+import { WORD_POINTS } from '../rules.ts';
 import { useMove } from './hooks.ts';
 import { Coin, nameOf, Problem, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
@@ -19,7 +20,7 @@ export function WordTicket({ game, team, hidden }: Pick<PlayProps, 'game' | 'tea
 }
 
 export function YourWords(play: PlayProps) {
-  const { TEAM } = useTeams();
+  const { TEAM, OWN } = useTeams();
   const { view, game, team, room } = play;
   const { move, busy, problem } = useMove(room);
   const ready = game.ready.includes(view.you);
@@ -33,6 +34,13 @@ export function YourWords(play: PlayProps) {
     </>}>
       <div className="row"><h1>{title}</h1><HideWords {...play} /></div>
       <WordTicket {...play} />
+      {!ready && (
+        <ol className="steps">
+          <li>Each round, one of you gives clues to a secret code made from these numbers.</li>
+          <li>Crack {OWN[team === 'm' ? 'i' : 'm']} code for 1 point. Misread your own, and they get 1.</li>
+          <li>After {view.rounds} rounds, name {OWN[team === 'm' ? 'i' : 'm']} four words for {WORD_POINTS} points each. Most points wins.</li>
+        </ol>
+      )}
       <p>Keep them secret from {TEAM[team === 'm' ? 'i' : 'm']}. You'll use the same four words all game.</p>
       {ready && <WaitList items={view.players.filter(p => p.team).sort((a, b) => (a.team === b.team ? 0 : a.team === 'm' ? -1 : 1)).map(p => ({
         key: p.id, team: p.team!, who: nameOf(view, p.id), done: game.ready.includes(p.id), doing: 'Reading', did: 'Ready', away: !p.connected,

@@ -32,8 +32,8 @@ export async function drawResult(view: View, words: Record<Team, readonly string
   text('Decrypto', EDGE, 116, 44, 700, table.text);
   text(winner ? winsText(teams[winner].name) : view.game!.result!.reason === 'draw' ? "It's a draw" : 'Game ended', EDGE, 240, 116, 700, table.text);
   (['m', 'i'] as const).forEach((t, k) => {
-    const { interceptions: a, misreads: b } = score![t];
-    text(`${teams[t].name}: ${a} ${a === 1 ? 'interception' : 'interceptions'}, ${b} ${b === 1 ? 'misread' : 'misreads'}`, EDGE, 318 + k * 54, 40, 400, table.text);
+    const n = score![t].points;
+    text(`${teams[t].name}: ${n} ${n === 1 ? 'point' : 'points'}`, EDGE, 318 + k * 54, 44, 400, table.text);
   });
 
   (['m', 'i'] as const).forEach((t, k) => {

@@ -1,6 +1,6 @@
-// Five players, three against two, until Marigold intercepts twice. Then another game.
+// Five players, three against two, three rounds, and all four words named in the first turn. Then another game.
 import assert from 'node:assert/strict';
-import { Table, wrong } from './table.ts';
+import { finalists, Table, wrong } from './table.ts';
 
 const t = await Table.set('full-game', 8801);
 try {
@@ -13,6 +13,7 @@ try {
   await t.seat(['Asha', 'Kabir', 'Sana']);
   await t.seat(['Meera']);
   await t.host.getByRole('button', { name: 'Start the game' }).waitFor();
+  await t.host.getByRole('button', { name: '3 rounds' }).click();
   await t.shot(t.host, '03-lobby');
   await t.host.getByRole('button', { name: 'Copy link' }).click();
   assert.equal(await t.host.evaluate(() => navigator.clipboard.readText()), `${t.home}/r/${t.code}`);
@@ -72,24 +73,43 @@ try {
     await t.host.getByText('Codes revealed', { exact: true }).click();
     // UI-23: each guess says whether it was right, and marks the numbers that missed.
     const verdicts = t.host.locator('.verdicts li');
-    assert.deepEqual((await verdicts.locator('.word').allInnerTexts()).map(x => x.trim()), round === 1 ? ['Decoded', 'Decoded'] : ['Decoded', 'Not intercepted', 'Decoded', 'Intercepted']);
+    assert.deepEqual((await verdicts.locator('.word').allInnerTexts()).map(x => x.trim()), round === 1 ? ['Decoded', 'Decoded'] : ['Decoded', 'Not cracked', 'Decoded', 'Cracked']);
     if (round > 1) {
       const missed = wrong(code.m).map((d, k) => (d === code.m[k] ? 'hit' : 'miss'));
       assert.deepEqual(await verdicts.nth(1).locator('.digits > :not(.hush)').evaluateAll(all => all.map(e => e.className)), missed);
       assert.equal(await verdicts.nth(3).locator('.miss').count(), 0);
     }
     // UI-27: what the round meant, and who was behind each guess.
-    await t.host.getByRole('heading', { name: round === 1 ? 'Both codes were safe. Nobody scored.' : "Marigold intercepted Indigo's code." }).waitFor();
-    if (round > 1) await verdicts.nth(3).getByText('Interception for Marigold').waitFor();
+    await t.host.getByRole('heading', { name: round === 1 ? 'Both codes were safe. No points.' : "Marigold cracked Indigo's code." }).waitFor();
+    if (round > 1) await verdicts.nth(3).getByText('1 point to Marigold').waitFor();
     for (const line of await verdicts.locator('.lab b').allInnerTexts()) assert.match(line, /^(You|Ravi|Kabir|Asha|Sana|Meera)( and (You|Ravi|Kabir|Asha|Sana|Meera))?$/);
     assert.equal(await verdicts.locator('.lab b').count(), round === 1 ? 2 : 4);
     await t.shot(t.host, `12-reveal-${round}`);
-    await t.next(round === 3 ? 'See the result' : 'Next round');
+    await t.next(round === 3 ? 'Go to the final' : 'Next round');
   }
+  // END-05, END-06, END-08: the team ahead goes first, writes together, and wins at once with all four.
+  const { guessers, owners, words } = await finalists(t);
+  assert.ok(guessers.includes(t.host), 'Marigold leads, so it goes first');
+  const [one, two] = guessers as [typeof t.host, typeof t.host];
+  await one.locator('#answer-0').fill(words[0]!);
+  await two.locator('#answer-1').fill(words[1]!.toLowerCase());
+  await one.locator('#answer-2').fill(`${words[2]}s`);
+  await one.locator('#answer-3').fill(words[3]!);
+  await two.waitForFunction(w => (document.querySelector('#answer-3') as HTMLInputElement).value === w, words[3]);
+  await t.shot(two, '13-name-words');
+  await t.shot(owners[0]!, '13-their-turn');
+  await two.locator('#answer-3').focus();
+  await one.getByRole('button', { name: 'Suggest these' }).click();
+  await two.getByRole('button', { name: 'Confirm and send' }).click();
+  await t.all(p => p.getByText('All four! Marigold wins the game.').waitFor());
+  await t.host.getByRole('heading', { name: /guessed Indigo's words/ }).click();
+  await t.shot(t.host, '14-named');
+  await t.host.getByRole('button', { name: 'See the result' }).click();
   await t.all(p => p.getByRole('heading', { name: 'Marigold wins' }).waitFor());
+  await t.host.getByText("Marigold named all four of Indigo's words in the first turn.").waitFor();
   assert.equal(await t.host.locator('.rain .coin').count(), 18, 'coins rain for the winners');
   await t.host.waitForTimeout(900);
-  await t.shot(t.host, '13-result');
+  await t.shot(t.host, '15-result');
   await t.host.getByRole('button', { name: 'Play again' }).click();
   await t.begin();
   await t.givers();

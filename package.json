@@ -11,7 +11,7 @@
     "build": "cf build",
     "test": "node --test",
     "check": "cf workers types && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.app.json",
-    "play": "node play/sign-in.ts && node play/full-game.ts && node play/tie-break.ts && node play/dropping-out.ts && node play/phone-sizes.ts && node play/with-bots.ts && node play/dragging.ts && node play/feel.ts && node play/party.ts"
+    "play": "node play/sign-in.ts && node play/full-game.ts && node play/the-final.ts && node play/dropping-out.ts && node play/phone-sizes.ts && node play/with-bots.ts && node play/dragging.ts && node play/feel.ts && node play/party.ts"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.2.3",

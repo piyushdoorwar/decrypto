@@ -17,6 +17,7 @@ body {
 }
 h1, h2, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
+p, li, th { overflow-wrap: anywhere; } /* long names never widen the page */
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
 button:disabled { cursor: default; }
@@ -87,6 +88,34 @@ h3 { margin: 0; font-size: var(--body); font-weight: 700; }
 .switch i::before { content: ""; display: block; width: 24px; height: 100%; border-radius: 4px; background: currentColor; transition: transform .15s; }
 .switch[aria-checked=true] i { background: var(--ink); color: var(--white); }
 .switch[aria-checked=true] i::before { transform: translateX(21px); }
+
+/* Where the game is (UI-29) */
+.where { margin: 0; padding: 8px 16px 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--label); }
+.where li { padding-bottom: 2px; border-bottom: 3px solid transparent; }
+.where [aria-current] { font-weight: 700; border-color: currentColor; }
+.words > div > .right { margin-left: auto; }
+.verdict { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-weight: 600; }
+
+/* The opening (LOOK-22). Times match Intro.tsx. */
+.intro { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 24px; overflow: hidden; background: var(--ink); color: var(--white); }
+.intro > * { grid-column: 1; }
+.intro-coins { grid-row: 1; display: flex; gap: 16px; align-self: center; animation: coins-out .3s ease-in 1s both; }
+.intro-coins .coin { animation: turn-in .4s ease-out both; }
+.intro-coins .coin:nth-child(2) { animation-delay: .25s; }
+.intro-coins .coin:nth-child(3) { animation-delay: .5s; }
+.intro-mark { grid-row: 1; position: relative; display: flex; width: 128px; height: 128px; }
+.intro-mark svg { width: 64px; height: 128px; }
+.intro-mark svg:nth-child(1) { animation: from-left .45s cubic-bezier(.2, 1.3, .4, 1) 1.1s both; }
+.intro-mark svg:nth-child(2) { animation: from-right .45s cubic-bezier(.2, 1.3, .4, 1) 1.1s both; }
+.intro-mark .intro-door { position: absolute; inset: 0; width: 128px; height: 128px; transform-origin: 50% 38%; animation: door .8s ease-in 2.9s both; }
+.intro-name { grid-row: 2; height: 3rem; display: flex; font-size: var(--code); line-height: 3rem; font-weight: 800; font-stretch: 110%; }
+.intro-name span { width: 1.4ch; text-align: center; opacity: .45; }
+.intro-name .known { opacity: 1; animation: pop .2s ease-out; }
+@keyframes turn-in { from { opacity: 0; transform: scaleX(0); } }
+@keyframes coins-out { to { opacity: 0; transform: scale(.3); } }
+@keyframes from-left { from { transform: translateX(-100vw); } }
+@keyframes from-right { from { transform: translateX(100vw); } }
+@keyframes door { 0% { opacity: 0; transform: scale(1); } 15% { opacity: 1; } 100% { opacity: 1; transform: scale(70); } }
 
 /* Waiting (UI-25) */
 .waits li { min-height: 56px; padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; border-bottom: var(--line); }
@@ -224,6 +253,7 @@ main, .sheet { container-type: inline-size; }
 .tally th { font-size: var(--label); font-weight: 500; }
 .tally td { font-size: var(--word); font-weight: 700; }
 .tally th, .tally td { padding: 4px 0; border-bottom: var(--line); line-height: 1.3; }
+.tally tr > :first-child { width: 42%; }
 .tally tbody tr:last-child > * { border: 0; }
 .tally .t { display: flex; align-items: center; gap: 8px; font-size: var(--body); font-weight: 600; }
 .win { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }

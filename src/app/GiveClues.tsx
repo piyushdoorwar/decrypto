@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { clueError } from '../rules.ts';
 import { useKept, useMove, type Game } from './hooks.ts';
-import { Coin, Problem, Ticket } from './pieces.tsx';
+import { Coin, Problem, rival, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { HostHelp, Shell } from './Shell.tsx';
+import { useTeams } from './teams.tsx';
 import { HideWords } from './YourWords.tsx';
 import type { Team } from '../rules.ts';
 
@@ -18,6 +19,7 @@ export function cluesFor(game: Game, team: Team, digit: number): { clue: string;
 
 export function GiveClues(play: PlayProps) {
   const { view, game, team, room, code, hidden } = play;
+  const { TEAM } = useTeams();
   const digits = game.live!.code!;
   // The code is part of the name, so a draft never carries over to a different one.
   const [clues, setClues] = useKept<string[]>(`clues:${code}:${view.round}:${digits.join('')}`, ['', '', '']);
@@ -42,7 +44,8 @@ export function GiveClues(play: PlayProps) {
       <button className="go" disabled={busy || view.pausedAt !== null || clues.some(c => !c.trim())} onClick={send}>Send clues</button>
       <HostHelp {...play} />
     </>}>
-      <div className="row"><h1>Give a clue for each word</h1><HideWords {...play} /></div>
+      <div><div className="row"><h1>Give a clue for each word</h1><HideWords {...play} /></div>
+        <p className="sub">Clear for your team, hard for {TEAM[rival(team)]}. They see your clues too, and will try to name your words in the final.</p></div>
       <Ticket>
         {digits.map((d, k) => {
           const error = (checked[k] && clues[k] ? errors[k] : null) ?? (problem?.field === k ? problem.message : null);

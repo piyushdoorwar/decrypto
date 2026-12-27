@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { COLOUR_KEYS, COLOURS } from '../colours.ts';
-import { MAX_TEAM_NAME, type Minutes, type Team } from '../rules.ts';
+import { MAX_TEAM_NAME, type Minutes, type Rounds, type Team } from '../rules.ts';
 import { PACK_KEYS, PACKS } from '../words.ts';
 import { useMove } from './hooks.ts';
 import { forgetRoom } from './lastRoom.ts';
@@ -73,6 +73,14 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
               {view.players.length > 2 && <button className="second" disabled={busy} onClick={() => void move({ type: 'shuffle' })}>Shuffle teams</button>}
             </div>
           )}
+        </div>
+        <div>
+          <p className="lab" id="rounds">Rounds before the final</p>
+          {host ? (
+            <div className="seg" role="group" aria-labelledby="rounds">
+              {([3, 4, 5, 6] as Rounds[]).map(n => <button key={n} aria-pressed={view.rounds === n} aria-label={`${n} rounds`} onClick={() => void move({ type: 'setRounds', rounds: n })}>{n}</button>)}
+            </div>
+          ) : <p>{view.rounds}</p>}
         </div>
         <div>
           <p className="lab" id="minutes">Minutes for each step</p>

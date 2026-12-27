@@ -7,7 +7,7 @@ import { useAwake, useKept, type Game } from './hooks.ts';
 import { forgetRoom, rememberRoom } from './lastRoom.ts';
 import { Lobby } from './Lobby.tsx';
 import { Menu } from './Menu.tsx';
-import { Naming } from './Naming.tsx';
+import { Final } from './Final.tsx';
 import { Floating } from './Reactions.tsx';
 import { Result } from './Result.tsx';
 import { Reveal } from './Reveal.tsx';
@@ -15,7 +15,8 @@ import { useMoments } from './moments.ts';
 import { useRoom, type Room } from './useRoom.ts';
 import { Waiting } from './Waiting.tsx';
 import { YourWords } from './YourWords.tsx';
-import { useTeams, TeamsIn } from './teams.tsx';
+import { Totals } from './story.tsx';
+import { TeamsIn } from './teams.tsx';
 
 export interface ScreenProps { code: string; room: Room; view: View; onLeave: () => void }
 
@@ -71,7 +72,7 @@ function Inside(props: ScreenProps) {
   const { view } = props;
   const [hidden, setHidden] = useKept('hide-words', false);
   const [tab, setTab] = useState<Tab>('play');
-  const step = `${view.phase}-${view.round}`;
+  const step = `${view.phase}-${view.round}-${view.game?.final?.turn ?? ''}`;
   useEffect(() => { setTab('play'); scrollTo(0, 0); }, [step]);
 
   if (view.phase === 'lobby') return <Lobby {...props} />;
@@ -88,25 +89,19 @@ function Inside(props: ScreenProps) {
     case 'words': return <YourWords {...play} />;
     case 'clues': return live?.code && !live.cluesSent[team] ? <GiveClues key={step} {...play} /> : <Waiting {...play} />;
     case 'guess': return <Guess key={step} {...play} />;
-    default: return <Naming key={view.phase} {...play} />;
+    default: return <Final key={step} {...play} />;
   }
 }
 
 /** ROOM-09: arrived during a game. */
 function Late({ view, onLeave }: ScreenProps) {
-  const { TEAM } = useTeams();
   return (
     <div className="screen">
       <main>
         <h1>A game is on</h1>
         <p>You'll join the next one. Stay on this page.</p>
         {view.score && (
-          <table className="tally">
-            <thead><tr><th scope="col">Round {view.round}</th><th scope="col">Interceptions</th><th scope="col">Misreads</th></tr></thead>
-            <tbody>{(['m', 'i'] as const).map(t => (
-              <tr key={t}><th scope="row">{TEAM[t]}</th><td>{view.score![t].interceptions}</td><td>{view.score![t].misreads}</td></tr>
-            ))}</tbody>
-          </table>
+          <Totals view={view} />
         )}
       </main>
       <div className="foot"><button className="link" onClick={() => { forgetRoom(); onLeave(); }}>Leave the room</button></div>
