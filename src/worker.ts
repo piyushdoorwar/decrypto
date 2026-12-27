@@ -62,6 +62,16 @@ async function auth(request: Request, env: Env): Promise<Response> {
   return new Response(null, { status: 303, headers });
 }
 
+/** Everything that is not a file, `/api` or `/auth`. Room links open the app, and it reads the address itself. */
+async function page(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  if (request.method !== 'GET' && request.method !== 'HEAD') return fail(404, 'Not found.');
+  if (/^\/r\/[^/]+\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/', url), { method: request.method }));
+  // While a new version is spreading, a script may be missing for a moment. That answer must not be stored.
+  if (/\.\w+$/.test(url.pathname)) return fail(404, 'Not found.');
+  return new Response(null, { status: 302, headers: { Location: '/' } });
+}
+
 async function api(request: Request, env: Env, { exports }: ExecutionContext): Promise<Response> {
   const { pathname } = new URL(request.url);
   const live = request.headers.get('Upgrade')?.toLowerCase() === 'websocket';
@@ -115,8 +125,11 @@ async function api(request: Request, env: Env, { exports }: ExecutionContext): P
 
 export default {
   async fetch(request, env, ctx) {
-    const response = new URL(request.url).pathname.startsWith('/auth/') ? await auth(request, env) : await api(request, env, ctx);
-    if (response.webSocket) return response;
+    const { pathname } = new URL(request.url);
+    const response = pathname.startsWith('/api/') ? await api(request, env, ctx)
+      : pathname.startsWith('/auth/') ? await auth(request, env)
+      : await page(request, env);
+    if (response.webSocket || response.headers.get('Content-Type')?.startsWith('text/html')) return response;
     const safe = new Response(response.body, response);
     safe.headers.set('Cache-Control', 'no-store');
     safe.headers.set('X-Content-Type-Options', 'nosniff');

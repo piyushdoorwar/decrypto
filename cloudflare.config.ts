@@ -9,7 +9,8 @@ export default defineConfig(({ mode }) => ({
     domains: ["decrypto.piyushdoorwar.com"],
     workersDev: false,
     assets: {
-      notFoundHandling: "single-page-application",
+      // Never answer a missing script with the page itself: it would be stored as the script. See src/worker.ts.
+      notFoundHandling: "none",
       runWorkerFirst: ["/api/*", "/auth/*"],
     },
     observability: { enabled: true, redactQueryString: true },
@@ -18,6 +19,7 @@ export default defineConfig(({ mode }) => ({
       Limits: exports.durableObject({ storage: "sqlite" }),
     },
     env: {
+      ASSETS: bindings.assets(),
       // Signs the sign-in cookie (TECH-11). Set as a secret, never in this file.
       SESSION_KEY: bindings.secret(),
       // Public by design: it names the Google project and is not a secret.

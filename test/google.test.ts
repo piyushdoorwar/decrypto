@@ -148,3 +148,14 @@ test('Closing the Google page is explained, and opening the return address by ha
   assert.deepEqual([res.status, res.headers.get('Location')], [302, '/']);
   assert.equal((await fetch(`${HOME}/auth/other`)).status, 404);
 });
+
+test('A room link opens the app, and a missing file is never answered with a page', async () => {
+  const link = await fetch(`${HOME}/r/ABC234`, { headers: { Accept: 'text/html' } });
+  assert.equal(link.status, 200);
+  assert.match(await link.text(), /<div id="root">/);
+  const missing = await fetch(`${HOME}/static/index-gone.js`);
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get('Cache-Control'), 'no-store');
+  const lost = await fetch(`${HOME}/somewhere`, { redirect: 'manual', headers: { Accept: 'text/html' } });
+  assert.deepEqual([lost.status, lost.headers.get('Location')], [302, '/']);
+});
