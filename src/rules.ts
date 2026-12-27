@@ -1,0 +1,795 @@
+// The game rules, with no Cloudflare or browser code (TECH-06).
+// Every function takes the time and randomness from outside, so tests can control both.
+
+export type Team = 'm' | 'i';
+export type Phase = 'lobby' | 'words' | 'clues' | 'guess' | 'reveal' | 'naming' | 'marking' | 'over';
+export type Minutes = 0 | 1 | 2 | 3;
+export type GuessKind = 'decode' | 'intercept';
+export type EndReason = 'interceptions' | 'misreads' | 'score' | 'naming' | 'draw' | 'stopped';
+
+export interface Player {
+  id: string;
+  name: string;
+  photo: string | null;
+  team: Team | null;
+  joinedAt: number;
+  /** null while connected, otherwise when the connection was lost. */
+  goneAt: number | null;
+}
+
+export interface Guess {
+  /** 0 is an empty space. */
+  digits: number[];
+  editedBy: string | null;
+  proposedBy: string | null;
+  locked: boolean;
+  /** Skipped by the host, or there was nothing to guess. */
+  missed: boolean;
+}
+
+/** One team's code in one round. `intercept` is the other team's guess at it. */
+export interface Half {
+  giver: string;
+  code: number[];
+  clues: string[] | null;
+  decode: Guess;
+  intercept: Guess | null;
+}
+
+export interface Round {
+  number: number;
+  halves: Record<Team, Half>;
+  scored: boolean;
+}
+
+export interface TeamState {
+  order: string[];
+  words: string[];
+  swapAskedBy: string | null;
+  swapped: boolean;
+  interceptions: number;
+  misreads: number;
+  usedCodes: string[];
+  /** This team's answers for the other team's words (END-08). */
+  answers: string[] | null;
+  /** The other team's marking of those answers. */
+  marks: boolean[] | null;
+}
+
+export interface Game {
+  teams: Record<Team, TeamState>;
+  rounds: Round[];
+  ready: string[];
+  result: { winner: Team | null; reason: EndReason } | null;
+}
+
+export interface State {
+  phase: Phase;
+  phaseAt: number;
+  /** Set while a team is short of players (NET-05). */
+  pausedAt: number | null;
+  minutes: Minutes;
+  hostId: string | null;
+  players: Player[];
+  removed: string[];
+  usedWords: string[];
+  game: Game | null;
+}
+
+export type Action =
+  | { type: 'join'; name: string; photo: string | null }
+  | { type: 'disconnect' }
+  | { type: 'leave' }
+  | { type: 'setTeam'; team: Team; target?: string }
+  | { type: 'shuffle' }
+  | { type: 'setMinutes'; minutes: Minutes }
+  | { type: 'remove'; target: string }
+  | { type: 'start' }
+  | { type: 'swapWords' }
+  | { type: 'ready' }
+  | { type: 'sendClues'; clues: string[] }
+  | { type: 'draft'; kind: GuessKind; digits: number[] }
+  | { type: 'lock'; kind: GuessKind; digits: number[] }
+  | { type: 'skip' }
+  | { type: 'replaceGiver'; team: Team }
+  | { type: 'next' }
+  | { type: 'nameWords'; words: string[] }
+  | { type: 'mark'; marks: boolean[] }
+  | { type: 'stop' }
+  | { type: 'again' };
+
+export interface Env {
+  now: number;
+  /** From 0 up to, but not including, 1. */
+  random: () => number;
+  words: readonly string[];
+}
+
+export const MAX_PLAYERS = 8;
+export const MAX_TEAM = 4;
+export const MIN_TEAM = 2;
+export const LAST_ROUND = 8;
+export const TEAMS: readonly Team[] = ['m', 'i'];
+
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+/** How long a dropped phone still counts as present, so a locked screen does not pause the game. */
+export const PRESENT_GRACE = 30 * SECOND;
+export const GIVER_GRACE = MINUTE;
+export const HOST_GRACE = MINUTE;
+/** Longer in the lobby, where the host is likely to be in WhatsApp sharing the link. */
+export const HOST_GRACE_LOBBY = 5 * MINUTE;
+export const SKIP_AFTER_TIME = MINUTE;
+export const SKIP_NO_TIMER = 3 * MINUTE;
+
+/** A move that is not allowed. `message` is shown to the player. */
+export class RuleError extends Error {
+  readonly field: number | null;
+  constructor(message: string, field: number | null = null) {
+    super(message);
+    this.name = 'RuleError';
+    this.field = field;
+  }
+}
+
+export const other = (team: Team): Team => (team === 'm' ? 'i' : 'm');
+
+const teamName = (team: Team) => (team === 'm' ? 'Marigold' : 'Indigo');
+
+export function newRoom(now: number): State {
+  return {
+    phase: 'lobby', phaseAt: now, pausedAt: null, minutes: 2, hostId: null,
+    players: [], removed: [], usedWords: [], game: null,
+  };
+}
+
+// ---------- small helpers ----------
+
+const need: (ok: unknown, message: string) => asserts ok = (ok, message) => {
+  if (!ok) throw new RuleError(message);
+};
+
+function shuffled<T>(items: readonly T[], random: () => number): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+const find = (s: State, id: string) => s.players.find(p => p.id === id);
+const members = (s: State, team: Team) => s.players.filter(p => p.team === team);
+const connected = (p: Player) => p.goneAt === null;
+const present = (p: Player, now: number) => p.goneAt === null || now - p.goneAt < PRESENT_GRACE;
+const goneFor = (p: Player | undefined, now: number) => (p ? (p.goneAt === null ? 0 : now - p.goneAt) : Infinity);
+const longestPresent = (s: State) => s.players.filter(connected).sort((a, b) => a.joinedAt - b.joinedAt)[0];
+const currentRound = (g: Game) => g.rounds[g.rounds.length - 1]!;
+const emptyGuess = (): Guess => ({ digits: [0, 0, 0], editedBy: null, proposedBy: null, locked: false, missed: false });
+const settled = (g: Guess | null) => g === null || g.locked || g.missed;
+const sameCode = (a: number[], b: number[]) => a.length === b.length && a.every((d, i) => d === b[i]);
+
+/** Phases in which a short-handed team pauses the game. */
+const LIVE: readonly Phase[] = ['words', 'clues', 'guess', 'naming', 'marking'];
+
+export function cleanText(value: unknown, max: number): string {
+  if (typeof value !== 'string') return '';
+  const text = value.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, c => (c === '\u200c' || c === '\u200d' ? c : ' '));
+  return [...text.replace(/\s+/g, ' ').trim()].slice(0, max).join('');
+}
+
+/** For comparing clues: ignores case, spacing and Latin accents, but keeps Hindi vowel signs. */
+export function plain(text: string): string {
+  return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+// ---------- clues (RND-05, RND-06) ----------
+
+export function clueError(clue: string, ownWords: readonly string[], usedClues: readonly string[]): string | null {
+  const text = cleanText(clue, 200);
+  if (!text) return 'Write a clue here.';
+  if ([...text].length > 40) return 'Use 40 characters or fewer.';
+  if (text.split(' ').length > 3) return 'Use three words or fewer.';
+  if (/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(text)) return 'Use words, not emojis.';
+  if (!/[\p{L}\p{N}]/u.test(text)) return 'Use at least one letter.';
+  const flat = plain(text);
+  const own = ownWords.find(word => flat.includes(plain(word)));
+  if (own) return `That clue contains your word ${own}. Try another.`;
+  if (usedClues.some(used => plain(used) === flat)) return 'Your team has already used that clue. Try another.';
+  return null;
+}
+
+export const usedClues = (g: Game, team: Team): string[] => g.rounds.flatMap(r => r.halves[team].clues ?? []);
+
+// ---------- dealing ----------
+
+/** SET-01, SET-03: no repeats in a room until the list runs out. */
+function dealWords(s: State, count: number, env: Env, avoid: readonly string[]): string[] {
+  let pool = env.words.filter(w => !s.usedWords.includes(w) && !avoid.includes(w));
+  if (pool.length < count) {
+    s.usedWords = [...avoid];
+    pool = env.words.filter(w => !avoid.includes(w));
+  }
+  const dealt = shuffled(pool, env.random).slice(0, count);
+  s.usedWords.push(...dealt);
+  return dealt;
+}
+
+const ALL_CODES: readonly number[][] = [1, 2, 3, 4].flatMap(a =>
+  [1, 2, 3, 4].flatMap(b => [1, 2, 3, 4].filter(c => a !== b && b !== c && a !== c).map(c => [a, b, c])));
+
+/** RND-02: three different digits, never the same code twice for a team in a game. */
+function dealCode(team: TeamState, env: Env): number[] {
+  const left = ALL_CODES.filter(c => !team.usedCodes.includes(c.join('')));
+  const code = left[Math.floor(env.random() * left.length)]!;
+  team.usedCodes.push(code.join(''));
+  return [...code];
+}
+
+/** RND-01: the next in the fixed order, passing over anyone who is away. */
+function giverAfter(s: State, team: Team, last: string | null, here: (p: Player) => boolean): string {
+  const order = s.game!.teams[team].order;
+  const start = last === null ? 0 : order.indexOf(last) + 1;
+  const queue = order.map((_, k) => order[(start + k) % order.length]!);
+  const next = queue.find(id => { const p = find(s, id); return p && here(p); });
+  return next ?? queue.find(id => find(s, id)) ?? queue[0]!;
+}
+
+function setPhase(s: State, phase: Phase, now: number) {
+  s.phase = phase;
+  s.phaseAt = now;
+  s.pausedAt = null;
+}
+
+function startRound(s: State, env: Env) {
+  const g = s.game!;
+  const last = g.rounds.length ? currentRound(g) : null;
+  const half = (team: Team): Half => ({
+    giver: giverAfter(s, team, last ? last.halves[team].giver : null, p => present(p, env.now)),
+    code: dealCode(g.teams[team], env),
+    clues: null,
+    decode: emptyGuess(),
+    intercept: g.rounds.length > 0 ? emptyGuess() : null, // RND-10: none in round 1
+  });
+  g.rounds.push({ number: g.rounds.length + 1, halves: { m: half('m'), i: half('i') }, scored: false });
+  setPhase(s, 'clues', env.now);
+}
+
+function startGame(s: State, env: Env) {
+  const words = dealWords(s, 8, env, []);
+  const team = (t: Team, own: string[]): TeamState => ({
+    order: members(s, t).map(p => p.id), words: own, swapAskedBy: null, swapped: false,
+    interceptions: 0, misreads: 0, usedCodes: [], answers: null, marks: null,
+  });
+  s.game = {
+    teams: { m: team('m', words.slice(0, 4)), i: team('i', words.slice(4)) },
+    rounds: [], ready: [], result: null,
+  };
+  setPhase(s, 'words', env.now);
+}
+
+// ---------- who may guess ----------
+
+/** The half that a team's guess belongs to: its own for a decode, the other team's for an intercept. */
+const halfFor = (r: Round, team: Team, kind: GuessKind) => r.halves[kind === 'decode' ? team : other(team)];
+
+/** RND-09, RND-10: the clue-giver sits out the decode, but may help intercept. */
+function mayGuess(r: Round, p: Player, kind: GuessKind): boolean {
+  return p.team !== null && (kind === 'intercept' || r.halves[p.team].giver !== p.id);
+}
+
+function connectedGuessers(s: State, r: Round, team: Team, kind: GuessKind) {
+  return members(s, team).filter(p => connected(p) && mayGuess(r, p, kind));
+}
+
+function readDigits(value: unknown, complete: boolean): number[] {
+  need(Array.isArray(value) && value.length === 3 && value.every(d => Number.isInteger(d) && d >= 0 && d <= 4),
+    'Choose three numbers from 1 to 4.');
+  const digits = value as number[];
+  const chosen = digits.filter(d => d > 0);
+  need(new Set(chosen).size === chosen.length, 'Each number can be used only once.');
+  need(!complete || chosen.length === 3, 'Choose three numbers first.');
+  return [...digits];
+}
+
+// ---------- scoring and the end (END-01 to END-08) ----------
+
+export type Standing = Pick<TeamState, 'interceptions' | 'misreads'>;
+
+/** What the score means after a finished round: a winner, a level game, or play on (null). */
+export function judge(m: Standing, i: Standing, round: number):
+  { winner: Team; reason: EndReason } | 'level' | null {
+  const wins = (a: Standing, b: Standing) => a.interceptions >= 2 || b.misreads >= 2;
+  const mWins = wins(m, i);
+  const iWins = wins(i, m);
+  if (mWins !== iWins) {
+    const winner: Team = mWins ? 'm' : 'i';
+    return { winner, reason: (mWins ? m : i).interceptions >= 2 ? 'interceptions' : 'misreads' };
+  }
+  if (!mWins && round < LAST_ROUND) return null;
+  const gap = (m.interceptions - m.misreads) - (i.interceptions - i.misreads);
+  return gap === 0 ? 'level' : { winner: gap > 0 ? 'm' : 'i', reason: 'score' };
+}
+
+function scoreRound(s: State, now: number) {
+  const g = s.game!;
+  const r = currentRound(g);
+  for (const team of TEAMS) {
+    const half = r.halves[team];
+    if (!half.decode.locked || !sameCode(half.decode.digits, half.code)) g.teams[team].misreads++;
+    if (half.intercept?.locked && sameCode(half.intercept.digits, half.code)) g.teams[other(team)].interceptions++;
+  }
+  r.scored = true;
+  setPhase(s, 'reveal', now);
+}
+
+function afterClues(s: State, now: number) {
+  const r = currentRound(s.game!);
+  for (const team of TEAMS) {
+    const half = r.halves[team];
+    if (half.clues) continue;
+    half.decode.missed = true; // TIME-03: no clues counts as a misread
+    if (half.intercept) half.intercept.missed = true;
+  }
+  setPhase(s, 'guess', now);
+  afterGuess(s, now);
+}
+
+function afterGuess(s: State, now: number) {
+  const r = currentRound(s.game!);
+  if (TEAMS.every(t => settled(r.halves[t].decode) && settled(r.halves[t].intercept))) scoreRound(s, now);
+}
+
+function finish(s: State, winner: Team | null, reason: EndReason, now: number) {
+  s.game!.result = { winner, reason };
+  setPhase(s, 'over', now);
+}
+
+function afterMarks(s: State, now: number) {
+  const { m, i } = s.game!.teams;
+  const right = (t: TeamState) => (t.marks ?? []).filter(Boolean).length;
+  const gap = right(m) - right(i);
+  finish(s, gap === 0 ? null : gap > 0 ? 'm' : 'i', gap === 0 ? 'draw' : 'naming', now);
+}
+
+// ---------- time ----------
+
+/** When the current step's timer runs out, or null with no timer. */
+export function endsAt(s: State): number | null {
+  return ['clues', 'guess', 'naming', 'marking'].includes(s.phase) && s.minutes ? s.phaseAt + s.minutes * MINUTE : null;
+}
+
+/** When the host may skip the wait (TIME-03, TIME-04). */
+export function skipAt(s: State): number | null {
+  if (!['clues', 'guess', 'naming', 'marking'].includes(s.phase)) return null;
+  const end = endsAt(s);
+  return end === null ? s.phaseAt + SKIP_NO_TIMER : end + SKIP_AFTER_TIME;
+}
+
+const shortTeam = (s: State, now: number) => TEAMS.some(t => members(s, t).filter(p => present(p, now)).length < MIN_TEAM);
+
+/** Things that follow from time passing or people coming and going. */
+function settle(s: State, now: number) {
+  const host = s.hostId ? find(s, s.hostId) : undefined;
+  if (goneFor(host, now) >= (s.phase === 'lobby' ? HOST_GRACE_LOBBY : HOST_GRACE)) {
+    const heir = longestPresent(s);
+    if (heir) s.hostId = heir.id;
+    else if (!host) s.hostId = s.players[0]?.id ?? null;
+  }
+  const short = LIVE.includes(s.phase) && shortTeam(s, now);
+  if (short && s.pausedAt === null) s.pausedAt = now;
+  if (!short && s.pausedAt !== null) {
+    s.phaseAt += now - s.pausedAt; // the timer does not run while paused
+    s.pausedAt = null;
+  }
+}
+
+/** The next moment at which `tick` could change something, or null. */
+export function nextTick(s: State, now: number): number | null {
+  const times: number[] = [];
+  for (const p of s.players) {
+    if (p.goneAt === null) continue;
+    if (LIVE.includes(s.phase) && p.team) times.push(p.goneAt + PRESENT_GRACE);
+    if (p.id === s.hostId) times.push(p.goneAt + (s.phase === 'lobby' ? HOST_GRACE_LOBBY : HOST_GRACE));
+  }
+  const later = times.filter(t => t > now);
+  return later.length ? Math.min(...later) : null;
+}
+
+export function tick(state: State, now: number): State {
+  const s = structuredClone(state);
+  settle(s, now);
+  return s;
+}
+
+// ---------- actions ----------
+
+/** Applies one player's action and returns the new state. Throws RuleError and changes nothing if it is not allowed. */
+export function act(state: State, playerId: string, action: Action, env: Env): State {
+  const s = structuredClone(state);
+  if (action.type !== 'join') need(find(s, playerId), 'You are not in this room.');
+  settle(s, env.now);
+  apply(s, playerId, action, env);
+  settle(s, env.now);
+  return s;
+}
+
+function apply(s: State, id: string, a: Action, env: Env) {
+  const now = env.now;
+  const g = s.game;
+  const isHost = s.hostId === id;
+  const hostOnly = () => need(isHost, 'Only the host can do that.');
+  const during = (...phases: Phase[]) => need(phases.includes(s.phase), 'That step is over.');
+  const running = () => need(s.pausedAt === null, 'The game is paused until both teams have two players.');
+  const myTeam = (): Team => {
+    const p = find(s, id)!;
+    need(p.team && s.phase !== 'lobby', 'You are waiting for the next game.');
+    return p.team;
+  };
+
+  switch (a.type) {
+    case 'join': {
+      need(!s.removed.includes(id), 'The host removed you from this room.');
+      const name = cleanText(a.name, 20) || 'Player';
+      const back = find(s, id);
+      if (back) {
+        back.goneAt = null;
+        back.name = name;
+        back.photo = a.photo;
+        return;
+      }
+      if (s.players.length >= MAX_PLAYERS) {
+        // In the lobby, someone who left a while ago gives up their place.
+        const away = s.phase === 'lobby'
+          ? s.players.filter(p => p.id !== s.hostId && goneFor(p, now) >= MINUTE).sort((x, y) => x.goneAt! - y.goneAt!)[0]
+          : undefined;
+        need(away, 'This room is full.');
+        s.players = s.players.filter(p => p !== away);
+      }
+      const [m, i] = [members(s, 'm').length, members(s, 'i').length];
+      s.players.push({
+        id, name, photo: a.photo, joinedAt: now, goneAt: null,
+        team: s.phase === 'lobby' ? (i < m ? 'i' : 'm') : null, // ROOM-09: others wait
+      });
+      s.hostId ??= id;
+      return;
+    }
+
+    case 'disconnect': {
+      find(s, id)!.goneAt ??= now;
+      return;
+    }
+
+    case 'leave': {
+      const p = find(s, id)!;
+      if (s.phase === 'lobby' || !p.team) s.players = s.players.filter(x => x !== p);
+      else p.goneAt ??= now; // NET-06: the seat stays open
+      return;
+    }
+
+    case 'setTeam': {
+      during('lobby');
+      const target = a.target ?? id;
+      if (target !== id) hostOnly();
+      need(a.team === 'm' || a.team === 'i', 'Choose a team.');
+      const p = find(s, target);
+      need(p, 'That player has left.');
+      if (p.team === a.team) return;
+      need(members(s, a.team).length < MAX_TEAM, `${teamName(a.team)} is full.`);
+      p.team = a.team;
+      return;
+    }
+
+    case 'shuffle': {
+      during('lobby');
+      hostOnly();
+      const mixed = shuffled(s.players, env.random);
+      mixed.forEach((p, k) => { p.team = k < Math.ceil(mixed.length / 2) ? 'm' : 'i'; });
+      return;
+    }
+
+    case 'setMinutes': {
+      during('lobby');
+      hostOnly();
+      need([0, 1, 2, 3].includes(a.minutes), 'Choose off, 1, 2 or 3 minutes.');
+      s.minutes = a.minutes;
+      return;
+    }
+
+    case 'remove': {
+      hostOnly();
+      need(a.target !== id, 'You cannot remove yourself.');
+      const p = find(s, a.target);
+      need(p, 'That player has left.');
+      s.players = s.players.filter(x => x !== p);
+      s.removed.push(p.id);
+      if (!g || !p.team) return;
+      const team = g.teams[p.team];
+      team.order = team.order.filter(x => x !== p.id);
+      g.ready = g.ready.filter(x => x !== p.id);
+      if (team.swapAskedBy === p.id) team.swapAskedBy = null;
+      const half = g.rounds.length ? currentRound(g).halves[p.team] : null;
+      if (s.phase === 'clues' && half && half.giver === p.id && !half.clues && members(s, p.team).some(connected)) passClues(s, p.team, env);
+      if (s.phase === 'words') maybeBegin(s, env);
+      return;
+    }
+
+    case 'start': {
+      during('lobby');
+      hostOnly();
+      const problem = startProblem(s);
+      need(!problem, problem ?? '');
+      for (const p of s.players) if (!connected(p)) p.team = null;
+      startGame(s, env);
+      return;
+    }
+
+    case 'swapWords': {
+      during('words');
+      running();
+      const t = myTeam();
+      const team = g!.teams[t];
+      need(!team.swapped, 'Your team has already changed its words.');
+      if (!team.swapAskedBy || team.swapAskedBy === id) {
+        team.swapAskedBy = id;
+        return;
+      }
+      team.words = dealWords(s, 4, env, [...team.words, ...g!.teams[other(t)].words]);
+      team.swapped = true;
+      team.swapAskedBy = null;
+      g!.ready = g!.ready.filter(x => find(s, x)?.team !== t);
+      return;
+    }
+
+    case 'ready': {
+      during('words');
+      running();
+      myTeam();
+      if (!g!.ready.includes(id)) g!.ready.push(id);
+      maybeBegin(s, env);
+      return;
+    }
+
+    case 'sendClues': {
+      during('clues');
+      running();
+      const t = myTeam();
+      const r = currentRound(g!);
+      const half = r.halves[t];
+      need(half.giver === id, 'You are not giving clues this round.');
+      need(!half.clues, 'Your clues are already sent.');
+      need(Array.isArray(a.clues) && a.clues.length === 3, 'Write three clues.');
+      const used = usedClues(g!, t);
+      const clean: string[] = [];
+      a.clues.forEach((clue, k) => {
+        const problem = clueError(String(clue ?? ''), g!.teams[t].words, [...used, ...clean]);
+        if (problem) throw new RuleError(problem, k);
+        clean.push(cleanText(clue, 40));
+      });
+      half.clues = clean;
+      if (TEAMS.every(x => r.halves[x].clues)) afterClues(s, now); // RND-08: shown together
+      return;
+    }
+
+    case 'draft':
+    case 'lock': {
+      during('guess');
+      running();
+      need(a.kind === 'decode' || a.kind === 'intercept', 'Choose a guess.');
+      const t = myTeam();
+      const r = currentRound(g!);
+      const p = find(s, id)!;
+      need(mayGuess(r, p, a.kind), 'You wrote these clues, so your team guesses without you.');
+      const guess = halfFor(r, t, a.kind)[a.kind];
+      need(guess, 'There is no intercepting in round 1.');
+      need(!settled(guess), 'That guess is already locked.');
+      const digits = readDigits(a.digits, a.type === 'lock');
+      const changed = !sameCode(digits, guess.digits);
+      if (changed) {
+        guess.digits = digits;
+        guess.editedBy = id;
+        guess.proposedBy = null; // RND-12: a change clears the confirmation
+      }
+      if (a.type === 'draft') return;
+      const alone = connectedGuessers(s, r, t, a.kind).every(x => x.id === id);
+      if (alone || (guess.proposedBy && guess.proposedBy !== id)) {
+        guess.locked = true;
+        guess.proposedBy ??= id;
+        afterGuess(s, now);
+      } else {
+        guess.proposedBy = id;
+      }
+      return;
+    }
+
+    case 'skip': {
+      during('clues', 'guess', 'naming', 'marking');
+      hostOnly();
+      running();
+      need(now >= skipAt(s)!, 'Give them a little longer.');
+      if (s.phase === 'clues') afterClues(s, now);
+      else if (s.phase === 'guess') {
+        for (const half of Object.values(currentRound(g!).halves)) {
+          for (const guess of [half.decode, half.intercept]) if (guess && !guess.locked) guess.missed = true;
+        }
+        afterGuess(s, now);
+      } else if (s.phase === 'naming') {
+        for (const t of TEAMS) g!.teams[t].answers ??= ['', '', '', ''];
+        setPhase(s, 'marking', now);
+      } else {
+        // Exact matches still count if a team never marked the answers.
+        for (const t of TEAMS) g!.teams[t].marks ??= exactMarks(g!, t);
+        afterMarks(s, now);
+      }
+      return;
+    }
+
+    case 'replaceGiver': {
+      during('clues');
+      hostOnly();
+      running();
+      need(a.team === 'm' || a.team === 'i', 'Choose a team.');
+      const half = currentRound(g!).halves[a.team];
+      need(!half.clues, 'Those clues are already sent.');
+      need(goneFor(find(s, half.giver), now) >= GIVER_GRACE, 'Give them a little longer to come back.');
+      passClues(s, a.team, env);
+      return;
+    }
+
+    case 'next': {
+      during('reveal');
+      hostOnly();
+      const { m, i } = g!.teams;
+      const verdict = judge(m, i, currentRound(g!).number);
+      if (verdict === null) startRound(s, env);
+      else if (verdict === 'level') setPhase(s, 'naming', now);
+      else finish(s, verdict.winner, verdict.reason, now);
+      return;
+    }
+
+    case 'nameWords': {
+      during('naming');
+      running();
+      const team = g!.teams[myTeam()];
+      need(!team.answers, 'Your team has already answered.');
+      need(Array.isArray(a.words) && a.words.length === 4, 'Name four words. Leave one empty if you are not sure.');
+      team.answers = a.words.map(w => cleanText(w, 40));
+      if (TEAMS.every(t => g!.teams[t].answers)) setPhase(s, 'marking', now);
+      return;
+    }
+
+    case 'mark': {
+      during('marking');
+      running();
+      const target = g!.teams[other(myTeam())];
+      need(!target.marks, 'Those answers are already marked.');
+      need(Array.isArray(a.marks) && a.marks.length === 4 && a.marks.every(x => typeof x === 'boolean'), 'Mark all four answers.');
+      target.marks = a.marks.map((ok, k) => ok && target.answers![k] !== '');
+      if (TEAMS.every(t => g!.teams[t].marks)) afterMarks(s, now);
+      return;
+    }
+
+    case 'stop': {
+      need(g && s.phase !== 'lobby' && s.phase !== 'over', 'There is no game to end.');
+      hostOnly();
+      finish(s, null, 'stopped', now);
+      return;
+    }
+
+    case 'again': {
+      during('over');
+      hostOnly();
+      s.game = null;
+      for (const p of s.players) {
+        if (p.team) continue;
+        const [m, i] = [members(s, 'm').length, members(s, 'i').length];
+        p.team = i < m ? 'i' : 'm';
+      }
+      setPhase(s, 'lobby', now);
+      return;
+    }
+
+    default:
+      throw new RuleError('Unknown action.');
+  }
+}
+
+/** NET-04: a new clue-giver gets a new code, because the first one has been seen. */
+function passClues(s: State, t: Team, env: Env) {
+  const half = currentRound(s.game!).halves[t];
+  const next = giverAfter(s, t, half.giver, connected);
+  need(next !== half.giver && connected(find(s, next)!), 'Nobody else on that team is here to give clues.');
+  half.giver = next;
+  half.code = dealCode(s.game!.teams[t], env);
+}
+
+function maybeBegin(s: State, env: Env) {
+  const playing = s.players.filter(p => p.team && present(p, env.now));
+  if (!shortTeam(s, env.now) && playing.every(p => s.game!.ready.includes(p.id))) startRound(s, env);
+}
+
+const exactMarks = (g: Game, t: Team): boolean[] =>
+  g.teams[other(t)].words.map((w, k) => plain(g.teams[t].answers?.[k] ?? '') === plain(w));
+
+/** ROOM-07: why the game cannot start yet, or null. */
+export function startProblem(s: State): string | null {
+  for (const t of TEAMS) {
+    const missing = MIN_TEAM - members(s, t).filter(connected).length;
+    if (missing > 0) return `${teamName(t)} needs ${missing} more ${missing === 1 ? 'player' : 'players'}.`;
+  }
+  return null;
+}
+
+// ---------- what one player may see (TECH-04) ----------
+
+const publicPlayer = (p: Player) => ({ id: p.id, name: p.name, photo: p.photo, team: p.team, connected: connected(p) });
+const openGuess = (x: Guess | null) => x && { digits: x.digits, missed: x.missed };
+
+export type View = ReturnType<typeof view>;
+
+/** Everything sent to one player's phone. Nothing here may be secret from that player. */
+export function view(s: State, id: string, now: number) {
+  const me = find(s, id);
+  if (!me) throw new RuleError('You are not in this room.');
+  const g = s.game;
+  const base = {
+    now, phase: s.phase, minutes: s.minutes, you: id, hostId: s.hostId,
+    players: s.players.map(publicPlayer),
+    endsAt: endsAt(s), skipAt: skipAt(s), pausedAt: s.pausedAt,
+    startProblem: s.phase === 'lobby' ? startProblem(s) : null,
+  };
+  if (!g) return { ...base, waiting: false, round: 0, score: null, game: null };
+
+  const standing = (t: Team) => ({ interceptions: g.teams[t].interceptions, misreads: g.teams[t].misreads });
+  const score = { m: standing('m'), i: standing('i') };
+  const shared = { ...base, waiting: me.team === null, round: g.rounds.length, score };
+  if (me.team === null) return { ...shared, game: null }; // ROOM-09
+
+  const mine = me.team;
+  const theirs = other(mine);
+  const over = s.phase === 'over';
+  const own = g.teams[mine];
+  const round = g.rounds.length ? currentRound(g) : null;
+
+  const ownGuess = (x: Guess | null) => x && {
+    digits: x.digits, editedBy: x.editedBy, proposedBy: x.proposedBy, locked: x.locked, missed: x.missed,
+  };
+  const live = round && !round.scored ? {
+    givers: { m: round.halves.m.giver, i: round.halves.i.giver },
+    cluesSent: { m: !!round.halves.m.clues, i: !!round.halves.i.clues },
+    code: round.halves[mine].giver === id ? round.halves[mine].code : null, // RND-03
+    clues: s.phase === 'guess' ? { m: round.halves.m.clues, i: round.halves.i.clues } : null, // RND-08
+    decode: ownGuess(round.halves[mine].decode),
+    intercept: ownGuess(round.halves[theirs].intercept),
+    // The other team's progress, never its digits (RND-11).
+    theyLocked: { decode: settled(round.halves[theirs].decode), intercept: settled(round.halves[mine].intercept) },
+  } : null;
+
+  const past = g.rounds.filter(r => r.scored).map(r => {
+    const open = (t: Team) => {
+      const h = r.halves[t];
+      return { giver: h.giver, code: h.code, clues: h.clues, decode: openGuess(h.decode), intercept: openGuess(h.intercept) };
+    };
+    return { number: r.number, m: open('m'), i: open('i') };
+  });
+
+  const marking = s.phase === 'marking' || over;
+  const tieBreak = s.phase === 'naming' || (marking && own.answers) ? {
+    answered: { m: !!g.teams.m.answers, i: !!g.teams.i.answers },
+    yours: own.answers,
+    theirs: marking ? g.teams[theirs].answers : null,
+    marks: { m: g.teams.m.marks, i: g.teams.i.marks },
+  } : null;
+
+  return {
+    ...shared,
+    game: {
+      words: own.words,
+      theirWords: marking ? g.teams[theirs].words : null, // END-08, END-09
+      swap: { askedBy: own.swapAskedBy, done: own.swapped },
+      ready: g.ready,
+      live, past, tieBreak,
+      result: g.result,
+    },
+  };
+}
