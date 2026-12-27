@@ -374,6 +374,7 @@ One room object per room (Cloudflare Durable Object)
 - **TECH-08** A test sign-in lets one person play as several players on their own computer. It must not exist in the live version.
 - **TECH-09** Logs never contain names, words, codes or clues.
 
+- **TECH-17** Every push is tested on GitHub: types, rules, rooms, sign-in, and whole games played with Playwright in Chrome. A push to `main` is published only when all of them pass, so nothing reaches players untested.
 - **TECH-14** The screens are built with React and Vite. React changes only the parts of a screen that differ, so an update from another player never disturbs what someone is typing (NET-02).
 - **TECH-15** Before the room closes a connection, it sends a message saying why. Browsers can be slow to report a close, so the page acts on the message. A phone that has been silent for a minute is treated as gone.
 - **TECH-16** Other players see an ID made from the Google account ID, never the account ID itself.
