@@ -404,7 +404,7 @@ The patterns, not the code: Ahaarly's sign-in runs on .NET and Android, and this
 
 ### 11.3 Setup steps for the owner
 
-1. Done, 27 December 2026: the address is `decrypto.piyushdoorwar.com`. The domain is already on Cloudflare and the name is unused, so it is connected when the Worker is first published.
+1. Done, 27 December 2026: the address is `decrypto.piyushdoorwar.com`. The domain is already on Cloudflare and the name is unused, so it was connected when the test version was published on the same day.
 2. Client created, 27 December 2026, in the Decrypto Google project. The client ID is `488695285776-tgucknt76t798i1ok0s7jnas0ssjtkb2.apps.googleusercontent.com`, which is public by design. It is a Web application with these settings, to be confirmed by the first test sign-in:
    - JavaScript origins: `https://decrypto.piyushdoorwar.com`, `http://localhost`, `http://localhost:8787`
    - Redirect addresses: `https://decrypto.piyushdoorwar.com/auth/google`, `http://localhost:8787/auth/google`
@@ -441,6 +441,8 @@ Target: ready to play on 31 December 2026, with a full trial game on real phones
 - Moving a seat between devices (AUTH-07). The second device would be refused instead
 
 **Not planned:** in-game chat or voice, spectators, player statistics, computer players, more than two teams.
+
+**Test version.** Live at `decrypto.piyushdoorwar.com` since 27 December 2026, hidden from search engines. The address itself is not locked: anyone who has it can open the page. At the public opening, remove the no-search header.
 
 **Public opening.** The trial game on 30 December decides it. If a public item in section 11.1 is not ready, such as Google's brand check, New Year's Eve is played with friends and the public opening follows when it is.
 

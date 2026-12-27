@@ -16,6 +16,10 @@ npm run play    # whole games in Chrome, one browser per player
 npm run check
 ```
 
+## Publishing
+
+`npx cf deploy` builds and publishes to `decrypto.piyushdoorwar.com`. The `SESSION_KEY` secret is already set in Cloudflare and is kept between deploys. Changing it signs everyone out and gives every player a new ID.
+
 ## How it fits together
 
 | File | What it does |
