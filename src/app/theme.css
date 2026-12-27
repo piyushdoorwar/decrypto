@@ -96,6 +96,15 @@ h3 { margin: 0; font-size: var(--body); font-weight: 700; }
 .words > div > .right { margin-left: auto; }
 .verdict { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-weight: 600; }
 
+/* Seats in a room, before joining (ROOM-14). Square, because round is a coin. */
+.seats { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; max-width: 400px; }
+.seats span { aspect-ratio: 1; display: grid; place-items: center; border: 1.5px dashed currentColor; border-radius: 8px; }
+.seats svg { width: 70%; height: 70%; }
+.seats .taken { border-style: solid; background: var(--ink); color: var(--white); animation: sit .4s cubic-bezier(.2, 1.5, .5, 1) both; }
+.seats.searching span { animation: search 1.8s ease-in-out infinite; }
+@keyframes sit { from { opacity: 0; transform: translateY(-14px) scale(.6); } }
+@keyframes search { 0%, 45%, 100% { background: transparent; transform: none; } 20% { background: currentColor; transform: translateY(-4px); } }
+
 /* The opening (LOOK-22). Times match Intro.tsx. */
 .intro { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 24px; overflow: hidden; background: var(--ink); color: var(--white); }
 .intro > * { grid-column: 1; }

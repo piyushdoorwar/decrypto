@@ -129,6 +129,9 @@ export interface Env {
   words: readonly string[];
 }
 
+/** What someone signed in may know about a room before joining it (ROOM-14). `people` leaves them out. */
+export interface Peek { people: number; bots: number; playing: boolean; full: boolean; seated: boolean }
+
 export const MAX_PLAYERS = 8;
 export const MAX_TEAM = 4;
 export const MIN_TEAM = 2;

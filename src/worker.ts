@@ -112,14 +112,15 @@ async function api(request: Request, env: Env, { exports }: ExecutionContext): P
     const code = decodeURIComponent(room[1]!).toUpperCase(); // ROOM-05
     const stub = isCode(code) ? exports.Room.getByName(code) : null;
     if (room[2] && !live) return fail(426, 'This address is for live connections.');
-    const found = stub !== null && await stub.exists();
+    const seen = stub && await stub.peek(you.id);
+    const found = seen !== null;
     if (!found && !await limits.take('miss', 20, HOUR)) return fail(429, 'Too many wrong codes. Try again in an hour.');
     if (live && stub) { // a missing room answers for itself, so the page learns why it closed
       // Cloudflare hides headers named "token" if an error is ever logged with its request (TECH-09).
       const headers = new Headers({ Upgrade: 'websocket', 'x-person-token': encodeURIComponent(JSON.stringify(you)) });
       return stub.fetch(new Request(request.url, { headers }));
     }
-    return found ? Response.json({ code }) : fail(404, 'There is no room with that code. It may have ended.');
+    return found ? Response.json({ code, ...seen }) : fail(404, 'There is no room with that code. It may have ended.');
   }
   return fail(404, 'Not found.');
 }

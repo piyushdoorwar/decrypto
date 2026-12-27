@@ -237,6 +237,21 @@ test('TECH-03 a game survives a restart of the server', async () => {
   assert.deepEqual(phones.map(p => p.live.code), codes);
 });
 
+test('ROOM-14 a head count for people signed in, and nothing for anyone else', async () => {
+  const { code, phones, host } = await room(3);
+  await host.do({ type: 'addBot' });
+  const look = async (cookie: string) => { const res = await fetch(`${HOME}/api/rooms/${code}`, { headers: { Cookie: cookie } }); return [res.status, await res.json()] as [number, object]; };
+  const visitor = await Phone.signIn('Visitor-peek');
+  assert.deepEqual(await look(visitor.cookie), [200, { code, people: 3, bots: 1, playing: false, full: false, seated: false }]);
+  assert.deepEqual((await look(host.cookie))[1], { code, people: 2, bots: 1, playing: false, full: false, seated: true });
+  const [status, body] = await look('');
+  assert.equal(status, 401);
+  assert.deepEqual(Object.keys(body), ['message'], 'signed out, the room stays unknown');
+  phones[2]!.ws!.close();
+  for (let k = 0; k < 40 && (await look(visitor.cookie) as [number, { people: number }])[1].people !== 2; k++) await new Promise(done => setTimeout(done, 50));
+  assert.equal((await look(visitor.cookie) as [number, { people: number }])[1].people, 2, 'someone away is not counted');
+});
+
 test('UI-24 reactions reach every player after the reveal, and nothing else gets through', async () => {
   const { phones, host } = await room(4);
   const react = (emoji: string) => host.send({ type: 'react', emoji } as never);

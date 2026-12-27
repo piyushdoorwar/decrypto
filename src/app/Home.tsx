@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Person } from '../session.ts';
 import { api, ApiError } from './api.ts';
+import type { Peek } from '../rules.ts';
 import { HowToPlay } from './HowToPlay.tsx';
+import { Seats, whoIsThere } from './Seats.tsx';
 import { useInstall } from './install.ts';
 import { forgetRoom, lastRoom } from './lastRoom.ts';
-import { Problem, Sheet, SiteLinks } from './pieces.tsx';
+import { PersonMark, Problem, Sheet, SiteLinks } from './pieces.tsx';
 
 /** Runs a request, showing its reason if it fails. */
 function useRequest() {
@@ -53,15 +55,6 @@ function useWayBack(id: string): string | null {
     return () => { current = false; };
   }, [id]);
   return back;
-}
-
-/** Not a photo (AUTH-05), and not round like a coin (LOOK-03). */
-function PersonMark() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-      <circle cx="12" cy="7.5" r="4.5" /><path d="M3 21c0-5 4-7 9-7s9 2 9 7z" />
-    </svg>
-  );
 }
 
 export function Home({ you, onYou, onEnter, onSignOut }: {
@@ -143,6 +136,7 @@ export function Join({ code, you, onYou, onJoin, onHome }: {
   code: string; you: Person; onYou: (you: Person) => void; onJoin: () => void; onHome: () => void;
 }) {
   const [name, setName] = useState(you.name);
+  const { seen, gone } = usePeek(code);
   const { busy, problem, run } = useRequest();
   const join = (event: FormEvent) => {
     event.preventDefault();
@@ -155,15 +149,43 @@ export function Join({ code, you, onYou, onJoin, onHome }: {
   return (
     <form className="screen front" onSubmit={join}>
       <main>
-        <h1>You're invited to play Decrypto</h1>
-        <div><p className="lab">Room code</p><p className="code">{code}</p></div>
-        <NameField value={name} onChange={setName} />
-        <Problem>{problem}</Problem>
+        <h1>{gone ? "This room isn't there" : "You're invited to play Decrypto"}</h1>
+        <div className="part">
+          <div><p className="lab">Room code</p><p className="code">{code}</p></div>
+          {!gone && <><Seats seen={seen} /><p role="status">{seen ? whoIsThere(seen) : 'Looking into the room'}</p></>}
+        </div>
+        {!gone && <NameField value={name} onChange={setName} />}
+        <Problem>{gone ?? problem}</Problem>
       </main>
       <div className="foot">
-        <button className="go" disabled={busy || !name.trim()}>Join the room</button>
-        <button type="button" className="link" onClick={onHome}>Go to the start page</button>
+        {!gone && <button className="go" disabled={busy || !name.trim()}>{seen?.seated ? 'Take your seat' : 'Join the room'}</button>}
+        <button type="button" className={gone ? 'go' : 'link'} onClick={onHome}>Go to the start page</button>
       </div>
     </form>
   );
+}
+
+/** How many are in the room, kept up to date until the player joins (ROOM-14). */
+function usePeek(code: string): { seen: Peek | null; gone: string | null } {
+  const [seen, setSeen] = useState<Peek | null>(null);
+  const [gone, setGone] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const look = async () => {
+      try {
+        if (document.visibilityState === 'visible') {
+          const next = await api.findRoom(code);
+          if (current) setSeen(next);
+        }
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        if (error.status === 404 || error.status === 429) { if (current) setGone(error.message); return; } // asking again would not help
+      }
+      if (current) timer = setTimeout(() => void look(), 4000);
+    };
+    void look();
+    return () => { current = false; clearTimeout(timer); };
+  }, [code]);
+  return { seen, gone };
 }

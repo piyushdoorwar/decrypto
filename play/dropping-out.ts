@@ -40,7 +40,7 @@ try {
   const twin = await t.player('twin');
   await twin.goto(`${t.home}/r/${t.code}`);
   await t.signIn(twin, t.names[t.pages.indexOf(page)]!);
-  await twin.getByRole('button', { name: 'Join the room' }).click();
+  await twin.getByRole('button', { name: 'Take your seat' }).click();
   await twin.getByRole('button', { name: 'Send clues' }).waitFor();
   await page.getByRole('heading', { name: 'Playing on another device' }).waitFor();
   await t.shot(page, '04-moved');
@@ -51,13 +51,17 @@ try {
   const late = await t.player('Late');
   await late.goto(`${t.home}/r/${t.code.toLowerCase()}`);
   await t.signIn(late, 'Late');
+  // ROOM-14: a head count, with no names.
+  await late.getByText('Five people are in the room. A game is on, so you join the next one.').waitFor();
+  assert.equal(await late.locator('.seats .taken').count(), 5);
+  for (const name of t.names.slice(0, 5)) assert.ok(!(await late.locator('body').innerText()).includes(name), `${name} is not shown`);
+  await late.waitForTimeout(900);
   await t.shot(late, '05-invited');
   await late.getByRole('button', { name: 'Join the room' }).click();
   await late.getByRole('heading', { name: 'A game is on' }).waitFor();
   await t.shot(late, '06-late');
 
   await late.goto(`${t.home}/r/ZZZZZZ`);
-  await late.getByRole('button', { name: 'Join the room' }).click();
   await late.getByText('There is no room with that code').waitFor();
   await late.getByRole('button', { name: 'Go to the start page' }).click();
   await late.getByRole('button', { name: 'Create a room' }).waitFor();
@@ -70,7 +74,7 @@ try {
   await leaver.getByRole('button', { name: 'Leave', exact: true }).click();
   await leaver.getByRole('button', { name: 'Create a room' }).waitFor();
   await leaver.goBack();
-  await leaver.getByRole('button', { name: 'Join the room' }).click();
+  await leaver.getByRole('button', { name: 'Take your seat' }).click();
   await leaver.getByRole('button', { name: 'Play', exact: true }).waitFor();
 
   // NET-07: a new tab offers the room again, and the room's own link goes straight in.

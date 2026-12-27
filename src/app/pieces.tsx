@@ -30,6 +30,15 @@ export function Symbol({ team }: { team: Team }) {
   );
 }
 
+/** Not a photo (AUTH-05), and not round like a coin (LOOK-03). */
+export function PersonMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+      <circle cx="12" cy="7.5" r="4.5" /><path d="M3 21c0-5 4-7 9-7s9 2 9 7z" />
+    </svg>
+  );
+}
+
 /** A tick or a cross, always next to a word. */
 export function Mark({ right }: { right: boolean }) {
   return <svg className="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden="true"><path d={right ? 'M3 13l6 6L21 5' : 'M5 5l14 14M19 5L5 19'} /></svg>;

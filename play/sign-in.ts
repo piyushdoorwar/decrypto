@@ -28,7 +28,11 @@ try {
     await route.fulfill({ status: 200, contentType: 'text/html', headers: { 'Set-Cookie': cookie! }, body: `<script>location.replace(${JSON.stringify(location)})</script>` });
   });
 
+  const asked: string[] = [];
+  page.on('request', q => { if (q.url().includes('/api/')) asked.push(new URL(q.url()).pathname); });
   await page.goto(`${t.home}/r/ABC234`);
+  await page.getByText("Sign in to see who's there.").waitFor();
+  assert.deepEqual([...new Set(asked)], ['/api/me'], 'signed out, the page does not even ask about the room');
   await t.shot(page, '1-invited');
   await page.getByRole('link', { name: 'Sign in with Google' }).click();
   await page.getByText('You closed the Google page before signing in').waitFor();
@@ -36,11 +40,13 @@ try {
   await t.shot(page, '2-cancelled');
   cancel = false;
   await page.getByRole('link', { name: 'Sign in with Google' }).click();
-  await page.getByRole('button', { name: 'Join the room' }).waitFor();
-  assert.equal(await page.getByLabel('Your name in the game').inputValue(), 'Asha');
+  // AUTH-03: back at the same room. This one was made up, and the page says so at once (ROOM-14).
+  await page.getByRole('heading', { name: "This room isn't there" }).waitFor();
   assert.equal(page.url(), `${t.home}/r/ABC234`);
   await page.reload();
-  await page.getByRole('button', { name: 'Join the room' }).waitFor();
+  await page.getByRole('heading', { name: "This room isn't there" }).waitFor();
+  await page.getByRole('button', { name: 'Go to the start page' }).click();
+  assert.equal(await page.getByLabel('Your name in the game').inputValue(), 'Asha');
 
   const inApp = await t.browser.newContext({ viewport: { width: 360, height: 740 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 400.0' });
   const inside = await inApp.newPage();

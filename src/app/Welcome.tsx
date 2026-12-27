@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { Person } from '../session.ts';
 import { ApiError, testSignIn } from './api.ts';
+import { Seats } from './Seats.tsx';
 import { Coin, Problem, SiteLinks, Ticket } from './pieces.tsx';
 
 const EXAMPLE = [['band', 4], ['juice', 1], ['night', 3]] as const;
@@ -24,6 +25,7 @@ export function Welcome({ code, problem, onSignIn }: { code: string | null; prob
       <main>
         <h1>{code ? "You're invited to play Decrypto" : 'Decrypto'}</h1>
         <p>Two teams, secret words and a three-number code. Give clues your team will understand and the other team won't.</p>
+        {code && <div className="part"><Seats /><p><strong>Sign in to see who's there.</strong></p></div>}
         <div className="example">
           <Ticket className="slots">
             {EXAMPLE.map(([clue, digit]) => (

@@ -1,3 +1,4 @@
+import type { Peek } from '../rules.ts';
 import type { Person } from '../session.ts';
 
 /** Something went wrong that the player can act on. `message` is shown as it is. */
@@ -23,7 +24,7 @@ export const api = {
   me: () => call<{ you: Person | null }>('GET', '/api/me'),
   rename: (name: string) => call<{ you: Person }>('POST', '/api/name', { name }),
   createRoom: () => call<{ code: string }>('POST', '/api/rooms'),
-  findRoom: (code: string) => call<{ code: string }>('GET', `/api/rooms/${encodeURIComponent(code)}`),
+  findRoom: (code: string) => call<{ code: string } & Peek>('GET', `/api/rooms/${encodeURIComponent(code)}`),
   signOut: () => call<{ you: null }>('POST', '/api/sign-out'),
 };
 

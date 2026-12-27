@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { botMove } from './bots.ts';
-import { act, newRoom, nextTick, RuleError, tick, upgrade, view, type Action, type State, type View } from './rules.ts';
+import { act, MAX_PLAYERS, newRoom, nextTick, RuleError, tick, upgrade, view, type Action, type Peek, type State, type View } from './rules.ts';
 import { PACKS } from './words.ts';
 import { REACTIONS, type Reaction } from './reactions.ts';
 import type { Person } from './session.ts';
@@ -69,8 +69,18 @@ export class Room extends DurableObject<Env> {
     return true;
   }
 
-  exists(): boolean {
-    return this.saved !== null;
+  /** ROOM-14: what someone signed in may know before joining. Numbers only, never names. */
+  peek(id: string): Peek | null {
+    if (!this.saved) return null;
+    const { players, phase } = this.saved.state;
+    const seated = players.some(p => p.id === id);
+    return {
+      people: players.filter(p => !p.bot && p.goneAt === null && p.id !== id).length,
+      bots: players.filter(p => p.bot).length,
+      playing: phase !== 'lobby' && phase !== 'over',
+      full: !seated && players.length >= MAX_PLAYERS,
+      seated,
+    };
   }
 
   /** The live connection. Only our own Worker can reach this, after checking the sign-in. */
