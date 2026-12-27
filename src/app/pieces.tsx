@@ -1,6 +1,7 @@
 // The objects everything is made of (spec 10.1): coins for digits, tickets for printed things.
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Team, View } from '../rules.ts';
+import { useSound } from './sound.ts';
 
 export const TEAM = { m: 'Marigold', i: 'Indigo' } as const;
 export const rival = (team: Team): Team => (team === 'm' ? 'i' : 'm');
@@ -40,6 +41,16 @@ export const spaced = (digits: readonly number[]) => digits.join('\u00a0');
 export function list(names: readonly string[]): string {
   if (names.length < 2) return names[0] ?? '';
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+export function SoundSwitch() {
+  const [on, setOn] = useSound();
+  return (
+    <div className="row">
+      <span id="sound">Sound on this phone</span>
+      <button className="link" role="switch" aria-checked={on} aria-labelledby="sound" onClick={() => setOn(!on)}>{on ? 'On' : 'Off'}</button>
+    </div>
+  );
 }
 
 export function Problem({ children }: { children?: string | null | undefined }) {

@@ -1,8 +1,23 @@
+import { useState, type CSSProperties } from 'react';
 import { useMove } from './hooks.ts';
 import type { Team } from '../rules.ts';
 import { Coin, nameOf, Problem, rival, Symbol, TEAM, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { ScoreBar } from './Shell.tsx';
+
+/** The winning team's coins rain down once (LOOK-15). */
+function Rain() {
+  const [drops] = useState(() => Array.from({ length: 18 }, (_, k) => ({
+    digit: 1 + (k % 4), left: (k * 37 + 11) % 100, delay: (k % 9) * 0.17, time: 1.9 + (k % 5) * 0.25, spin: (k % 2 ? 1 : -1) * (120 + k * 14),
+  })));
+  return (
+    <div className="rain" aria-hidden="true">
+      {drops.map((d, k) => (
+        <div key={k} style={{ left: `${d.left}%`, animationDelay: `${d.delay}s`, animationDuration: `${d.time}s`, '--spin': `${d.spin}deg` } as CSSProperties}><Coin digit={d.digit} /></div>
+      ))}
+    </div>
+  );
+}
 
 export function Result({ view, game, team, room, onLeave }: PlayProps) {
   const { move, busy, problem } = useMove(room);
@@ -22,6 +37,7 @@ export function Result({ view, game, team, room, onLeave }: PlayProps) {
 
   return (
     <div className={`screen ${winner ?? ''}`}>
+      {winner && <Rain />}
       <ScoreBar view={view} right="Final" />
       <main>
         <div><h1 className="win">{winner && <Symbol team={winner} />}{winner ? `${TEAM[winner]} wins` : reason === 'draw' ? "It's a draw" : 'Game ended'}</h1><p>{why}</p></div>

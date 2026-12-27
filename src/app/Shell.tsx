@@ -3,8 +3,7 @@ import { LAST_ROUND, type Team } from '../rules.ts';
 import { useMove, useNow } from './hooks.ts';
 import { list, nameOf, Problem, Symbol, TEAM } from './pieces.tsx';
 import type { PlayProps, Tab } from './RoomScreen.tsx';
-
-const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+import { Clock, TimeLine } from './Timer.tsx';
 
 export function ScoreBar({ view, right, hideScore = false }: Pick<PlayProps, 'view'> & { right: ReactNode; hideScore?: boolean }) {
   const { score } = view;
@@ -13,19 +12,12 @@ export function ScoreBar({ view, right, hideScore = false }: Pick<PlayProps, 'vi
       <span>{view.round ? `Round ${view.round} of ${LAST_ROUND}` : 'New game'}</span>
       {score && !hideScore && (
         <span className="score" role="img" aria-label={`Interceptions: Marigold ${score.m.interceptions}, Indigo ${score.i.interceptions}`}>
-          <Symbol team="m" />{score.m.interceptions} : {score.i.interceptions}<Symbol team="i" />
+          <Symbol team="m" /><b className="bump" key={`m${score.m.interceptions}`}>{score.m.interceptions}</b>:<b className="bump" key={`i${score.i.interceptions}`}>{score.i.interceptions}</b><Symbol team="i" />
         </span>
       )}
       <span>{right}</span>
     </header>
   );
-}
-
-function Timer({ view, room }: Pick<PlayProps, 'view' | 'room'>) {
-  const now = useNow(room.offset);
-  if (view.endsAt === null) return null;
-  const left = view.endsAt - (view.pausedAt ?? now);
-  return <>{left > 0 ? `${clock(left)} left` : "Time's up"}</>;
 }
 
 /** The frame around every step of a game: score, tabs, pauses, and the colour of the table. */
@@ -34,7 +26,8 @@ export function Shell({ table, title, children, foot, ...play }: PlayProps & { t
   const tabs: [Tab, string][] = [['play', 'Play'], ['clues', 'Clues'], ['help', 'Help']];
   return (
     <div className={`screen ${table ?? ''}`}>
-      <ScoreBar view={view} right={<Timer {...play} />} />
+      <ScoreBar view={view} right={<Clock {...play} />} />
+      <TimeLine {...play} />
       <p className="hush" aria-live="polite">{title}</p>
       {view.pausedAt !== null && <Paused {...play} />}
       <main>{children}</main>

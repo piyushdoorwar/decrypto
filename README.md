@@ -33,7 +33,7 @@ Push to `main`. GitHub runs every test, including the Playwright games, and publ
 | `src/session.ts` | The signed sign-in cookie |
 | `src/bots.ts`, `src/hints.ts` | Practice bots for the test version, and their clue ideas. `BOTS` in `cloudflare.config.ts` turns them off |
 | `src/limits.ts` | Limits on new rooms and wrong codes |
-| `src/app/` | The screens, in React. Colours and type live in `theme.css`, coins and tickets in `pieces.tsx` |
+| `src/app/` | The screens, in React. Colours, type and motion live in `theme.css`, coins and tickets in `pieces.tsx`, sounds in `sound.ts` and when they play in `moments.ts` |
 | `play/` | Whole games played by tapping the real screens. Set `SHOTS=folder` to keep pictures of every screen |
 
 `npm run dev` includes a test sign-in that takes any name, so one person can play several players in separate browser profiles. It is left out of the live build.

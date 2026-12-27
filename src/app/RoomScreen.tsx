@@ -10,6 +10,7 @@ import { Naming } from './Naming.tsx';
 import { TEAM } from './pieces.tsx';
 import { Result } from './Result.tsx';
 import { Reveal } from './Reveal.tsx';
+import { useMoments } from './moments.ts';
 import { useRoom, type Room } from './useRoom.ts';
 import { Waiting } from './Waiting.tsx';
 import { YourWords } from './YourWords.tsx';
@@ -30,6 +31,7 @@ export type Tab = 'play' | 'clues' | 'help';
 export function RoomScreen({ code, onSignedOut, onLeave }: { code: string; onSignedOut: () => void; onLeave: () => void }) {
   const room = useRoom(code, onSignedOut);
   const { view, link } = room;
+  useMoments(view);
   useAwake(view !== null && view.phase !== 'lobby' && view.phase !== 'over');
 
   if (link.at === 'closed') {

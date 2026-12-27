@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { GuessKind } from '../rules.ts';
 import { cluesFor } from './GiveClues.tsx';
 import { useCoinDrag } from './drag.tsx';
 import { useMove } from './hooks.ts';
 import { Coin, list, nameOf, Problem, rival, spaced, TEAM, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
+import { play as sound } from './sound.ts';
 import { HostHelp, Shell } from './Shell.tsx';
 import { HideWords } from './YourWords.tsx';
 
@@ -21,7 +22,6 @@ export function Guess(play: PlayProps) {
   const kind = wanted && open.includes(wanted) ? wanted : open[0];
   const alsoOpen = open.find(k => k !== kind);
 
-  useEffect(() => { navigator.vibrate?.(60); }, []); // LOOK-15: your turn
   if (!kind) return <Watch {...play} giver={giver} />;
   return <Choose key={kind} {...play} kind={kind} onSwitch={alsoOpen ? () => { setWanted(alsoOpen); scrollTo(0, 0); } : null} />;
 }
@@ -53,12 +53,15 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
   const place = (d: number, to: number) => {
     const from = digits.indexOf(d);
     if (from === to) return;
+    sound('place');
     void change(digits.map((x, k) => (k === to ? d : k === from ? digits[to]! : x)));
   };
   const { ghost, over, held, spaces, grip } = useCoinDrag(place, side, !stopped);
   const put = (d: number) => {
     const space = digits.indexOf(0);
-    if (space >= 0) void change(digits.map((x, k) => (k === space ? d : x)));
+    if (space < 0) return;
+    sound('place');
+    void change(digits.map((x, k) => (k === space ? d : x)));
   };
 
   const title = decode ? `Which numbers did ${nameOf(view, live.givers[team])} mean?` : `Crack ${TEAM[side]}'s code`;
@@ -73,7 +76,7 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
     <Shell {...play} table={side} title={title} foot={<>
       <Problem>{problem?.message}</Problem>
       <p aria-live="polite">{message}</p>
-      <button className="go" disabled={busy || stopped || !full || proposed === view.you} onClick={() => void move({ type: 'lock', kind, digits })}>{label}</button>
+      <button key={proposed && proposed !== view.you ? 'confirm' : 'own'} className={proposed && proposed !== view.you ? 'go nudge' : 'go'} disabled={busy || stopped || !full || proposed === view.you} onClick={() => void move({ type: 'lock', kind, digits })}>{label}</button>
       {onSwitch && proposed === view.you && <button className="link" onClick={onSwitch}>{decode ? `Meanwhile, crack ${TEAM[rival(team)]}'s code` : 'Meanwhile, decode your own'}</button>}
       <HostHelp {...play} />
     </>}>
@@ -82,8 +85,8 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
         {clues.map((clue, k) => (
           <div key={k} ref={el => { spaces.current[k] = el; }} className={over === k ? 'over' : ''}>
             <span className="word">{clue}</span>
-            <button {...grip(digits[k]!, () => void change(digits.map((x, j) => (j === k ? 0 : x))))} className={held && held === digits[k] ? 'held' : ''} disabled={!digits[k] || stopped} aria-label={digits[k] ? `Clear ${digits[k]} from ${clue}` : `${clue}, empty`}>
-              <Coin digit={digits[k]!} team={side} big />
+            <button {...grip(digits[k]!, () => { sound('clear'); void change(digits.map((x, j) => (j === k ? 0 : x))); })} className={held && held === digits[k] ? 'held' : ''} disabled={!digits[k] || stopped} aria-label={digits[k] ? `Clear ${digits[k]} from ${clue}` : `${clue}, empty`}>
+              <Coin key={digits[k]} digit={digits[k]!} team={side} big />
             </button>
           </div>
         ))}

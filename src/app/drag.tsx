@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { Team } from '../rules.ts';
 import { Coin } from './pieces.tsx';
 
@@ -73,11 +74,12 @@ export function useCoinDrag(onDrop: (digit: number, space: number) => void, team
     },
   });
 
-  const ghost: ReactNode = at && (
+  const ghost: ReactNode = at && createPortal(
     // Sits a little above the finger, so it can be seen.
     <div className="ghost" aria-hidden="true" style={{ transform: `translate(${at.x}px, ${at.y - 20}px) translate(-50%, -50%)` }}>
       <Coin digit={at.digit} team={team} big />
-    </div>
+    </div>,
+    document.body, // outside the page, so nothing around it can move or clip it
   );
   return { ghost, over: at?.over ?? null, held: at?.digit ?? null, spaces, grip };
 }

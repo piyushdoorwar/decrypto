@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { HowToPlay } from './HowToPlay.tsx';
 import { useMove } from './hooks.ts';
-import { Ask, Problem, Symbol, TEAM, type Player } from './pieces.tsx';
+import { Ask, Problem, SoundSwitch, Symbol, TEAM, type Player } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { Shell } from './Shell.tsx';
 
@@ -15,6 +15,7 @@ export function Menu(play: PlayProps) {
   const seated = view.players.filter(p => p.team).sort((a, b) => (a.team === b.team ? 0 : a.team === 'm' ? -1 : 1));
   return (
     <Shell {...play} table={null} title="Help">
+      <SoundSwitch />
       <h1>How to play</h1>
       <HowToPlay />
       <section className="part">

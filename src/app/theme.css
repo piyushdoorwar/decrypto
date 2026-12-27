@@ -76,7 +76,7 @@ h3 { margin: 0; font-size: var(--body); font-weight: 700; }
 .field::placeholder { color: inherit; opacity: .7; font-weight: 400; }
 
 .screen > .bar, .screen > .tabs, .screen > .banner { max-width: none; padding-inline: max(16px, calc(50% - 224px)); }
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: max(8px, env(safe-area-inset-top)) 8px; min-height: 42px; border-bottom: var(--line); font-size: var(--label); font-weight: 500; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: max(8px, env(safe-area-inset-top)) 8px; min-height: 49px; border-bottom: var(--line); font-size: var(--label); font-weight: 500; }
 .bar > :first-child, .bar > :last-child { flex: 1; }
 .bar > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .score { display: flex; align-items: center; gap: 8px; font-size: var(--body); font-weight: 700; white-space: nowrap; }
@@ -187,8 +187,40 @@ dialog { width: min(480px, 100%); max-width: none; max-height: 90dvh; margin: au
 dialog::backdrop { background: rgb(23 21 43 / .6); }
 .sheet { --go: var(--ink); --on-go: var(--white); padding: 24px 16px max(16px, env(safe-area-inset-bottom)); display: grid; gap: 16px; }
 
+/* Time running out (LOOK-19) */
+.time { display: inline-block; }
+.time.soon { font-size: var(--body); font-weight: 700; }
+.time.now { padding: 4px 8px; border-radius: 4px; background: var(--wrong); color: var(--white); font-size: var(--body); font-weight: 700; animation: shake .4s ease-in-out; }
+.screen > .timeline { max-width: none; height: 6px; margin-top: -1.5px; overflow: hidden; }
+.timeline > div { height: 100%; background: currentColor; transform-origin: left; transition: transform .5s linear; }
+.timeline.now > div { background: var(--wrong); }
+.screen.i .timeline.now { background: var(--white); }
+
+/* Things happening (LOOK-13) */
+/* The reveal has its own timing, so it is left out. */
+main:not(.still) > * { animation: enter .28s ease-out backwards; }
+main:not(.still) > :nth-child(2) { animation-delay: .04s; }
+main:not(.still) > :nth-child(n+3) { animation-delay: .08s; }
+.slots button .coin:not(.none) { animation: pop .28s ease-out; }
+.team li { animation: enter .3s ease-out; }
+.bump { display: inline-block; animation: bump .5s ease-out; }
+.problem, .clue .wrong { animation: shake .4s ease-in-out; }
+.nudge { animation: nudge .5s ease-out .15s; }
+.play .stamp { animation: stamp .3s cubic-bezier(.2, 1.4, .5, 1) both; animation-delay: var(--d); transform-origin: left; }
+.rain { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.screen > .rain { max-width: none; }
+.rain > div { position: absolute; top: -64px; color: var(--ink); animation: fall 2s ease-in both; }
+@keyframes enter { from { opacity: 0; transform: translateY(12px); } }
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: none; } }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.5); } 100% { transform: none; } }
+@keyframes nudge { 0%, 100% { transform: none; } 40% { transform: scale(1.03); } }
+@keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-4px) rotate(-1.5deg); } 40% { transform: translateX(4px) rotate(1.5deg); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.7); } 100% { opacity: 1; transform: none; } }
+@keyframes fall { from { transform: none; } to { transform: translateY(calc(100vh + 140px)) rotate(var(--spin)); } }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
-  .play .trio .coin { animation-name: none; }
-  .play .late { animation-name: show; }
+  *, .play .trio .coin { animation-name: none !important; }
+  .play .late, .play .stamp, .play .trio .coin span { animation-name: show !important; }
+  .rain { display: none; }
 }

@@ -62,6 +62,8 @@ try {
     await t.next(round === 3 ? 'See the result' : 'Next round');
   }
   await t.all(p => p.getByRole('heading', { name: 'Marigold wins' }).waitFor());
+  assert.equal(await t.host.locator('.rain .coin').count(), 18, 'coins rain for the winners');
+  await t.host.waitForTimeout(900);
   await t.shot(t.host, '13-result');
   await t.host.getByRole('button', { name: 'Play again' }).click();
   await t.begin();

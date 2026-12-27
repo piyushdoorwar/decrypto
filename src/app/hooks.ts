@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Action, View } from '../rules.ts';
+import { play } from './sound.ts';
 import { MoveError, type Room } from './useRoom.ts';
 
 /** State kept in this browser, so a reload does not lose what someone typed (NET-02). */
@@ -43,6 +44,7 @@ export function useMove(room: Room) {
       return true;
     } catch (error) {
       if (!(error instanceof MoveError)) throw error;
+      play('refuse');
       setProblem({ message: error.message, field: error.field });
       return false;
     } finally {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Minutes, Team } from '../rules.ts';
 import { useMove } from './hooks.ts';
-import { Problem, Sheet, Symbol, TEAM, Ticket, rival, type Player } from './pieces.tsx';
+import { Problem, Sheet, SoundSwitch, Symbol, TEAM, Ticket, rival, type Player } from './pieces.tsx';
 import type { ScreenProps } from './RoomScreen.tsx';
 
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
@@ -70,6 +70,7 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
             </div>
           ) : <p>{view.minutes || 'No timer'}</p>}
         </div>
+        <SoundSwitch />
         {host && view.bots && view.players.length < 8 && (
           <div><button className="link" disabled={busy} onClick={() => void move({ type: 'addBot' })}>Add a practice bot</button></div>
         )}
