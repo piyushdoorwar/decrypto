@@ -1,0 +1,471 @@
+# Decrypto: game spec
+
+Status: draft for review, 27 December 2026. Nothing here is built yet.
+
+This is a fresh build. It replaces last year's code (`app.js`, `styles.css`, `index.html`, `decrypto-rooms/`), which is kept only in git history.
+
+How to read it:
+
+- Every requirement has an ID (`RND-04`), so we can discuss, build and test it by name.
+- **(default)** marks a choice I made that you have not confirmed. Overrule any of them.
+- Section 13 lists the questions still open.
+
+## 1. The game in one minute
+
+Two teams play on their phones. Each team has four secret words, numbered 1 to 4, that only that team can see.
+
+Each round, one player on each team is the **clue-giver**. The game shows them a secret three-digit code such as `4-1-3`. They type one clue for each digit, hinting at the word with that number. Everyone sees the clues.
+
+- Their teammates know the words, so they try to work out the code.
+- The other team does not know the words. It tries to work out the code from the pattern of clues over the rounds.
+
+A clue must be clear enough for your team and vague enough for the other one.
+
+**Example.** Your words are 1 Mango, 2 Railway, 3 Moon, 4 Wedding. The code is `4-1-3`. You type "band", "summer", "tide". Your team reads 4-1-3. The other team sees only three clues, but next time a clue feels like "summer", they may guess it is a 1.
+
+**Winning.** Intercept the other team's code twice and you win. Misread your own team's code twice and you lose.
+
+## 2. Decisions so far
+
+| Topic | Decision |
+|---|---|
+| Rules | Classic: words and codes are dealt by the game, and codes stay hidden from opponents |
+| Players | 4 to 8 per room, in two teams |
+| Setting | Works in one room or on a call. Clues are always typed. No chat in the game |
+| Name | Decrypto (section 12) |
+| Platform | Phone browser first. No app to install |
+| Sign-in | Google, for everyone, including guests who join from a link |
+| Audience | Open to the public (section 11.1) |
+| Language | English secret words and interface. Clues can be typed in any language |
+| Hosting | Cloudflare Workers, replacing PartyKit |
+| Address | `decrypto.piyushdoorwar.com`. Not on Ahaarly's domain |
+| Google project | Its own project, Decrypto. The PiyushDoorwar project was ruled out because publishing it would also publish Auto Shorts, and one project shows one app name |
+| Look | Entirely new, based on tambola tickets and number coins (section 10). Approved 27 December 2026 |
+| Database | None. A room holds its own state and is deleted afterwards |
+
+## 3. Words used in the game
+
+| Term | Meaning |
+|---|---|
+| Secret words | A team's four words, numbered 1 to 4, fixed for the whole game |
+| Code | Three different digits from 1 to 4, in order |
+| Clue-giver | The player who sees the code and writes the clues this round |
+| Decode | Your guess at your own team's code |
+| Intercept | Your guess at the other team's code. A correct one earns an interception |
+| Misread | Your team got its own code wrong |
+| Host | The player who runs the room. Plays like everyone else |
+
+Teams are **Marigold** and **Indigo** (default).
+
+## 4. Signing in
+
+- **AUTH-01** Everyone signs in with Google, including people who join from a link.
+- **AUTH-02** We ask Google only for the basic profile: account ID, name and photo. We do not request the email address.
+- **AUTH-03** Someone who opens an invite link while signed out returns to that same room after signing in, without entering a code.
+- **AUTH-04** Google refuses sign-in inside some apps' built-in browsers. When we detect one, we show "Open in your browser" with a copy-link button. If detection misses it, the sign-in screen still offers that help.
+- **AUTH-05** Players can change their display name before joining, up to 20 characters. The Google photo is used, with initials as the fallback (default).
+- **AUTH-06** Sign-in lasts 7 days on that browser (default). There is a sign-out option.
+- **AUTH-07** One Google account holds one seat. Opening the room on a second device moves the seat there, and the first device says so.
+
+## 5. Rooms
+
+- **ROOM-01** A signed-in player creates a room with one tap and becomes host.
+- **ROOM-02** Each room has a six-character code without lookalike characters (no 0/O or 1/I/L), and a link that contains it.
+- **ROOM-03** "Invite" opens the phone's share sheet, which includes WhatsApp. "Copy link" is always available as well.
+- **ROOM-04** The link preview in WhatsApp shows the game's name and "Join my room". It never shows game state.
+- **ROOM-05** Players can also join by typing the code. Case does not matter.
+- **ROOM-06** Players choose a team in the lobby. The host can move players and shuffle the teams.
+- **ROOM-07** The host can start when each team has 2 to 4 players. Uneven teams are allowed. The Start button says what is missing when it is disabled.
+- **ROOM-08** A ninth person sees "This room is full".
+- **ROOM-09** Someone who arrives during a game waits in the lobby for the next one. They see only the score and the round, because anything more could help a team.
+- **ROOM-10** The host can remove a player in the lobby. A removed player cannot rejoin that room.
+- **ROOM-11** If the host is disconnected for 60 seconds, the longest-present connected player becomes host.
+- **ROOM-12** "Play again" keeps the room and teams, and deals new words.
+- **ROOM-13** A room and everything in it is deleted 24 hours after its last activity (default). Its link then says the room has ended.
+
+## 6. Setup
+
+- **SET-01** The game deals four different words to each team. The eight words never overlap.
+- **SET-02** A team's words are sent only to that team's phones.
+- **SET-03** Words do not repeat within a room until the word list runs out.
+- **SET-04** Before round 1, any player can ask for a new set for their team, once per game, if a teammate agrees (default). This helps when someone does not know a word.
+- **SET-05** Each player taps Ready. The game starts when everyone is ready, or when the host starts it.
+
+## 7. A round
+
+Both teams play at the same time, so nobody waits through the other team's turn.
+
+### Step 1: Clues
+
+- **RND-01** Each team has one clue-giver. The role rotates through the team in a fixed order, and everyone can see who is next.
+- **RND-02** The game deals each team a random code of three different digits. A team never gets the same code twice in a game.
+- **RND-03** Only the clue-giver's phone receives that code before the reveal. Not even their teammates' phones receive it.
+- **RND-04** The clue-giver sees the three digits, each next to its secret word, with one text box for each.
+- **RND-05** A clue is 1 to 3 words and at most 40 characters (default). Any language or script is allowed. Emojis are not (default).
+- **RND-06** The game rejects a clue that:
+  - contains one of the team's own secret words, ignoring case and accents
+  - repeats a clue that team already used in this game
+- **RND-07** Players enforce the rest themselves, and the help screen explains it: a clue must be about the word's meaning, not its spelling, its length or its number.
+- **RND-08** Clues are shown to everyone at the same moment, once both teams have submitted. Submitted clues cannot be changed.
+
+### Step 2: Guesses
+
+- **RND-09** Each team decodes its own clues. The clue-giver cannot take part in this guess.
+- **RND-10** From round 2, each team also tries to intercept the other team's code. The clue-giver can help with this one. There is no interception in round 1, because there is nothing to go on yet.
+- **RND-11** Players on a team see each other's draft guess change live. The other team never sees it.
+- **RND-12** A guess locks when one eligible player submits it and another confirms. Changing the draft clears the confirmation. If only one eligible player is connected, that player submits alone.
+- **RND-13** In a team of two, the clue-giver's partner always decodes alone.
+- **RND-14** A guess is three different digits, entered by tapping. No keyboard is needed.
+- **RND-15** The clue-giver can see their team's draft guess, but the screen reminds them not to react.
+
+### Step 3: Reveal
+
+- **RND-16** When all guesses are locked, both codes are revealed together to everyone, with who guessed what.
+- **RND-17** Each clue is then filed under its number in the clue history, for both teams. The secret words themselves stay hidden.
+- **RND-18** The next round starts when the host taps Next.
+
+### Timers
+
+- **TIME-01** The host chooses the time for each step in the lobby: off, 1, 2 or 3 minutes. It starts at 2 minutes (default).
+- **TIME-02** When time runs out, nothing is lost automatically. The screen shows who everyone is waiting for.
+- **TIME-03** One minute after time runs out, the host can skip the wait. A missing set of clues or a missing decode counts as a misread. A missing intercept is simply a miss.
+- **TIME-04** With the timer off, the host can skip after 3 minutes in a step (default).
+
+## 8. Scoring and the end
+
+- **END-01** A correct intercept gives that team one interception.
+- **END-02** An incorrect decode gives that team one misread. A correct decode scores nothing.
+- **END-03** Both results can happen on the same code: a team can misread it while the other team intercepts it.
+- **END-04** The end is checked only after both codes in the round are scored.
+- **END-05** A team with two interceptions wins. A team with two misreads loses.
+- **END-06** The game ends after round 8 if nobody has won or lost.
+- **END-07** If END-05 does not give one clear winner, or END-06 applies, each team scores its interceptions minus its misreads. The higher score wins.
+- **END-08** If that is also level, each team gets one try at naming the other team's four words. The game then shows the real words, and each team marks the other team's answers right or wrong, so that small spelling differences do not matter. More correct words wins. If still level, it is a draw.
+- **END-09** The final screen shows the winner, both teams' words, and every code and clue by round.
+
+Worked examples for testing:
+
+| After the round | Marigold | Indigo | Result |
+|---|---|---|---|
+| A | 2 interceptions, 0 misreads | 1 interception, 1 misread | Marigold wins |
+| B | 0 interceptions, 2 misreads | 0 interceptions, 0 misreads | Indigo wins |
+| C | 2 interceptions, 1 misread | 2 interceptions, 0 misreads | Indigo wins, 2 to 1 on END-07 |
+| D | 2 interceptions, 2 misreads | 0 interceptions, 1 misread | Marigold wins, 0 to -1 on END-07 |
+| E, round 8 | 1 interception, 1 misread | 1 interception, 1 misread | Level, so name the words |
+
+## 9. When phones drop out
+
+- **NET-01** A phone that locks, changes network or reloads returns to the same seat and the same step, without signing in again.
+- **NET-02** Text the player was typing survives a reload.
+- **NET-03** Everyone can see who is disconnected.
+- **NET-04** If a clue-giver is gone for 60 seconds before submitting, the host can pass the role to a teammate. The game deals a new code, because the first one has been seen.
+- **NET-05** If a team has fewer than two connected players, the game pauses. The host can wait, or end the game with no winner.
+- **NET-06** A player who leaves on purpose is asked to confirm. Their seat stays open for them until the game ends.
+
+## 10. Interface
+
+Designed for a phone held upright, from 360 pixels wide. Larger screens show the same layout, centred. Nothing from last year's interface is reused.
+
+### 10.1 The idea: a tambola night
+
+The look comes from tambola (housie): printed tickets, bold numbers and round number coins. It suits a number-guessing game, a New Year party and an Indian living room, and most players already know it.
+
+Three objects make up the whole interface:
+
+| Object | What it stands for | Where it appears |
+|---|---|---|
+| **Coin** | A digit, 1 to 4. Round, with a large number | Codes, guesses, word numbers |
+| **Ticket** | Something printed and shared. White, with ruled cells | Your words, the clues, the clue history |
+| **Table** | The surface everything sits on. One flat colour | The background of every screen |
+
+- **LOOK-01** The table colour says **whose code you are dealing with**. Marigold for Marigold's code, indigo for Indigo's. When you move from Decode to Intercept, the whole screen changes to the other team's colour. Nobody should have to read a label to know which guess they are making.
+- **LOOK-02** Before teams are chosen, and on shared screens such as Reveal, the table is Mist.
+- **LOOK-03** A digit is always a coin, and a coin is always a digit. Coins are used for nothing else. Coins are the team's colour on tickets and Mist, and white on a coloured table so that they stand out.
+
+### 10.2 Colour
+
+| Name | Value | Use |
+|---|---|---|
+| Marigold | `#F7A81B` | Marigold's table and coins. Ink text on top |
+| Indigo | `#2B3A9B` | Indigo's table and coins. White text on top |
+| Ink | `#17152B` | Text, ruled lines, the main button |
+| Ticket white | `#FFFFFF` | Tickets, and the main button on indigo |
+| Mist | `#EDEEF3` | Neutral table |
+| Soft ink | `#5A5870` | Secondary text on white or Mist only |
+| Right | `#17693F` | Correct result, always with a word |
+| Wrong | `#B3261E` | Misread, always with a word |
+
+- **LOOK-04** These are the only colours. Every text pairing above has been calculated at 5.9 to 1 or better, over the 4.5 to 1 accessibility minimum. Marigold text on white is not allowed, because it measures only 2 to 1.
+- **LOOK-05** Colours are flat. One theme only, with no separate dark mode in the first version (default).
+- **LOOK-06** Marigold also carries a sun symbol and Indigo a moon, wherever a team is named.
+
+### 10.3 Type
+
+- **LOOK-07** One family throughout: **Anek**, by Ek Type, which covers Latin and Devanagari, so an English and a Hindi clue look like they belong together. Other scripts use the phone's own font. The font files are served from our own site.
+- **LOOK-08** Five sizes only:
+
+| Use | Size | Style |
+|---|---|---|
+| Coin digits in a code | 40 px | Extra bold, wide |
+| Screen instruction | 28 px | Bold |
+| Secret words and clues | 22 px | Semibold, narrow, so long words fit |
+| Body text, inputs, buttons | 17 px | Regular or semibold |
+| Labels | 14 px | Medium. Nothing is smaller than this |
+
+- **LOOK-09** Text respects the phone's larger-text setting up to 200% without being cut off.
+
+### 10.4 Shape and spacing
+
+- **LOOK-10** Tickets have 4 px corners, ruled lines 1.5 px thick and one torn, perforated edge. They have no shadow. Coins are circles. Buttons have 8 px corners.
+- **LOOK-11** Spacing uses steps of 4, 8, 16, 24 and 40 px only. Screen edges are 16 px.
+- **LOOK-12** A ticket never sits inside another ticket or box. Sections are separated by space or a ruled line.
+
+### 10.5 Things we will not do
+
+This is the check against the generic look of last year's version, whose stylesheet has 28 shadow rules, six corner sizes and emojis for headings. A screen with any of these fails review:
+
+- Gradients, glows, blurred glass or neon
+- Emojis as icons or headings
+- Boxes inside boxes, or a row of identical rounded cards
+- Pill badges for information that could be plain text
+- Everything centred, or everything the same size
+- A welcome screen made of a slogan and three feature boxes
+- Decoration that is not a coin, a ticket, the sun or the moon
+- Filler text such as "Outsmart your opponents in this strategic game"
+
+### 10.6 Screens
+
+| Screen | What it is for | Main button |
+|---|---|---|
+| Welcome | The name, one line about the game, and a real example ticket | Sign in with Google |
+| Home | Create a room, or enter a code | Create a room |
+| Lobby | Two tickets, one per team, filling with names as people join | Invite, then Start for the host |
+| Your words | The team's ticket of four words | Ready |
+| Give clues | The code and three text boxes. Clue-giver only | Send clues |
+| Waiting | Who is still busy, with the clue history to study | None |
+| Guess | Decode, then Intercept, one per screen | Lock guess, or Confirm |
+| Reveal | Both codes, who was right, the new score | Next round, for the host |
+| Result | The winner, all the words, the full history | Play again, for the host |
+| How to play | Section 1, one picture per step. Always one tap away | Got it |
+
+- **UI-01** Each screen has one main button, fixed at the bottom within thumb reach.
+- **UI-02** A thin top bar always shows the round, both scores and the player's team. The screen instruction below it says what to do now.
+- **UI-03** During play, two tabs are always available: **Play** and **Clues**.
+- **UI-04** Each player has private notes for guessing the other team's four words. They stay on that phone.
+- **UI-05** A "Hide words" button covers the secret words, for when people sit side by side.
+- **UI-06** The on-screen keyboard never covers the box being typed in or the main button.
+- **UI-07** No sideways scrolling of the page. Buttons and coins are at least 48 px. Text inputs do not trigger zoom on iPhones.
+- **UI-08** Teams and results never depend on colour alone.
+- **UI-09** The screen stays awake during a game, where the browser allows it.
+- **UI-10** Works in current Chrome on Android and Safari on iPhone.
+- **UI-11** Works with a screen reader. Coins are read as numbers, and a change of step is announced.
+
+### 10.7 The four screens that matter most
+
+The sketches show order and emphasis, not final artwork.
+
+**Give clues** (the team's own colour)
+
+```
+ Round 3        Sun 1 : 0 Moon
+ ------------------------------
+ Give a clue for each word
+
+ (4)  WEDDING
+      [ band                 ]
+ (1)  MANGO
+      [ summer               ]
+ (3)  MOON
+      [                      ]
+
+ 1:32 left          Hide words
+ [         Send clues         ]
+```
+
+- **UI-12** The three rows are in code order, so the clue-giver never has to match numbers to words. The keyboard's Next key moves down the boxes.
+- **UI-13** Under each box, the clues already used for that word are listed. This prevents repeats and shows what the other team has seen.
+- **UI-14** A rejected clue is explained under its own box, and the other boxes keep their text.
+
+**Guess** (the colour of the team whose code it is)
+
+```
+ Round 3        Sun 1 : 0 Moon
+ ------------------------------
+ Which numbers did Asha mean?
+
+ band            ( 4 )
+ summer          ( 1 )
+ tide            (   )
+
+ (1) Mango     (2) Railway
+ (3) Moon      (4) Wedding
+
+ Ravi suggests 4 1 3
+ [          Confirm           ]
+```
+
+- **UI-15** Tap a coin and it fills the next empty space. Tap a filled space to clear it. A used coin fades, because digits never repeat.
+- **UI-16** In Decode, the coins show your secret words. In Intercept, they show the other team's past clues under each number, because the words are unknown.
+- **UI-17** A teammate's draft appears as it changes, with their name.
+
+**Clues** (tab)
+
+```
+ [ Moon's clues ]  Sun's clues
+ +-------------+-------------+
+ | 1           | 2           |
+ | river       | loud        |
+ | bank        | drum        |
+ +-------------+-------------+
+ | 3           | 4           |
+ | cold        | king        |
+ | peak        | --          |
+ +-------------+-------------+
+ My guess for 1: [ Ganga     ]
+```
+
+- **UI-18** It opens on the other team, since that is who you are trying to read. All four numbers fit on one screen up to round 5, and the page then scrolls down.
+- **UI-19** Each clue has its round number in small type. Tapping a round shows that round's full code.
+
+**Reveal** (Mist)
+
+- **UI-20** The reveal is the exciting moment, so it gets the only real animation. The three coins of a code turn over one at a time, then the result appears as a word: **Decoded**, **Misread** or **Intercepted**. Then the second code follows. The whole sequence takes under 6 seconds, and any player can tap to skip it on their own phone.
+- **UI-21** All phones start the reveal together, so people in one room react together.
+
+### 10.8 Motion and sound
+
+- **LOOK-13** Outside the reveal, motion only explains a change: a coin moving to its space, a name landing on a ticket, the table changing colour. Each takes 150 to 250 milliseconds.
+- **LOOK-14** With reduced motion turned on, coins change without turning and nothing slides.
+- **LOOK-15** No sound in the first version. A short vibration marks "your turn" and the reveal, on phones that support it (default).
+
+### 10.9 Wording
+
+- **LOOK-16** Plain, short and friendly. Buttons say what happens: "Send clues", not "Submit". The same action keeps the same name everywhere.
+- **LOOK-17** Waiting messages name people: "Waiting for Ravi and Meera", never "Waiting for players".
+- **LOOK-18** Errors say what to do next: "That clue contains your word Mango. Try another." No apologies and no error codes.
+
+### 10.10 How we approve it
+
+1. Mockups (in `mockups/index.html`, approved 27 December 2026) of Lobby, Give clues, Guess and Reveal, at real phone size and with realistic names and words. They are the reference for every other screen.
+2. Each finished screen is checked at 360 px and 430 px wide, with the keyboard open, with 200% text and with long names and clues.
+3. **The glance test:** someone who has not played looks at a Guess screen for five seconds, then says whose code it is and what to do. If they cannot, the screen is redone.
+
+## 11. How it is built
+
+```
+Phone browser
+   |  page, sign-in, live connection
+   v
+Cloudflare Worker  ------>  Google sign-in
+   |
+   v
+One room object per room (Cloudflare Durable Object)
+   players, words, codes, clues, score
+```
+
+- **TECH-01** One Cloudflare Worker serves the pages, handles sign-in and passes live connections to rooms.
+- **TECH-02** Each room is one Durable Object. It is the only authority on the rules. Phones send actions, and the room decides.
+- **TECH-03** There is no separate database, but the room does save its state in its own built-in storage. Cloudflare clears a room from memory after a few quiet seconds, so without this a game would vanish while people are thinking. ROOM-13 deletes it.
+- **TECH-04** Each phone is sent only what that player may see. Hidden codes and words are never sent and merely hidden on screen.
+- **TECH-05** Every action is checked for the right player, step and format. Repeated taps have no extra effect.
+- **TECH-06** The game rules are plain code, separate from Cloudflare and the interface, so they can be tested on their own.
+- **TECH-07** It should fit Cloudflare's free plan. That plan has daily limits, and a room can fail once they are reached. Live drafts (RND-11) are sent sparingly for that reason.
+- **TECH-08** A test sign-in lets one person play as several players on their own computer. It must not exist in the live version.
+- **TECH-09** Logs never contain names, words, codes or clues.
+
+**Privacy.** We hold the account ID, name and photo link in the room until it is deleted, plus a sign-in cookie. There is no tracking and no history of past games. A short privacy page says this.
+
+### 11.1 Open to the public
+
+Anyone with a Google account can create a room. Rooms themselves stay private: there is no public room list and no playing with strangers, so people only meet through a link or code.
+
+- **PUB-01** The Google sign-in is published for everyone. In Google's testing mode, only a limited list of people is supported.
+- **PUB-02** Google shows the game's name on the sign-in screen only after checking the brand, which requires proof that we own the domain. The public version therefore needs a domain you own. This check is outside our control, so it is started early.
+- **PUB-03** The site has a public home page, a privacy page and short terms, all readable without signing in.
+- **PUB-04** Limits stop abuse: 10 new rooms an hour per account, and a cap on wrong room codes and on messages from one phone (default).
+- **PUB-05** The host can also remove a player during a game, not only in the lobby. NET-04 and NET-05 then apply.
+- **PUB-06** Names and clues are always shown as plain text, so nobody can insert links or code.
+- **PUB-07** `decrypto@piyushdoorwar.com` is on the home and privacy pages, for reporting a problem.
+- **PUB-08** If Cloudflare's free daily limit is reached, players see "Decrypto is full for today" instead of a broken game. You are alerted well before that, and decide whether to pay for more.
+- **PUB-09** New versions are not released during a likely busy time, such as New Year's Eve evening.
+
+### 11.2 What we reuse from Ahaarly
+
+The patterns, not the code: Ahaarly's sign-in runs on .NET and Android, and this is a web page on a Worker.
+
+- **TECH-10** Sign-in follows Ahaarly's GA-01: Google gives the browser an ID token, and the Worker checks its signature, issuer, audience, expiry and a single-use nonce. This needs a public client ID only, with no Google client secret to store.
+- **TECH-11** After sign-in the Worker sets its own signed, HTTP-only cookie. The key that signs it is a Cloudflare secret, generated for this project and never put in the repository.
+- **TECH-12** The Worker is set up like Ahaarly's telemetry Worker: a `cloudflare.config.ts` file, Cloudflare's `cf` tool, and tests that run without publishing.
+- **TECH-13** Decrypto has its own Google client ID, Worker and secrets. It shares no user data with Ahaarly.
+
+### 11.3 Setup steps for the owner
+
+1. Done, 27 December 2026: the address is `decrypto.piyushdoorwar.com`. The domain is already on Cloudflare and the name is unused, so it is connected when the Worker is first published.
+2. Client created, 27 December 2026, in the Decrypto Google project. The client ID is `488695285776-tgucknt76t798i1ok0s7jnas0ssjtkb2.apps.googleusercontent.com`, which is public by design. It is a Web application with these settings, to be confirmed by the first test sign-in:
+   - JavaScript origins: `https://decrypto.piyushdoorwar.com`, `http://localhost`, `http://localhost:8787`
+   - Redirect addresses: `https://decrypto.piyushdoorwar.com/auth/google`, `http://localhost:8787/auth/google`
+3. The audience is External and stays on Testing for now, with players of the trial game added as test users. Publish it once the home and privacy pages (PUB-03) are live, then ask for the brand check (PUB-02).
+4. Done, 27 December 2026: the public contact address is `decrypto@piyushdoorwar.com`, forwarded by Cloudflare Email Routing.
+
+## 12. Name and wording
+
+The game is called **Decrypto**.
+
+Decrypto is also the name of a published board game. That is a small concern for a game among friends, but the game is opening to the public, so the trademark risk is real: the publisher could ask for the name to be changed or the site taken down. To keep a change cheap, the name is set in one place in the code. Whether to launch publicly under this name is Q7.
+
+The wording, artwork and word list are our own. Nothing is copied from the original's rulebook or cards.
+
+**Word list.** At least 200 words that we write ourselves (default): common, concrete, suitable for all ages and familiar in India. English only. Last year's 36 words would repeat after four games.
+
+## 13. Open questions
+
+| # | Question | Assumed for now |
+|---|---|---|
+| Q7 | Launch publicly as Decrypto and accept the trademark risk, or use another name in public? | Decrypto |
+
+## 14. For New Year
+
+Target: ready to play on 31 December 2026, with a full trial game on real phones on 30 December.
+
+**In the first version:** sections 4 to 11, except the items below.
+
+**Can wait if time is short:**
+
+- Swapping the dealt words (SET-04)
+- Private notes (UI-04)
+- Naming the words as a tie-break (END-08). A level game would be a draw until then
+- Moving a seat between devices (AUTH-07). The second device would be refused instead
+
+**Not planned:** in-game chat or voice, spectators, player statistics, computer players, more than two teams.
+
+**Public opening.** The trial game on 30 December decides it. If a public item in section 11.1 is not ready, such as Google's brand check, New Year's Eve is played with friends and the public opening follows when it is.
+
+**Order of work**
+
+1. Agree this spec.
+2. Done: mockups of the four main screens approved (section 10.10).
+3. Build and test the rules on their own.
+4. Rooms, live connection and reconnecting.
+5. Google sign-in and invite links.
+6. All the screens.
+7. Trial game with at least four real phones, on Android and iPhone.
+8. Public opening, once section 11.1 is complete.
+
+**Needed from you:** the steps in section 11.3.
+
+## 15. What was wrong last year
+
+These come from reading the old code, and each one is covered above.
+
+| Problem | Covered by |
+|---|---|
+| Help said the first to 2 interceptions wins, but the server had no interceptions and the game never ended | RND-10, END-01 to END-09 |
+| Opponents were shown the code | RND-03, TECH-04 |
+| Unlimited guesses at the other team's words, each adding points | END-08 |
+| The same player on each team gave clues every time | RND-01 |
+| The first team's chosen words were sent to the other team's phones | SET-02, TECH-04 |
+| A room could never replace a player who left, so it got stuck | NET-04, NET-05 |
+| No invite link, only a typed code | ROOM-02, ROOM-03 |
+| The look was generic: neon on black, glows, emoji headings and boxes inside boxes | Section 10, mainly 10.5 |
+| The play screen showed everything at once, with four sections for one turn | UI-01, section 10.7 |
+| Any update redrew the whole page, which could wipe what you were typing | NET-02 |

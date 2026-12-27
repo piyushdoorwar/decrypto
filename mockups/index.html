@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Decrypto screen mockups</title>
+<meta name="claude:search" content="Phone-size mockups of Decrypto, a team word and code guessing party game. Shows the lobby, giving clues, guessing your own and the other team's code, and the reveal. Tap number coins, type clues and replay the reveal. Styled as printed tambola tickets on flat marigold and indigo.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wdth,wght@75..125,400..800&display=swap">
+<style>
+:root{color-scheme:light;--mari:#F7A81B;--indi:#2B3A9B;--ink:#17152B;--white:#fff;--mist:#EDEEF3;--soft:#5A5870;--right:#17693F;--wrong:#B3261E}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--white);color:var(--ink);font:400 1.0625rem/1.4 "Anek Latin","Anek Devanagari",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+
+/* review page around the phones */
+.intro{padding:24px 16px 16px}
+.intro h1{font-size:1.75rem;line-height:1.1;font-weight:700}
+.intro p{max-width:62ch;margin-top:8px}
+.wall{display:grid;grid-template-columns:minmax(0,1fr);gap:40px}
+figure{margin:0}
+figcaption{padding:0 16px 16px;display:flex;gap:16px;align-items:end;justify-content:space-between}
+figcaption b{font-size:1.375rem;font-weight:600;line-height:1.2;display:block}
+figcaption span{font-size:.875rem;color:var(--soft);display:block}
+figcaption button{flex:none;min-height:48px;text-decoration:underline;text-underline-offset:4px;font-weight:600}
+
+/* phone */
+.phone{--fg:var(--ink);--btn:var(--ink);--btnfg:var(--white);background:var(--mist);color:var(--fg);min-height:min(100svh,860px);display:flex;flex-direction:column;transition:background-color .25s,color .25s}
+.phone.mari{background:var(--mari)}
+.phone.indi{background:var(--indi);--fg:var(--white);--btn:var(--white);--btnfg:var(--ink)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px;font-size:.875rem;font-weight:500;border-bottom:1.5px solid currentColor}
+.score{display:flex;align-items:center;gap:8px;font-size:1.0625rem;font-weight:700}
+.sym{width:20px;height:20px;flex:none;display:block}
+main{flex:1;padding:24px 16px;display:flex;flex-direction:column;gap:24px}
+h2{font-size:1.75rem;line-height:1.1;font-weight:700;text-wrap:balance}
+.sub{margin-top:8px}
+.word{font-size:1.375rem;line-height:1.2;font-weight:600;font-stretch:80%;overflow-wrap:anywhere}
+.lab{font-size:.875rem;font-weight:500}
+.foot{padding:0 16px 16px;display:grid;gap:8px}
+.go{background:var(--btn);color:var(--btnfg);min-height:56px;width:100%;border-radius:8px;text-align:center;font-weight:600;padding:8px 16px}
+.go:disabled{background:none;color:inherit;border:1.5px solid currentColor}
+.link{flex:none;white-space:nowrap;min-height:48px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-top:1.5px solid currentColor}
+.tabs button{min-height:52px;text-align:center;font-weight:500}
+.tabs [aria-selected=true]{font-weight:700;box-shadow:inset 0 4px 0 currentColor}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+
+/* coin: a digit, always */
+.coin{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:1.375rem;font-weight:800;font-stretch:115%;line-height:1;background:var(--white);color:var(--ink);position:relative}
+.coin::after{content:"";position:absolute;inset:4px;border:1.5px solid currentColor;border-radius:50%}
+.coin.m{background:var(--mari)}.coin.i{background:var(--indi);color:var(--white)}
+.coin.big{width:76px;height:76px;font-size:2.5rem}
+.coin.big::after{inset:6px}
+.coin.none{background:none;color:inherit;border:1.5px dashed currentColor}.coin.none::after{display:none}
+
+/* ticket: white, ruled, one torn edge */
+.ticket{background:var(--white);color:var(--ink);border-radius:4px 4px 0 0;padding-bottom:8px;
+ -webkit-mask:radial-gradient(circle 5px at 8px 100%,#0000 96%,#000) 0 0/16px 100%;mask:radial-gradient(circle 5px at 8px 100%,#0000 96%,#000) 0 0/16px 100%}
+
+/* lobby */
+.code{font-size:2.5rem;font-weight:800;font-stretch:110%;letter-spacing:.06em;line-height:1.25}
+.team{display:grid;grid-template-columns:88px minmax(0,1fr)}
+.stub{padding:16px 8px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;margin-bottom:-8px;border-right:3px dotted var(--white)}
+.stub .sym{width:48px;height:48px}
+.stub.m{background:var(--mari)}.stub.i{background:var(--indi);color:var(--white)}
+.team li{min-height:48px;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1.5px solid var(--ink)}
+.team li:last-child{border:0}
+.team li span:last-child{font-size:.875rem;color:var(--soft)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;margin-top:8px}
+.seg button{min-height:48px;text-align:center;border-right:1.5px solid var(--ink)}
+.seg button:last-child{border:0}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--white);font-weight:600}
+
+/* give clues */
+.clue{display:grid;grid-template-columns:72px minmax(0,1fr);border-bottom:1.5px solid var(--ink)}
+.clue:last-child{border:0}
+.clue>.coin{margin:16px 12px}
+.clue>div{padding:16px 16px 16px 12px;border-left:3px dotted var(--ink)}
+.clue input{width:100%;min-height:48px;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;background:none;padding:4px 0;font-size:1.375rem;font-weight:600;font-stretch:80%}
+.clue input:focus{outline:0;border-bottom-width:4px;padding-bottom:1.5px}
+.clue input::placeholder{color:var(--soft);font-weight:400;opacity:1}
+.clue .lab{color:var(--soft);margin-top:8px}
+.clue .bad{color:var(--wrong);font-weight:600}
+
+/* guess */
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.slots>div{padding:16px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:16px;text-align:center;border-right:1.5px solid var(--ink)}
+.slots>div:last-child{border:0}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin-top:auto}
+.pick button{display:flex;align-items:center;gap:12px;min-height:64px}
+.pick.past button{align-items:flex-start;padding:8px 0;min-height:92px}
+.pick .used{opacity:.45}
+.pick.past .word{min-height:48px;display:grid;align-content:center}
+.pick .word small{display:block;font-size:inherit}
+
+/* clue history */
+.hist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.hist>div{padding:12px;min-height:148px;border-bottom:1.5px solid var(--ink)}
+.hist>div:nth-child(odd){border-right:1.5px solid var(--ink)}
+.hist>div:nth-child(n+3){border-bottom:0}
+.hist li{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:4px}
+.hist li small{font-size:.875rem;color:var(--soft);white-space:nowrap}
+
+/* reveal */
+.rev{display:grid;gap:16px}
+.rev+.rev{border-top:1.5px solid var(--ink);padding-top:24px}
+.rev .who{display:flex;align-items:center;gap:8px;font-weight:600}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;text-align:center;gap:8px}
+.verdict{display:grid;gap:4px}
+.verdict p{display:flex;gap:8px;justify-content:space-between;align-items:baseline}
+.verdict strong{font-size:1.75rem;line-height:1.1;font-weight:700}
+.ok{color:var(--right)}
+.tally{table-layout:fixed;overflow-wrap:anywhere;width:100%;border-collapse:collapse;text-align:left}
+.tally th{font-size:.875rem;font-weight:500}
+.tally td{font-weight:700;font-size:1.375rem}
+.tally th,.tally td{padding:4px 0;border-bottom:1.5px solid var(--ink);line-height:1.3}
+.tally tr:last-child>*{border:0}
+.tally .t{display:flex;align-items:center;gap:8px;font-size:1.0625rem;font-weight:600}
+.play .coin{animation:turn .35s ease-in-out both;animation-delay:var(--d)}
+.play .coin span{animation:show .35s step-end both;animation-delay:var(--d)}
+.play .late{animation:rise .25s ease-out both;animation-delay:var(--d)}
+@keyframes turn{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+@keyframes show{0%{opacity:0}50%{opacity:1}100%{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+@media(min-width:760px){
+ .intro{padding:40px 40px 24px}
+ .wall{padding:0 40px 40px;grid-template-columns:repeat(auto-fill,390px);gap:40px 32px}
+ figcaption{padding:0 0 16px;min-height:72px}
+ .phone{height:800px;min-height:0;border:1.5px solid var(--ink);border-radius:24px;overflow:hidden}
+ main{overflow-y:auto}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.play .coin{animation-name:none}}
+</style>
+</head>
+<body>
+<header class="intro">
+ <h1>Decrypto: the screens to approve</h1>
+ <p>Tap the coins, clues and tabs to try them. The players, words and clues are made up, and all the screens show the same moment in round 3.</p>
+</header>
+<div class="wall" id="wall">
+ <figure><figcaption><div><b>Lobby</b><span>Ravi's phone. Ravi is the host.</span></div></figcaption><div class="phone" id="lobby"></div></figure>
+ <figure><figcaption><div><b>Give clues</b><span>Ravi's phone. Only Ravi sees this code.</span></div></figcaption><div class="phone mari" id="give"></div></figure>
+ <figure><figcaption><div><b>Guess: decode</b><span>Asha's phone. Asha's own team's code.</span></div></figcaption><div class="phone" id="decode"></div></figure>
+ <figure><figcaption><div><b>Guess: intercept</b><span>Asha's phone. The other team's code.</span></div></figcaption><div class="phone" id="intercept"></div></figure>
+ <figure><figcaption><div><b>Reveal</b><span>Everyone's phone, at the same moment.</span></div><button id="replay">Play the reveal</button></figcaption><div class="phone" id="reveal"></div></figure>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rays=[0,45,90,135,180,225,270,315].map(a=>`<path d="M12 1.5 14 6.5h-4z" transform="rotate(${a} 12 12)"/>`).join('');
+const sun=`<svg class="sym" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Marigold"><circle cx="12" cy="12" r="5"/>${rays}</svg>`;
+const moon=`<svg class="sym" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Indigo"><path d="M15.5 2.5a10 10 0 1 0 6 13.2A8.3 8.3 0 0 1 15.500 2.500z"/></svg>`;
+const coin=(d,c='')=>`<span class="coin ${c}"><span>${d}</span></span>`;
+const words=['Mango','Railway','Moon','Wedding'];
+const past={m:[['summer','pickle'],['platform','whistle'],['tide'],['garland']],i:[['bank','boat'],['loud','skin'],['cold'],['crown']]};
+const rounds={m:[[1,2],[1,2],[2],[1]],i:[[1,2],[1,2],[2],[1]]};
+const bar=right=>`<div class="bar"><span>Round 3 of 8</span><span class="score" aria-label="Marigold 0, Indigo 1">${sun}0 : 1${moon}</span><span>${right}</span></div>`;
+const tabs=(on,id)=>`<div class="tabs" role="tablist"><button role="tab" data-tab="play" aria-selected="${on==='play'}">Play</button><button role="tab" data-tab="clues" aria-selected="${on==='clues'}">Clues</button></div>`;
+
+/* clue history, shared by three phones */
+const history=(side,st)=>`<main><div><h2>${side==='i'?"Indigo's":"Marigold's"} clues</h2><p class="sub">${side==='i'?'What word is behind each number?':'What the other team knows about you.'}</p></div>
+<div class="ticket hist">${past[side].map((c,n)=>`<div>${coin(n+1,side)}<ul>${c.map((w,k)=>`<li><span class="word">${w}</span><small>R${rounds[side][n][k]}</small></li>`).join('')}</ul></div>`).join('')}</div>
+<button class="link" data-side="${side==='i'?'m':'i'}">See ${side==='i'?"Marigold's":"Indigo's"} clues</button></main>`;
+
+/* lobby */
+{const s={t:2,copied:false};
+const people={m:[['Ravi','Host'],['Asha',''],['Meera','']],i:[['Kabir',''],['Sana',''],['Dev','']]};
+const team=(k,name)=>`<div class="ticket team"><div class="stub ${k}">${k==='m'?sun:moon}<b>${name}</b></div><ul>${people[k].map(p=>`<li><span class="word">${p[0]}</span><span>${p[1]}</span></li>`).join('')}</ul></div>`;
+const draw=()=>{$('#lobby').innerHTML=`<main><div class="row"><div><p class="lab">Room code</p><p class="code">KTMRQP</p></div><button class="link" id="copy">${s.copied?'Link copied':'Invite'}</button></div>
+${team('m','Marigold')}${team('i','Indigo')}
+<div class="row"><span>Six players, ready to go</span><button class="link" id="shuf">Shuffle teams</button></div>
+<div><p class="lab">Minutes for each step</p><div class="seg">${['Off',1,2,3].map(v=>`<button data-t="${v}" aria-pressed="${s.t==v}">${v}</button>`).join('')}</div></div></main>
+<div class="foot"><button class="go">Start the game</button></div>`};
+$('#lobby').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.t)s.t=b.dataset.t;
+ else if(b.id==='copy')s.copied=true;
+ else if(b.id==='shuf'){const a=[...people.m,...people.i];for(let i=a.length-1;i;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}people.m=a.slice(0,3);people.i=a.slice(3)}
+ else return;draw()};draw()}
+
+/* give clues */
+{const code=[4,1,3],val=['band','juice',''],s={tab:'play',side:'i',sent:false,hide:false};
+const used=past.m.flat();
+const err=i=>{const v=val[i].trim().toLowerCase();if(!v)return'';const own=words.find(w=>v.includes(w.toLowerCase()));if(own)return`That clue contains your word ${own}. Try another.`;if(used.includes(v)||val.some((x,j)=>j<i&&x.trim().toLowerCase()===v))return'Your team has already used that clue. Try another.';if(v.split(/\s+/).length>3)return'Use three words or fewer.';return''};
+const note=i=>err(i)?`<p class="lab bad">${err(i)}</p>`:`<p class="lab">Used before: ${past.m[code[i]-1].join(', ')}</p>`;
+const ready=()=>val.every((v,i)=>v.trim()&&!err(i));
+const foot=()=>`<button class="go" ${ready()&&!s.sent?'':'disabled'}>${s.sent?'Sent. Waiting for Kabir':'Send clues'}</button>`;
+const draw=()=>{$('#give').innerHTML=bar('1:32 left')+(s.tab==='clues'?history(s.side):`<main><div class="row"><h2>Give a clue for each word</h2><button class="link lab" data-hide>${s.hide?'Show':'Hide'} words</button></div>
+<div class="ticket">${code.map((d,i)=>`<div class="clue">${coin(d,'m')}<div><label class="word" for="c${i}">${s.hide?'Hidden':words[d-1]}</label><input id="c${i}" maxlength="40" autocomplete="off" autocapitalize="off" enterkeyhint="next" placeholder="Your clue" value="${esc(val[i])}" ${s.sent?'readonly':''}><div id="n${i}">${note(i)}</div></div></div>`).join('')}</div></main><div class="foot">${foot()}</div>`)+tabs(s.tab)};
+const p=$('#give');
+p.oninput=e=>{const i=+e.target.id.slice(1);val[i]=e.target.value;val.forEach((_,j)=>p.querySelector('#n'+j).innerHTML=note(j));p.querySelector('.foot').innerHTML=foot()};
+p.onkeydown=e=>{if(e.key==='Enter'&&e.target.id[0]==='c'){const n=p.querySelector('#c'+(+e.target.id[1]+1));n?n.focus():e.target.blur()}};
+p.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab)s.tab=b.dataset.tab;else if(b.dataset.side)s.side=b.dataset.side;else if('hide'in b.dataset)s.hide=!s.hide;else if(b.classList.contains('go'))s.sent=true;draw()};draw()}
+
+/* guess, on two phones */
+const guess=(el,step)=>{const s={step,tab:'play',side:'i',g:step==='d'?[4,1,3]:[0,0,0],by:step==='d'?'Meera':'',done:false};
+const clues={d:['band','juice','night'],x:['beat','throne','peak']};
+const draw=()=>{const d=s.step==='d',full=s.g.every(Boolean);el.className='phone '+(d?'mari':'indi');
+const msg=s.done?'Locked in. Waiting for Indigo':s.by?`${s.by} suggests ${s.g.join(' ')}`:full?'Meera will be asked to confirm':d?'Tap the numbers in order':'Tap three numbers. A wrong guess is free';
+el.innerHTML=bar('0:48 left')+(s.tab==='clues'?history(s.side):`<main><h2>${d?'Which numbers did Ravi mean?':"Crack Indigo's code"}</h2>
+<div class="ticket slots">${clues[s.step].map((c,i)=>`<div><span class="word">${c}</span><button data-slot="${i}" aria-label="${s.g[i]?`Clear ${s.g[i]}`:'Empty'}">${s.g[i]?coin(s.g[i],'big '+(d?'m':'i')):'<span class="coin big none"></span>'}</button></div>`).join('')}</div>
+<div class="pick ${d?'':'past'}">${[1,2,3,4].map(n=>`<button data-n="${n}" class="${s.g.includes(n)?'used':''}" ${s.g.includes(n)||s.done?'disabled':''}>${coin(n)}<span class="word">${d?words[n-1]:past.i[n-1].map(w=>`<small>${w}</small>`).join('')}</span></button>`).join('')}</div>
+</main><div class="foot"><p aria-live="polite">${msg}</p><button class="go" ${full&&!s.done?'':'disabled'}>${s.done?'Locked':s.by?'Confirm':'Lock guess'}</button></div>`)+tabs(s.tab)};
+el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset;
+ if(v.tab)s.tab=v.tab;else if(v.side)s.side=v.side;
+ else if(v.n){const i=s.g.indexOf(0);if(i<0)return;s.g[i]=+v.n;s.by=''}
+ else if(v.slot){if(s.done)return;s.g[+v.slot]=0;s.by=''}
+ else if(b.classList.contains('go')){if(s.step==='d'){s.step='x';s.g=[0,0,0];s.by=''}else s.done=true}
+ draw()};draw()};
+guess($('#decode'),'d');guess($('#intercept'),'x');
+
+/* reveal */
+{const row=(k,name,code,cl,a,b,t)=>`<section class="rev"><div class="who">${k==='m'?sun:moon}${name}'s code</div><div class="trio">${code.map((d,i)=>`<div style="--d:${t+i*.45}s">${coin(d,'big '+k)}</div>`).join('')}${cl.map(c=>`<span class="word">${c}</span>`).join('')}</div>
+<div class="verdict late" style="--d:${t+1.5}s">${a}${b}</div></section>`;
+const line=(w,t,c='')=>`<p><strong class="${c}">${w}</strong><span>${t}</span></p>`;
+const draw=play=>{$('#reveal').className='phone'+(play?' play':'');$('#reveal').innerHTML=`<div class="bar"><span>Round 3 of 8</span><span>Codes revealed</span></div><main>
+${row('m','Marigold',[4,1,3],['band','juice','night'],line('Decoded','by Asha and Meera','ok'),`<p>Indigo guessed 4 1 2</p>`,.2)}
+${row('i','Indigo',[2,4,3],['beat','throne','peak'],line('Intercepted','by Marigold'),`<p>Indigo decoded it too</p>`,2.6)}
+<table class="tally late" style="--d:4.700s"><tr><th scope="col">After round 3</th><th scope="col">Interceptions</th><th scope="col">Misreads</th></tr><tr><th scope="row"><span class="t">${sun}Marigold</span></th><td>1</td><td>0</td></tr><tr><th scope="row"><span class="t">${moon}Indigo</span></th><td>1</td><td>1</td></tr></table></main>
+<div class="foot"><button class="go">Next round</button></div>`};
+$('#replay').onclick=()=>{draw(false);void $('#reveal').offsetWidth;draw(true);$('#reveal').scrollIntoView({block:'nearest'})};draw(false)}
+}
+</script>
+</body>
+</html>
