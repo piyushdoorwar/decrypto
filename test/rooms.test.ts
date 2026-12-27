@@ -270,3 +270,22 @@ test('ROOM-13 an unused room is deleted, and its link says so', async () => {
   assert.equal(phone.closed!.code, 4004);
   assert.equal((await get(`/api/rooms/${code}`, phone.cookie)).status, 404);
 });
+
+test('BOT-02 bots play on their own over a live connection, and stop at the person', async () => {
+  const { phones, host } = await room(1);
+  assert.equal(host.view!.bots, true);
+  for (let k = 0; k < 3; k++) await host.do({ type: 'addBot' });
+  await host.do({ type: 'start' });
+  await host.do({ type: 'ready' });
+  await until('the first round', () => host.view!.phase === 'clues');
+  assert.ok(host.live.code, 'the person gives the first clues');
+  await host.do({ type: 'sendClues', clues: ['q1', 'q2', 'q3'] });
+  await until('the bots to finish round 1', () => host.view!.phase === 'reveal');
+  await host.do({ type: 'next' });
+  await until('the bots to write clues', () => host.view!.phase === 'guess');
+  assert.equal(host.live.decode!.proposedBy, null);
+  await host.do({ type: 'lock', kind: 'decode', digits: [1, 2, 3] });
+  await host.do({ type: 'lock', kind: 'intercept', digits: [1, 2, 3] });
+  await until('a bot to confirm, and the reveal', () => host.view!.phase === 'reveal');
+  assert.equal(phones.length, 1);
+});

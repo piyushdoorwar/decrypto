@@ -24,7 +24,7 @@ export function Menu(play: PlayProps) {
             <li key={p.id}>
               <Symbol team={p.team!} /><span className="hush">{TEAM[p.team!]}</span>
               <span className="word">{p.name}</span>
-              <span className="soft">{[p.id === view.you && 'You', p.id === view.hostId && 'Host', !p.connected && 'Away'].filter(Boolean).join(', ')}</span>
+              <span className="soft">{[p.id === view.you && 'You', p.id === view.hostId && 'Host', p.bot && 'Bot', !p.connected && 'Away'].filter(Boolean).join(', ')}</span>
               {host && p.id !== view.you && <button className="link" onClick={() => setQuestion({ is: 'remove', player: p })}>Remove</button>}
             </li>
           ))}
@@ -38,7 +38,7 @@ export function Menu(play: PlayProps) {
       {question?.is === 'leave' && <Ask title="Leave the game?" text="Your seat stays open, so you can come back with the same link." yes="Leave" onClose={() => setQuestion(null)}
         onYes={() => { void room.send({ type: 'leave' }).catch(() => {}); onLeave(); }} />}
       {question?.is === 'stop' && <Ask title="End the game?" text="Nobody wins, and everyone sees both teams' words." yes="End the game" onClose={() => setQuestion(null)} onYes={() => void move({ type: 'stop' })} />}
-      {question?.is === 'remove' && <Ask title={`Remove ${question.player.name}?`} text="They can't come back to this room." yes="Remove" onClose={() => setQuestion(null)}
+      {question?.is === 'remove' && <Ask title={`Remove ${question.player.name}?`} text={question.player.bot ? 'You can add a bot again in the lobby.' : "They can't come back to this room."} yes="Remove" onClose={() => setQuestion(null)}
         onYes={() => void move({ type: 'remove', target: question.player.id })} />}
     </Shell>
   );

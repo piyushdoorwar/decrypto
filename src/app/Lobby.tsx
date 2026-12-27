@@ -33,7 +33,7 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
   };
 
   const seat = (p: Player) => {
-    const tag = [p.id === view.you && 'You', p.id === view.hostId && 'Host', !p.connected && 'Away'].filter(Boolean).join(', ');
+    const tag = [p.id === view.you && 'You', p.id === view.hostId && 'Host', p.bot && 'Bot', !p.connected && 'Away'].filter(Boolean).join(', ');
     const inside = <><span className="word">{p.name}</span><span className="soft">{tag}</span></>;
     return <li key={p.id}>{host || p.id === view.you ? <button onClick={() => setChosen(p.id)} aria-label={`${p.name}${tag ? `, ${tag}` : ''}. Change`}>{inside}<span className="more" aria-hidden="true">Change</span></button> : inside}</li>;
   };
@@ -70,6 +70,9 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
             </div>
           ) : <p>{view.minutes || 'No timer'}</p>}
         </div>
+        {host && view.bots && view.players.length < 8 && (
+          <div><button className="link" disabled={busy} onClick={() => void move({ type: 'addBot' })}>Add a practice bot</button></div>
+        )}
         <Problem>{problem?.message}</Problem>
       </main>
       <div className="foot">

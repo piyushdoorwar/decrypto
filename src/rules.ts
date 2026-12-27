@@ -14,6 +14,8 @@ export interface Player {
   joinedAt: number;
   /** null while connected, otherwise when the connection was lost. */
   goneAt: number | null;
+  /** A practice bot, played by the room itself (BOT-01). */
+  bot?: true;
 }
 
 export interface Guess {
@@ -80,6 +82,7 @@ export type Action =
   | { type: 'disconnect' }
   | { type: 'leave' }
   | { type: 'setTeam'; team: Team; target?: string }
+  | { type: 'addBot' }
   | { type: 'shuffle' }
   | { type: 'setMinutes'; minutes: Minutes }
   | { type: 'remove'; target: string }
@@ -109,6 +112,9 @@ export const MAX_PLAYERS = 8;
 export const MAX_TEAM = 4;
 export const MIN_TEAM = 2;
 export const LAST_ROUND = 8;
+/** More names than seats, in case a person shares one. */
+const BOT_NAMES = ['Chintu', 'Pinky', 'Bablu', 'Guddi', 'Golu', 'Munni', 'Pappu', 'Sweety', 'Tinku', 'Rinku', 'Bittu', 'Dolly', 'Sonu', 'Monu', 'Lucky', 'Bubbly'];
+
 export const TEAMS: readonly Team[] = ['m', 'i'];
 
 const SECOND = 1000;
@@ -163,7 +169,7 @@ const members = (s: State, team: Team) => s.players.filter(p => p.team === team)
 const connected = (p: Player) => p.goneAt === null;
 const present = (p: Player, now: number) => p.goneAt === null || now - p.goneAt < PRESENT_GRACE;
 const goneFor = (p: Player | undefined, now: number) => (p ? (p.goneAt === null ? 0 : now - p.goneAt) : Infinity);
-const longestPresent = (s: State) => s.players.filter(connected).sort((a, b) => a.joinedAt - b.joinedAt)[0];
+const longestPresent = (s: State) => s.players.filter(p => connected(p) && !p.bot).sort((a, b) => a.joinedAt - b.joinedAt)[0];
 const currentRound = (g: Game) => g.rounds[g.rounds.length - 1]!;
 const emptyGuess = (): Guess => ({ digits: [0, 0, 0], editedBy: null, proposedBy: null, locked: false, missed: false });
 const settled = (g: Guess | null) => g === null || g.locked || g.missed;
@@ -374,7 +380,7 @@ function settle(s: State, now: number) {
   if (goneFor(host, now) >= (s.phase === 'lobby' ? HOST_GRACE_LOBBY : HOST_GRACE)) {
     const heir = longestPresent(s);
     if (heir) s.hostId = heir.id;
-    else if (!host) s.hostId = s.players[0]?.id ?? null;
+    else if (!host) s.hostId = s.players.find(p => !p.bot)?.id ?? null;
   }
   const short = LIVE.includes(s.phase) && shortTeam(s, now);
   if (short && s.pausedAt === null) s.pausedAt = now;
@@ -440,7 +446,7 @@ function apply(s: State, id: string, a: Action, env: Env) {
       if (s.players.length >= MAX_PLAYERS) {
         // In the lobby, someone who left a while ago gives up their place.
         const away = s.phase === 'lobby'
-          ? s.players.filter(p => p.id !== s.hostId && goneFor(p, now) >= MINUTE).sort((x, y) => x.goneAt! - y.goneAt!)[0]
+          ? s.players.filter(p => p.id !== s.hostId && !p.bot && goneFor(p, now) >= MINUTE).sort((x, y) => x.goneAt! - y.goneAt!)[0]
           : undefined;
         need(away, 'This room is full.');
         s.players = s.players.filter(p => p !== away);
@@ -479,6 +485,16 @@ function apply(s: State, id: string, a: Action, env: Env) {
       return;
     }
 
+    case 'addBot': {
+      during('lobby');
+      hostOnly();
+      need(s.players.length < MAX_PLAYERS, 'This room is full.');
+      const name = BOT_NAMES.find(n => !s.players.some(p => p.name === n))!;
+      const [m, i] = [members(s, 'm').length, members(s, 'i').length];
+      s.players.push({ id: `bot:${name}`, name, joinedAt: now, goneAt: null, bot: true, team: i < m ? 'i' : 'm' });
+      return;
+    }
+
     case 'shuffle': {
       during('lobby');
       hostOnly();
@@ -501,7 +517,7 @@ function apply(s: State, id: string, a: Action, env: Env) {
       const p = find(s, a.target);
       need(p, 'That player has left.');
       s.players = s.players.filter(x => x !== p);
-      s.removed.push(p.id);
+      if (!p.bot) s.removed.push(p.id); // the same bot may be added again
       if (!g || !p.team) return;
       const team = g.teams[p.team];
       team.order = team.order.filter(x => x !== p.id);
@@ -729,10 +745,13 @@ export function startProblem(s: State): string | null {
 
 // ---------- what one player may see (TECH-04) ----------
 
-const publicPlayer = (p: Player) => ({ id: p.id, name: p.name, team: p.team, connected: connected(p) });
+const publicPlayer = (p: Player) => ({ id: p.id, name: p.name, team: p.team, connected: connected(p), bot: p.bot === true });
 const openGuess = (x: Guess | null) => x && { digits: x.digits, missed: x.missed };
 
-export type View = ReturnType<typeof view>;
+export type View = ReturnType<typeof view> & {
+  /** Whether the host may add practice bots here. */
+  bots: boolean;
+};
 
 /** Everything sent to one player's phone. Nothing here may be secret from that player. */
 export function view(s: State, id: string, now: number) {

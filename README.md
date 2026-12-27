@@ -29,6 +29,7 @@ npm run check
 | `src/worker.ts` | Sign-in, creating and finding rooms, passing connections on |
 | `src/google.ts` | Sign in with Google: leaving, coming back, checking the token |
 | `src/session.ts` | The signed sign-in cookie |
+| `src/bots.ts`, `src/hints.ts` | Practice bots for the test version, and their clue ideas. `BOTS` in `cloudflare.config.ts` turns them off |
 | `src/limits.ts` | Limits on new rooms and wrong codes |
 | `src/app/` | The screens, in React. Colours and type live in `theme.css`, coins and tickets in `pieces.tsx` |
 | `play/` | Whole games played by tapping the real screens. Set `SHOTS=folder` to keep pictures of every screen |

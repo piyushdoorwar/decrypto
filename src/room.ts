@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
-import { act, newRoom, nextTick, RuleError, tick, view, type Action, type State } from './rules.ts';
+import { botMove } from './bots.ts';
+import { act, newRoom, nextTick, RuleError, tick, view, type Action, type State, type View } from './rules.ts';
 import { WORDS } from './words.ts';
 import type { Person } from './session.ts';
 
@@ -29,7 +30,7 @@ const BURST_MS = 10_000;
 
 /** Actions a phone may send. Joining and dropping out come from the connection itself. */
 const FROM_PHONE: ReadonlySet<string> = new Set<Action['type']>([
-  'leave', 'setTeam', 'shuffle', 'setMinutes', 'remove', 'start', 'swapWords', 'ready', 'begin', 'sendClues', 'draft', 'lock',
+  'leave', 'setTeam', 'addBot', 'shuffle', 'setMinutes', 'remove', 'start', 'swapWords', 'ready', 'begin', 'sendClues', 'draft', 'lock',
   'skip', 'replaceGiver', 'next', 'nameWords', 'mark', 'stop', 'again',
 ]);
 
@@ -103,6 +104,7 @@ export class Room extends DurableObject<Env> {
       if (typeof raw !== 'string' || raw.length > MAX_MESSAGE) throw new RuleError('That message is too long.');
       const message = parse(raw);
       n = message.n;
+      if (message.action.type === 'addBot' && !this.botsAllowed) throw new RuleError('Practice bots are switched off.');
       if (!FROM_PHONE.has(message.action.type)) throw new RuleError('Unknown action.');
       const next = this.apply(id, message.action);
       this.save(next);
@@ -139,6 +141,7 @@ export class Room extends DurableObject<Env> {
     const before = JSON.stringify(this.saved.state);
     this.markMissing();
     this.saved.state = tick(this.saved.state, now);
+    this.playBot(now);
     if (JSON.stringify(this.saved.state) !== before) {
       this.ctx.storage.kv.put('room', this.saved);
       this.broadcast();
@@ -147,6 +150,23 @@ export class Room extends DurableObject<Env> {
   }
 
   // ---------- inside ----------
+
+  private get botsAllowed() { return this.env.BOTS === 'on'; }
+  private get botPause() { return Number(this.env.BOT_SECONDS) * 1000; }
+  private botAt: number | null = null;
+
+  /** Lets one bot act, if its moment has come. */
+  private playBot(now: number) {
+    if (this.botAt === null || now < this.botAt) return;
+    this.botAt = null;
+    const move = botMove(this.saved!.state, random);
+    if (!move) return;
+    try {
+      this.saved!.state = this.apply(move.id, move.action);
+    } catch (error) {
+      if (!(error instanceof RuleError)) throw error; // a person got there first
+    }
+  }
 
   private get ttl() { return Number(this.env.ROOM_TTL_SECONDS) * 1000; }
 
@@ -177,7 +197,7 @@ export class Room extends DurableObject<Env> {
     const seats = new Set(this.saved.state.players.map(p => p.id));
     for (const ws of this.openSockets()) {
       const { id } = ws.deserializeAttachment() as Link;
-      if (seats.has(id)) ws.send(JSON.stringify({ type: 'view', view: view(this.saved.state, id, now) }));
+      if (seats.has(id)) ws.send(JSON.stringify({ type: 'view', view: { ...view(this.saved.state, id, now), bots: this.botsAllowed } satisfies View }));
     }
   }
 
@@ -208,7 +228,7 @@ export class Room extends DurableObject<Env> {
     if (!this.saved) return;
     const now = Date.now();
     for (const p of this.saved.state.players) {
-      if (p.goneAt === null && !this.openSockets(p.id).length) p.goneAt = now;
+      if (!p.bot && p.goneAt === null && !this.openSockets(p.id).length) p.goneAt = now;
     }
   }
 
@@ -234,6 +254,11 @@ export class Room extends DurableObject<Env> {
     const times = [this.saved.usedAt + this.ttl];
     const step = nextTick(this.saved.state, now);
     if (step !== null) times.push(step);
+    // Bots take a couple of seconds over each move. A room woken from sleep starts that wait again.
+    if (this.botAt === null || this.botAt <= now) {
+      this.botAt = this.botsAllowed && botMove(this.saved.state, random) ? now + this.botPause : null;
+    }
+    if (this.botAt !== null) times.push(this.botAt);
     // Look again when the phone heard from longest ago would count as gone.
     const heard = this.openSockets().map(ws => this.heardFrom(ws));
     if (heard.length) times.push(Math.max(Math.min(...heard) + QUIET, now + 1000));
