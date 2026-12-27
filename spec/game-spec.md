@@ -387,14 +387,14 @@ One room object per room (Cloudflare Durable Object)
 - **TECH-06** The game rules are plain code, separate from Cloudflare and the interface, so they can be tested on their own.
 - **TECH-07** It should fit Cloudflare's free plan. That plan has daily limits, and a room can fail once they are reached. Live drafts (RND-11) are sent sparingly for that reason.
 - **TECH-08** A test sign-in lets one person play as several players on their own computer. It must not exist in the live version.
-- **TECH-09** Logs never contain names, words, codes or clues.
+- **TECH-09** Logs never contain names, words, codes or clues. Cloudflare's log of every request is off, because it records IP addresses, room links and the name passed to a room. Only errors are logged, for up to 7 days. Found and fixed on 27 December 2026: the test version had been logging requests.
 
 - **TECH-17** Every push is tested on GitHub: types, rules, rooms, sign-in, and whole games played with Playwright in Chrome. A push to `main` is published only when all of them pass, so nothing reaches players untested.
 - **TECH-14** The screens are built with React and Vite. React changes only the parts of a screen that differ, so an update from another player never disturbs what someone is typing (NET-02).
 - **TECH-15** Before the room closes a connection, it sends a message saying why. Browsers can be slow to report a close, so the page acts on the message. A phone that has been silent for a minute is treated as gone.
 - **TECH-16** Other players see an ID made from the Google account ID, never the account ID itself.
 
-**Privacy.** We hold an ID made from the Google account ID and the name in the room until it is deleted, plus a sign-in cookie. There is no tracking and no history of past games. A short privacy page says this.
+**Privacy.** We hold an ID made from the Google account ID and the name in the room until it is deleted, plus a sign-in cookie. There is no tracking and no history of past games. Cloudflare keeps recovery copies of a room's storage for up to 30 days after it is deleted, and we do not use them. The privacy page (PUB-03) says all of this.
 
 ### 11.1 Open to the public
 
@@ -402,7 +402,10 @@ Anyone with a Google account can create a room. Rooms themselves stay private: t
 
 - **PUB-01** The Google sign-in is published for everyone. In Google's testing mode, only a limited list of people is supported.
 - **PUB-02** Google shows the game's name on the sign-in screen only after checking the brand, which requires proof that we own the domain. The public version therefore needs a domain you own. This check is outside our control, so it is started early.
-- **PUB-03** The site has a public home page, a privacy page and short terms, all readable without signing in.
+- **PUB-03** The site has a public home page, a privacy page at `/privacy` and short terms at `/terms`, all readable without signing in. The two pages are plain HTML that needs no script, so Google's reviewers and any browser can read them.
+- **PUB-10** The welcome and home screens link to both pages. Each page links to the other and back to the game.
+- **PUB-11** The privacy page describes what the code does and nothing else. Any change to what we collect, store, log or share updates that page, and its date, in the same change.
+- **PUB-12** The terms are short and in plain words: who runs the game, fair play, no promises about a free game, no connection with the board game, and Indian law. Players under 18 are asked to check with a parent or guardian.
 - **PUB-04** Limits stop abuse (default): 10 new rooms and 20 wrong room codes an hour per account, and 80 messages in 10 seconds from one phone. A phone that passes the last limit is disconnected but can go straight back in.
 - **PUB-05** The host can also remove a player during a game, not only in the lobby. NET-04 and NET-05 then apply.
 - **PUB-06** Names and clues are always shown as plain text, so nobody can insert links or code.
