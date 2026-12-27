@@ -48,6 +48,7 @@ class Phone {
   closed: { code: number; reason: string } | null = null;
   ws: WebSocket | null = null;
   sent = 0;
+  reactions: string[] = [];
   raw = '';
   replies = new Map<number, { type: string; message?: string; field?: number | null }>();
 
@@ -71,6 +72,7 @@ class Phone {
     ws.onmessage = e => {
       const message = JSON.parse(e.data as string);
       if (message.type === 'view') { this.view = message.view; this.raw = e.data as string; }
+      else if (message.type === 'reaction') this.reactions.push(`${message.from === this.id ? 'me' : 'other'} ${message.emoji}`);
       else if (message.type === 'closed') { if (this.ws === ws) this.closed = { code: message.code, reason: message.reason }; }
       else this.replies.set(message.n, message);
     };
@@ -233,6 +235,21 @@ test('TECH-03 a game survives a restart of the server', async () => {
   for (const p of rest) await p.open(code);
   assert.deepEqual(phones.map(p => p.view!.game!.words), words);
   assert.deepEqual(phones.map(p => p.live.code), codes);
+});
+
+test('UI-24 reactions reach every player after the reveal, and nothing else gets through', async () => {
+  const { phones, host } = await room(4);
+  const react = (emoji: string) => host.send({ type: 'react', emoji } as never);
+  assert.match((await react('🔥')).message!, /after the reveal/);
+  await begin(phones);
+  assert.match((await react('🔥')).message!, /after the reveal/);
+  await host.do({ type: 'stop' });
+  assert.match((await react('<b>')).message!, /one of the reactions/);
+  const before = host.raw;
+  for (let k = 0; k < 5; k++) assert.equal((await react('🔥')).type, 'done');
+  await all(phones, 'the reaction', p => p.reactions.length >= 3);
+  assert.deepEqual(phones.map(p => p.reactions), phones.map(p => Array(3).fill(p === host ? 'me 🔥' : 'other 🔥')), 'three a second at most');
+  assert.equal(host.raw, before, 'the game itself did not change');
 });
 
 test('TECH-05 bad messages are refused and leave the room working', async () => {

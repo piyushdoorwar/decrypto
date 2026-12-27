@@ -1,6 +1,9 @@
 // The game rules, with no Cloudflare or browser code (TECH-06).
 // Every function takes the time and randomness from outside, so tests can control both.
 
+import { COLOURS, type Colour } from './colours.ts';
+import { PACK_KEYS, type Pack } from './words.ts';
+
 export type Team = 'm' | 'i';
 export type Phase = 'lobby' | 'words' | 'clues' | 'guess' | 'reveal' | 'naming' | 'marking' | 'over';
 export type Minutes = 0 | 1 | 2 | 3;
@@ -64,6 +67,9 @@ export interface Game {
   result: { winner: Team | null; reason: EndReason } | null;
 }
 
+/** What a team is called and its colour (TEAM-01). Without a name of its own, it goes by its colour. */
+export interface Look { name: string | null; colour: Colour }
+
 export interface State {
   phase: Phase;
   phaseAt: number;
@@ -74,6 +80,8 @@ export interface State {
   players: Player[];
   removed: string[];
   usedWords: string[];
+  looks: Record<Team, Look>;
+  pack: Pack;
   game: Game | null;
 }
 
@@ -82,6 +90,8 @@ export type Action =
   | { type: 'disconnect' }
   | { type: 'leave' }
   | { type: 'setTeam'; team: Team; target?: string }
+  | { type: 'setLook'; team: Team; name: string; colour: Colour }
+  | { type: 'setPack'; pack: Pack }
   | { type: 'addBot' }
   | { type: 'shuffle' }
   | { type: 'setMinutes'; minutes: Minutes }
@@ -112,6 +122,7 @@ export const MAX_PLAYERS = 8;
 export const MAX_TEAM = 4;
 export const MIN_TEAM = 2;
 export const LAST_ROUND = 8;
+export const MAX_TEAM_NAME = 14;
 /** More names than seats, in case a person shares one. */
 const BOT_NAMES = ['Chintu', 'Pinky', 'Bablu', 'Guddi', 'Golu', 'Munni', 'Pappu', 'Sweety', 'Tinku', 'Rinku', 'Bittu', 'Dolly', 'Sonu', 'Monu', 'Lucky', 'Bubbly'];
 
@@ -140,14 +151,20 @@ export class RuleError extends Error {
 
 export const other = (team: Team): Team => (team === 'm' ? 'i' : 'm');
 
-const teamName = (team: Team) => (team === 'm' ? 'Marigold' : 'Indigo');
+const lookName = (look: Look) => look.name ?? COLOURS[look.colour].name;
+const teamName = (s: State, team: Team) => lookName(s.looks[team]);
 
 export function newRoom(now: number): State {
   return {
     phase: 'lobby', phaseAt: now, pausedAt: null, minutes: 2, hostId: null,
-    players: [], removed: [], usedWords: [], game: null,
+    players: [], removed: [], usedWords: [], game: null, ...fresh(),
   };
 }
+
+const fresh = (): Pick<State, 'looks' | 'pack'> => ({ looks: { m: { name: null, colour: 'marigold' }, i: { name: null, colour: 'indigo' } }, pack: 'mixed' });
+
+/** A room saved by an earlier version lacks whatever has been added since. */
+export const upgrade = (saved: State): State => ({ ...fresh(), ...saved });
 
 // ---------- small helpers ----------
 
@@ -480,8 +497,33 @@ function apply(s: State, id: string, a: Action, env: Env) {
       const p = find(s, target);
       need(p, 'That player has left.');
       if (p.team === a.team) return;
-      need(members(s, a.team).length < MAX_TEAM, `${teamName(a.team)} is full.`);
+      need(members(s, a.team).length < MAX_TEAM, `${teamName(s, a.team)} is full.`);
       p.team = a.team;
+      return;
+    }
+
+    case 'setLook': { // TEAM-01 to TEAM-03
+      during('lobby');
+      need(a.team === 'm' || a.team === 'i', 'Choose a team.');
+      need(isHost || find(s, id)!.team === a.team, 'Only that team or the host can change this.');
+      need(typeof a.colour === 'string' && Object.hasOwn(COLOURS, a.colour), 'Choose one of the colours.');
+      const theirs = s.looks[other(a.team)];
+      need(a.colour !== theirs.colour, 'The other team has that colour.');
+      const name = cleanText(a.name, MAX_TEAM_NAME);
+      need(!name || /[\p{L}\p{N}]/u.test(name), 'Use at least one letter or number.');
+      // A name that is just the colour stays tied to it.
+      const own = plain(name) === plain(COLOURS[a.colour].name) ? null : name || null;
+      const look: Look = { name: own, colour: a.colour };
+      need(plain(lookName(look)) !== plain(lookName(theirs)), 'The other team has that name.');
+      s.looks[a.team] = look;
+      return;
+    }
+
+    case 'setPack': { // SET-06
+      during('lobby');
+      hostOnly();
+      need(PACK_KEYS.includes(a.pack), 'Choose one of the word sets.');
+      s.pack = a.pack;
       return;
     }
 
@@ -738,7 +780,7 @@ const exactMarks = (g: Game, t: Team): boolean[] =>
 export function startProblem(s: State): string | null {
   for (const t of TEAMS) {
     const missing = MIN_TEAM - members(s, t).filter(connected).length;
-    if (missing > 0) return `${teamName(t)} needs ${missing} more ${missing === 1 ? 'player' : 'players'}.`;
+    if (missing > 0) return `${teamName(s, t)} needs ${missing} more ${missing === 1 ? 'player' : 'players'}.`;
   }
   return null;
 }
@@ -746,7 +788,9 @@ export function startProblem(s: State): string | null {
 // ---------- what one player may see (TECH-04) ----------
 
 const publicPlayer = (p: Player) => ({ id: p.id, name: p.name, team: p.team, connected: connected(p), bot: p.bot === true });
-const openGuess = (x: Guess | null) => x && { digits: x.digits, missed: x.missed };
+/** After the reveal. `by` is whoever put the numbers in, for the awards (END-10). */
+const openGuess = (x: Guess | null) => x && { digits: x.digits, missed: x.missed, by: x.editedBy };
+const openLook = (look: Look) => ({ name: lookName(look), colour: look.colour });
 
 export type View = ReturnType<typeof view> & {
   /** Whether the host may add practice bots here. */
@@ -759,6 +803,7 @@ export function view(s: State, id: string, now: number) {
   if (!me) throw new RuleError('You are not in this room.');
   const g = s.game;
   const base = {
+    teams: { m: openLook(s.looks.m), i: openLook(s.looks.i) }, pack: s.pack,
     now, phase: s.phase, minutes: s.minutes, you: id, hostId: s.hostId,
     players: s.players.map(publicPlayer),
     endsAt: endsAt(s), skipAt: skipAt(s), pausedAt: s.pausedAt,

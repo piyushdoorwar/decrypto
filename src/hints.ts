@@ -276,6 +276,129 @@ Rope: tug of war, climb, skipping, knot, thick
 Chain: bicycle, links, gold, prisoner, pull to stop
 Bell: temple, school, ring, jingle, ding
 Lock: key, door, Aligarh, safe, Godrej
+Heroine: leading lady, actress, glamour, love interest, dances in snow
+Villain: evil laugh, bad guy, scar, henchmen, wicked
+Director: action, cut, chair with name, boss on set, megaphone
+Stuntman: jumps, danger, double, crash mat, broken bones
+Choreographer: steps, dance teacher, five six seven, rehearsal, backup dancers
+Comedian: jokes, funny, laughter, stand-up, timing
+Superstar: fans, Rajinikanth, famous, bodyguards, waves from balcony
+Gangster: underworld, don, guns, black car, bhai
+Smuggler: gold biscuits, border, night boat, illegal, hidden suitcase
+Policeman: siren, khaki, arrives late, handcuffs, lathi
+Lawyer: objection, black coat, argues, milord, fees
+Grandmother: nani, stories, knitting, old lady, laddoos
+Twins: lookalike, double role, same face, separated, birth
+Trailer: preview, two minutes, teaser, coming soon, YouTube
+Poster: wall, printed, glue, big faces, advert
+Premiere: red carpet, first show, celebrities, opening night, flashbulbs
+Interval: samosa time, halfway, break, toilet queue, lights on
+Climax: ending, final fight, peak, last scene, everything explodes
+Flashback: memory, black and white, past, years ago, blurry
+Dialogue: lines, famous speech, kitne aadmi, spoken, memorise
+Sequel: part two, again, continues, number after name, follow-up
+Award: trophy, thank you speech, best actor, envelope, ceremony
+Autograph: signature, fan's request, pen, notebook, scribble
+Spotlight: stage beam, bright circle, centre of attention, theatre lamp, shine
+Costume: fancy dress, wardrobe, outfit, sequins, character's clothes
+Makeup: lipstick, foundation, vanity van, brush, beauty
+Elopement: run away, secret marriage, parents refused, night train, young couple
+Engagement: ring, before marriage, fiance, sagai, busy tone
+Revenge: badla, payback, angry son, served cold, vow
+Kidnapping: ransom, tied up, blindfold, phone call, warehouse
+Amnesia: forgot everything, head injury, who am I, memory gone, accident
+Disguise: fake beard, hidden identity, wig, spy, undercover
+Slap: thappad, cheek, five fingers, loud smack, echo
+Locket: half pendant, lost brother, necklace, tiny photo, chain
+Roses: red, thorns, Valentine, bouquet, petals
+Downpour: wet saree, monsoon, soaked, puddles, heavy
+Sunglasses: shades, cool, Dabangg, dark, beach eyes
+Mansion: haveli, chandelier, rich family, big staircase, servants
+Courtroom: judge, order order, witness, tareekh, hammer
+Motorcycle: Sholay friends, sidecar, vroom, two wheels, Bullet
+Horse: gallop, groom rides, saddle, neigh, race
+Qawwali: clapping, Sufi, dargah, harmonium, singing contest
+Dholak: two sides, sangeet, beat, hands, folk
+Mumbai: dreams, vada pav, Marine Drive, local trains, financial capital
+Switzerland: snow songs, Alps, watches, neutral, cheese
+Samosa: triangle, aloo inside, fried, chai partner, party snack
+Biryani: Hyderabad, dum, layers, saffron, Friday lunch
+Dosa: crispy, sambar, south Indian, fermented, long roll
+Paratha: stuffed, tawa, Punjabi breakfast, curd, flaky
+Paneer: cottage cheese, palak, white cubes, vegetarian favourite, tikka
+Jalebi: spiral, orange, syrup, fafda, sticky
+Kulfi: matka, frozen, stick, pistachio, summer dessert
+Lassi: Punjab, tall glass, curd, sweet or salty, churned
+Chutney: green, dip, mint, side, grind
+Papad: thin, crackle, roasted, sun dried, Lijjat
+Laddoo: Ganesha, round sweet, Tirupati, motichoor, good news
+Pizza: slices, Italy, delivery, toppings, thirty minutes
+Burger: bun, patty, fast, drive through, fries alongside
+Sandwich: two slices, grilled, between, Subway, picnic
+Omelette: eggs, breakfast, beaten, frying pan, masala
+Cheese: mouse, holes, say it, stretchy, cow product
+Butter: Amul, spread, melts, naan, slippery fingers
+Rice: grains, paddy, steamed, wedding throw, pulao
+Tomato: ketchup, red, festival in Spain, soup, squashy
+Carrot: halwa, rabbit, orange, eyesight, snowman nose
+Cucumber: cool, eyes, salad, green slices, raita
+Spinach: Popeye, palak, iron, leafy, strong arms
+Cabbage: leaves, round, coleslaw, momo filling, green head
+Watermelon: seeds, summer, big, stripes, red inside
+Pineapple: crown, spiky, Hawaii, SpongeBob, tropical rings
+Orange: Nagpur, peel, vitamin C, fruit and shade, segments
+Grapes: bunch, sour fox, wine, Nashik, vine
+Strawberry: Mahabaleshwar, cream, tiny seeds, red heart, jam
+Papaya: black seeds, orange inside, digestion, soft, raw salad
+Guava: Allahabad, salt and masala, pink inside, parrot's favourite, tree
+Coffee: filter, awake, beans, barista, morning
+Chilli: hot, green, burning tongue, lemon's hanging partner, red powder
+Turmeric: yellow, golden milk, haldi, wound, stains
+Cardamom: elaichi, green pod, chai, mouth freshener, aromatic
+Vinegar: sour, Chinese table, acid, cleaning, pickling
+Waiter: menu, tray, tips, serves, restaurant
+Midnight: twelve, Cinderella, dark, owl, clock hands together
+Countdown: ten nine eight, rocket, waiting, backwards, zero
+Resolution: broken by February, promise, screen pixels, gym, fresh start
+Mocktail: umbrella glass, no alcohol, mint, bar, fruity
+Confetti: paper bits, throw, colourful mess, cannon, celebration
+Disco: mirror ball, seventies, flashing lights, Mithun, floor
+Karaoke: off key, lyrics on screen, sing along, Japan, brave
+Selfie: front lens, stick, pout, arm's length, group
+Playlist: songs, Spotify, shuffle, party music, queue
+Loudspeaker: volume, DJ, woofer, noise complaint, bass
+Toast: bread, cheers, raise a glass, burnt, jam
+Bonfire: logs, Lohri, warmth, camp, flames
+Barbecue: grill, skewers, charcoal, smoky, tikka
+Sweater: wool, knitted, winter, mother insists, pullover
+Fog: Delhi, flights delayed, can't see, winter morning, headlights
+Snowman: carrot nose, melts, Olaf, scarf, white
+Gift: wrapping, surprise, birthday, box, bow
+Cake: candles, slice, icing, bakery, smeared on face
+Crowd: stadium, many people, pushing, station, packed
+Taxi: meter, Uber, yellow and black, ride home, driver
+Invitation: card, RSVP, please come, wedding, envelope
+Guest: visitor, atithi, doorbell, extra plate, stays too long
+Mask: face cover, Covid, carnival, hidden, Zorro
+Clock: tick, hands, wall, hours, cuckoo
+Horoscope: stars, Leo, prediction, newspaper column, kundli
+Treadmill: running nowhere, gym, belt, sweat, speed
+Diet: salad, lose weight, starts Monday, no sweets, calories
+Promise: pinky, word, kasam, keep, break
+Hug: arms, jadoo ki jhappi, squeeze, warm, teddy
+Handshake: palms, deal, hello, firm, business
+January: first, Republic Day, cold month, thirty-one, beginning
+Goa: beaches, scooters, Portuguese, holiday plan, cashew
+Neighbour: next door, borrows sugar, wall between, complains, building
+Leftovers: fridge, yesterday's dinner, tiffin, reheated, remaining
+Pyjamas: night suit, comfy, sleep, drawstring, lazy Sunday
+Yawn: sleepy, open mouth, bored, contagious, tired
+Concert: live music, tickets, stage, singer, waving phones
+Applause: clapping, audience, bravo, appreciation, standing
+Glitter: sparkly, craft, everywhere forever, shiny dust, nails
+Ribbon: bow, cutting ceremony, hair, inauguration, tied
+Tambola: housie, numbers, full house, tickets, early five
+Sparkler: phuljhadi, Diwali, handheld, glowing wire, children
 `;
 
 export const HINTS: ReadonlyMap<string, readonly string[]> = new Map(

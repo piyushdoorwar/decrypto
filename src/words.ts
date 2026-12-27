@@ -15,3 +15,28 @@ Newspaper Dictionary Envelope Stamp Pencil Eraser Notebook Diary Passport Ticket
 Skeleton Heart Tooth Finger Eyebrow Shoulder Moustache Fever Bandage Vaccine Medicine Sneeze Dream Whistle Tattoo Muscle Stomach Tongue Elbow Ghost
 Diamond Gold Silver Coin Treasure Anchor Pirate King Queen Crown Sword Shield Dragon Statue Flag Cage Rope Chain Bell Lock
 `.trim().split(/\s+/);
+
+const list = (text: string): readonly string[] => text.trim().split(/\s+/);
+
+/** SET-06. Words shared with the main list keep the clue ideas they have there. */
+export const PACKS = {
+  mixed: { name: 'Mixed', words: WORDS },
+  bollywood: { name: 'Bollywood', words: list(`
+Heroine Villain Director Stuntman Choreographer Comedian Superstar Gangster Smuggler Policeman Lawyer Grandmother Twins Ghost
+Trailer Poster Premiere Interval Climax Flashback Dialogue Sequel Award Autograph Camera Spotlight Costume Makeup Popcorn Theatre
+Elopement Engagement Wedding Revenge Kidnapping Amnesia Disguise Slap Locket Letter Roses Downpour Umbrella Sunglasses Moustache Saree
+Mansion Courtroom Railway Motorcycle Horse Helicopter Snake Qawwali Dholak Dance Mumbai Switzerland`) },
+  food: { name: 'Food', words: list(`
+Samosa Biryani Dosa Paratha Paneer Jalebi Kulfi Lassi Chutney Papad Laddoo Pizza Burger Sandwich Omelette Cheese Butter Rice
+Tomato Carrot Cucumber Spinach Cabbage Watermelon Pineapple Orange Grapes Strawberry Papaya Guava Coffee Chilli Turmeric Cardamom Vinegar Waiter
+Mango Coconut Banana Onion Ginger Pepper Honey Sugar Pickle Noodles Biscuit Popcorn Chocolate Lemon Potato Pumpkin Peanut Mushroom Garlic
+Kettle Spoon Oven Lunchbox Teacup`) },
+  newYear: { name: 'New Year', words: list(`
+Midnight Countdown Calendar Resolution Mocktail Confetti Disco Karaoke Selfie Playlist Loudspeaker Toast Bonfire Barbecue Sweater Fog
+Snowman Gift Cake Crown Whistle Crowd Taxi Invitation Guest Mask Clock Alarm Diary Horoscope Treadmill Diet Promise Hug Handshake
+January Goa Television Neighbour Leftovers Pyjamas Yawn Concert Applause Glitter Ribbon Tambola Sparkler
+Firework Balloon Lantern Garland Candle Dance Guitar Microphone Sunrise Beach Blanket`) },
+} as const;
+
+export type Pack = keyof typeof PACKS;
+export const PACK_KEYS = Object.keys(PACKS) as Pack[];

@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  act, clueError, endsAt, judge, newRoom, nextTick, skipAt, startProblem, tick, view,
+  act, clueError, endsAt, judge, newRoom, nextTick, skipAt, startProblem, tick, upgrade, view,
   type Action, type GuessKind, type State, type Team,
 } from '../src/rules.ts';
-import { WORDS } from '../src/words.ts';
+import { awards } from '../src/awards.ts';
+import { COLOURS } from '../src/colours.ts';
+import { PACKS, WORDS } from '../src/words.ts';
 
 const MIN = 60_000;
 
@@ -524,4 +526,82 @@ test('Word list: at least 200 single words, with none inside another', () => {
   assert.equal(new Set(low).size, low.length);
   for (const w of WORDS) assert.match(w, /^[A-Z][a-z]{2,12}$/);
   assert.deepEqual(low.filter(a => low.some(b => a !== b && b.includes(a))), []);
+});
+
+test('SET-06 every themed set is long enough, and follows the rules of the main list', () => {
+  for (const [key, { words }] of Object.entries(PACKS)) {
+    const low = words.map(w => w.toLowerCase());
+    assert.ok(low.length >= 48, `${key} has ${low.length}`);
+    assert.deepEqual(low.filter((w, k) => low.indexOf(w) !== k), [], `${key} repeats a word`);
+    for (const w of words) assert.match(w, /^[A-Z][a-z]{2,12}$/);
+    assert.deepEqual(low.filter(a => low.some(b => a !== b && b.includes(a))), [], `${key} has a word inside another`);
+  }
+  const t = new Table();
+  t.fails('b', { type: 'setPack', pack: 'food' }, /Only the host/);
+  t.fails('a', { type: 'setPack', pack: 'toString' as never }, /word sets/);
+  t.do('a', { type: 'setPack', pack: 'food' });
+  assert.equal(t.see('b').pack, 'food');
+  t.begin();
+  t.fails('a', { type: 'setPack', pack: 'mixed' }, /over/);
+});
+
+test('TEAM-01 to TEAM-03 names and colours', () => {
+  const t = new Table(['a', 'b', 'c', 'd', 'e', 'f']);
+  const [i1] = t.team('i') as [string];
+  assert.deepEqual(t.see('a').teams, { m: { name: 'Marigold', colour: 'marigold' }, i: { name: 'Indigo', colour: 'indigo' } });
+  t.fails(i1, { type: 'setLook', team: 'm', name: 'Mine', colour: 'pink' }, /Only that team or the host/);
+  t.fails(i1, { type: 'setLook', team: 'i', name: '', colour: 'marigold' }, /has that colour/);
+  t.fails(i1, { type: 'setLook', team: 'i', name: ' marigold ', colour: 'plum' }, /has that name/);
+  t.fails(i1, { type: 'setLook', team: 'i', name: '!!!', colour: 'plum' }, /letter/);
+  t.fails(i1, { type: 'setLook', team: 'i', name: '', colour: 'constructor' as never }, /one of the colours/);
+  t.do(i1, { type: 'setLook', team: 'i', name: 'Plum', colour: 'plum' });
+  assert.equal(t.see('a').teams.i.name, 'Plum');
+  t.do(i1, { type: 'setLook', team: 'i', name: '', colour: 'sky' });
+  assert.equal(t.see('a').teams.i.name, 'Sky', 'without a name of its own, the name follows the colour');
+  t.do('a', { type: 'setLook', team: 'i', name: 'The Chai Biscuits Club', colour: 'sky' });
+  assert.equal(t.see(i1).teams.i.name, 'The Chai Biscu', '14 characters');
+  t.fails('a', { type: 'setLook', team: 'm', name: 'the  chai biscu', colour: 'pink' }, /has that name/);
+  t.do('a', { type: 'setTeam', team: 'i', target: 'e' }).fails('a', { type: 'setTeam', team: 'i', target: 'c' }, /The Chai Biscu is full/);
+  t.do('a', { type: 'setTeam', team: 'm', target: 'e' }).begin();
+  t.fails('a', { type: 'setLook', team: 'm', name: 'Late', colour: 'pink' }, /over/);
+  t.do('a', { type: 'stop' }).do('a', { type: 'again' });
+  assert.equal(t.see('a').teams.i.name, 'The Chai Biscu', 'kept for the next game');
+});
+
+test('LOOK-21 text can be read on every team colour', () => {
+  const light = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  for (const { name, fill, text } of Object.values(COLOURS)) {
+    const [a, b] = [light(fill), light(text)].sort((x, y) => y - x) as [number, number];
+    assert.ok((a + 0.05) / (b + 0.05) >= 5.9, `${name}: ${((a + 0.05) / (b + 0.05)).toFixed(1)}`);
+  }
+});
+
+test('A room saved before team names existed still opens', () => {
+  const { looks: _, pack: __, ...old } = new Table().begin().state;
+  const s = upgrade(old as State);
+  assert.equal(view(s, 'a', 0).teams.m.name, 'Marigold');
+  assert.equal(s.phase, 'clues');
+});
+
+test('END-10 awards come from what happened, and ties of more than two are left out', () => {
+  const guess = (digits: number[], by = 'x', missed = false) => ({ digits, by, missed });
+  const half = (giver: string, clues: string[] | null, decode: ReturnType<typeof guess>, intercept: ReturnType<typeof guess> | null) => ({ giver, code: [1, 2, 3], clues, decode, intercept });
+  const ok = [1, 2, 3];
+  const past = [
+    { number: 1, m: half('a', ['p', 'q', 'r'], guess(ok), null), i: half('b', ['s', 't', 'u'], guess([1, 3, 2]), null) },
+    { number: 2, m: half('c', ['v', 'w', 'x'], guess([4, 2, 3]), guess([4, 2, 3], 'd')), i: half('d', ['y', 'z', 'o'], guess(ok), guess(ok, 'a')) },
+    { number: 3, m: half('a', ['h', 'j', 'k'], guess(ok), guess([1, 3, 2], 'b')), i: half('b', null, guess([0, 0, 0], 'x', true), guess([0, 0, 0], 'x', true)) },
+  ];
+  assert.deepEqual(awards(past), [
+    { title: 'Code-cracker', who: ['a'], about: { count: 1 } },
+    { title: 'Clearest clues', who: ['a'], about: { count: 2 } },
+    { title: 'Most confusing clue', who: ['c'], about: { clue: 'v' } }, // both teams got it wrong
+    { title: 'Open book', who: ['d'], about: { count: 1 } },
+  ]);
+  assert.deepEqual(awards([]), []);
+  const tie = ['a', 'b', 'c'].map((id, k) => ({ number: k, m: half(id, ['1', '2', '3'], guess(ok), null), i: half('z', null, guess(ok, 'x', true), null) }));
+  assert.deepEqual(awards(tie), []);
 });

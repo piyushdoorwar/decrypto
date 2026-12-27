@@ -1,7 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { botMove } from './bots.ts';
-import { act, newRoom, nextTick, RuleError, tick, view, type Action, type State, type View } from './rules.ts';
-import { WORDS } from './words.ts';
+import { act, newRoom, nextTick, RuleError, tick, upgrade, view, type Action, type State, type View } from './rules.ts';
+import { PACKS } from './words.ts';
+import { REACTIONS, type Reaction } from './reactions.ts';
 import type { Person } from './session.ts';
 
 /** Why the room closed a connection. The page uses these to decide whether to come back. */
@@ -30,7 +31,7 @@ const BURST_MS = 10_000;
 
 /** Actions a phone may send. Joining and dropping out come from the connection itself. */
 const FROM_PHONE: ReadonlySet<string> = new Set<Action['type']>([
-  'leave', 'setTeam', 'addBot', 'shuffle', 'setMinutes', 'remove', 'start', 'swapWords', 'ready', 'begin', 'sendClues', 'draft', 'lock',
+  'leave', 'setTeam', 'setLook', 'setPack', 'addBot', 'shuffle', 'setMinutes', 'remove', 'start', 'swapWords', 'ready', 'begin', 'sendClues', 'draft', 'lock',
   'skip', 'replaceGiver', 'next', 'nameWords', 'mark', 'stop', 'again',
 ]);
 
@@ -49,12 +50,14 @@ const random = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
 export class Room extends DurableObject<Env> {
   private saved: Saved | null;
   private alarmAt: number | null = null;
+  private reacted = new Map<string, number[]>();
   private counts = new Map<WebSocket, { from: number; n: number }>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     this.saved = ctx.storage.kv.get<Saved>('room') ?? null;
+    if (this.saved) this.saved.state = upgrade(this.saved.state);
     void ctx.blockConcurrencyWhile(async () => { this.alarmAt = await ctx.storage.getAlarm(); });
     this.markMissing();
   }
@@ -105,6 +108,7 @@ export class Room extends DurableObject<Env> {
       const message = parse(raw);
       n = message.n;
       if (message.action.type === 'addBot' && !this.botsAllowed) throw new RuleError('Practice bots are switched off.');
+      if ((message.action.type as string) === 'react') return this.react(ws, id, n, (message.action as { emoji?: unknown }).emoji);
       if (!FROM_PHONE.has(message.action.type)) throw new RuleError('Unknown action.');
       const next = this.apply(id, message.action);
       this.save(next);
@@ -171,7 +175,7 @@ export class Room extends DurableObject<Env> {
   private get ttl() { return Number(this.env.ROOM_TTL_SECONDS) * 1000; }
 
   private apply(id: string, action: Action): State {
-    return act(this.saved!.state, id, action, { now: Date.now(), random, words: WORDS });
+    return act(this.saved!.state, id, action, { now: Date.now(), random, words: PACKS[this.saved!.state.pack].words });
   }
 
   /** Saves first, so that a room put to sleep comes back exactly as it was (TECH-03). */
@@ -199,6 +203,23 @@ export class Room extends DurableObject<Env> {
       const { id } = ws.deserializeAttachment() as Link;
       if (seats.has(id)) ws.send(JSON.stringify({ type: 'view', view: { ...view(this.saved.state, id, now), bots: this.botsAllowed } satisfies View }));
     }
+  }
+
+  /** UI-24: passed on to everyone playing, and never stored. */
+  private react(ws: WebSocket, id: string, n: unknown, emoji: unknown) {
+    const { phase, players } = this.saved!.state;
+    const me = players.find(p => p.id === id);
+    if (!me?.team || (phase !== 'reveal' && phase !== 'over')) throw new RuleError('Reactions come after the reveal.');
+    if (!REACTIONS.includes(emoji as Reaction)) throw new RuleError('Choose one of the reactions.');
+    const now = Date.now();
+    const recent = (this.reacted.get(id) ?? []).filter(t => t > now - 1000);
+    if (recent.length < 3) { // more than that is quietly dropped
+      this.reacted.set(id, [...recent, now]);
+      const playing = new Set(players.filter(p => p.team).map(p => p.id));
+      const message = JSON.stringify({ type: 'reaction', from: id, emoji });
+      for (const to of this.openSockets()) if (playing.has((to.deserializeAttachment() as Link).id)) to.send(message);
+    }
+    ws.send(JSON.stringify({ type: 'done', n }));
   }
 
   /** Closes the connections of people the host removed, or who left. */

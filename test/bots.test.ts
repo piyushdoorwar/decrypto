@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { botMove, writeClues } from '../src/bots.ts';
 import { HINTS } from '../src/hints.ts';
 import { act, clueError, newRoom, tick, type Action, type State } from '../src/rules.ts';
-import { WORDS } from '../src/words.ts';
+import { PACKS, WORDS } from '../src/words.ts';
 
 function seeded(seed: number) {
   return () => {
@@ -51,7 +51,7 @@ test('BOT-01 only the host adds bots, up to eight players, and a removed bot can
 });
 
 test('BOT-02 every word has clue ideas, and bots never break the clue rules', () => {
-  for (const w of WORDS) {
+  for (const w of new Set(Object.values(PACKS).flatMap(p => p.words))) {
     assert.equal(HINTS.get(w)?.length, 5, w);
     for (const h of HINTS.get(w)!) assert.equal(clueError(h, [w], []), null, `${w}: ${h}`);
   }
