@@ -373,7 +373,11 @@ One room object per room (Cloudflare Durable Object)
 - **TECH-08** A test sign-in lets one person play as several players on their own computer. It must not exist in the live version.
 - **TECH-09** Logs never contain names, words, codes or clues.
 
-**Privacy.** We hold the account ID, name and photo link in the room until it is deleted, plus a sign-in cookie. There is no tracking and no history of past games. A short privacy page says this.
+- **TECH-14** The screens are built with React and Vite. React changes only the parts of a screen that differ, so an update from another player never disturbs what someone is typing (NET-02).
+- **TECH-15** Before the room closes a connection, it sends a message saying why. Browsers can be slow to report a close, so the page acts on the message. A phone that has been silent for a minute is treated as gone.
+- **TECH-16** Other players see an ID made from the Google account ID, never the account ID itself.
+
+**Privacy.** We hold an ID made from the Google account ID, the name and the photo link in the room until it is deleted, plus a sign-in cookie. There is no tracking and no history of past games. A short privacy page says this.
 
 ### 11.1 Open to the public
 
@@ -382,7 +386,7 @@ Anyone with a Google account can create a room. Rooms themselves stay private: t
 - **PUB-01** The Google sign-in is published for everyone. In Google's testing mode, only a limited list of people is supported.
 - **PUB-02** Google shows the game's name on the sign-in screen only after checking the brand, which requires proof that we own the domain. The public version therefore needs a domain you own. This check is outside our control, so it is started early.
 - **PUB-03** The site has a public home page, a privacy page and short terms, all readable without signing in.
-- **PUB-04** Limits stop abuse: 10 new rooms an hour per account, and a cap on wrong room codes and on messages from one phone (default).
+- **PUB-04** Limits stop abuse (default): 10 new rooms and 20 wrong room codes an hour per account, and 40 messages in 10 seconds from one phone.
 - **PUB-05** The host can also remove a player during a game, not only in the lobby. NET-04 and NET-05 then apply.
 - **PUB-06** Names and clues are always shown as plain text, so nobody can insert links or code.
 - **PUB-07** `decrypto@piyushdoorwar.com` is on the home and privacy pages, for reporting a problem.
@@ -445,7 +449,7 @@ Target: ready to play on 31 December 2026, with a full trial game on real phones
 1. Agree this spec.
 2. Done: mockups of the four main screens approved (section 10.10).
 3. Done: the rules are built and tested on their own (`src/rules.ts`).
-4. Rooms, live connection and reconnecting.
+4. Done: rooms, live connection and reconnecting (`src/worker.ts`, `src/room.ts`).
 5. Google sign-in and invite links.
 6. All the screens.
 7. Trial game with at least four real phones, on Android and iPhone.
