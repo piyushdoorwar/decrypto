@@ -207,6 +207,9 @@ test('SET-05 the first round starts when everyone is ready', () => {
   assert.equal(t.state.phase, 'words');
   t.do('d', { type: 'ready' });
   assert.equal(t.state.phase, 'clues');
+  const early = new Table().do('a', { type: 'start' });
+  early.fails('b', { type: 'begin' }, /Only the host/);
+  assert.equal(early.do('a', { type: 'begin' }).state.phase, 'clues');
 });
 
 // ---------- a round ----------

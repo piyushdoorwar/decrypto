@@ -13,7 +13,7 @@ export const CLOSED = {
   refused: 4003,
   /** The room was deleted or never existed. Do not reconnect. */
   ended: 4004,
-  /** Far too many messages. */
+  /** Far too many messages. The player may choose to come back. */
   flood: 4008,
 } as const;
 
@@ -23,12 +23,13 @@ interface Link { id: string; openedAt: number }
 /** Phones send "ping" every 20 seconds. After this long without one, the phone counts as gone. */
 const QUIET = 60_000;
 const MAX_MESSAGE = 2000;
-const BURST = 40;
+/** Far beyond quick tapping: about eight a second, for ten seconds. */
+const BURST = 80;
 const BURST_MS = 10_000;
 
 /** Actions a phone may send. Joining and dropping out come from the connection itself. */
 const FROM_PHONE: ReadonlySet<string> = new Set<Action['type']>([
-  'leave', 'setTeam', 'shuffle', 'setMinutes', 'remove', 'start', 'swapWords', 'ready', 'sendClues', 'draft', 'lock',
+  'leave', 'setTeam', 'shuffle', 'setMinutes', 'remove', 'start', 'swapWords', 'ready', 'begin', 'sendClues', 'draft', 'lock',
   'skip', 'replaceGiver', 'next', 'nameWords', 'mark', 'stop', 'again',
 ]);
 
@@ -105,8 +106,8 @@ export class Room extends DurableObject<Env> {
       if (!FROM_PHONE.has(message.action.type)) throw new RuleError('Unknown action.');
       const next = this.apply(id, message.action);
       this.save(next);
+      this.broadcast(); // before the reply, so the phone already shows the new state when it hears back
       ws.send(JSON.stringify({ type: 'done', n }));
-      this.broadcast();
       this.dropRemoved();
     } catch (error) {
       if (!(error instanceof RuleError)) throw error;

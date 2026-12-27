@@ -87,6 +87,7 @@ export type Action =
   | { type: 'start' }
   | { type: 'swapWords' }
   | { type: 'ready' }
+  | { type: 'begin' }
   | { type: 'sendClues'; clues: string[] }
   | { type: 'draft'; kind: GuessKind; digits: number[] }
   | { type: 'lock'; kind: GuessKind; digits: number[] }
@@ -547,6 +548,14 @@ function apply(s: State, id: string, a: Action, env: Env) {
       myTeam();
       if (!g!.ready.includes(id)) g!.ready.push(id);
       maybeBegin(s, env);
+      return;
+    }
+
+    case 'begin': { // SET-05: the host does not have to wait for everyone
+      during('words');
+      hostOnly();
+      running();
+      startRound(s, env);
       return;
     }
 

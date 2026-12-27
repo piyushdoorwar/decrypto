@@ -256,7 +256,7 @@ test('PUB-04 too many rooms, wrong codes or messages are stopped', async () => {
   assert.equal((await get('/api/rooms/ZZZZZZ', guesser.cookie)).status, 429);
 
   const { phones } = await room(1);
-  for (let k = 0; k < 60; k++) phones[0]!.ws!.send('{}');
+  for (let k = 0; k < 100; k++) phones[0]!.ws!.send('{}');
   await until('the flood to be cut off', () => phones[0]!.closed);
   assert.equal(phones[0]!.closed!.code, 4008);
 });

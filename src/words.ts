@@ -9,7 +9,7 @@ Wedding Birthday Festival Lantern Firework Balloon Garland Drum Guitar Flute Pia
 Cricket Football Chess Kite Carrom Badminton Wrestling Marathon Trophy Umpire Stadium Medal Swimming Archery Dice Puzzle Swing Hockey Gymnast Referee
 Doctor Teacher Farmer Soldier Pilot Barber Tailor Carpenter Astronaut Detective Judge Chef Painter Fisherman Potter Plumber Dentist Librarian Postman Lifeguard
 Temple Palace Castle Library Hospital Museum Market Factory Lighthouse Prison Cinema Bakery Garden Village Pyramid Fountain Elevator Balcony Basement Rooftop
-Umbrella Spectacles Turban Slipper Necklace Pocket Button Zipper Jacket Sandal Bracelet Wallet Perfume Lipstick Comb Handkerchief Suitcase Backpack Uniform Saree
+Umbrella Spectacles Turban Slipper Necklace Pocket Button Zipper Jacket Sandal Bracelet Wallet Perfume Lipstick Comb Scarf Suitcase Backpack Uniform Saree
 Camera Telephone Computer Television Radio Battery Torch Robot Calculator Magnet Telescope Compass Satellite Printer Keyboard Headphone Engine Antenna Switch Alarm
 Newspaper Dictionary Envelope Stamp Pencil Eraser Notebook Diary Passport Ticket Calendar Map Letter Poem Signature Homework Blackboard Certificate Novel
 Skeleton Heart Tooth Finger Eyebrow Shoulder Moustache Fever Bandage Vaccine Medicine Sneeze Dream Whistle Tattoo Muscle Stomach Tongue Elbow Ghost
