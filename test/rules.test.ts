@@ -587,7 +587,7 @@ test('A room saved before team names existed still opens', () => {
 });
 
 test('END-10 awards come from what happened, and ties of more than two are left out', () => {
-  const guess = (digits: number[], by = 'x', missed = false) => ({ digits, by, missed });
+  const guess = (digits: number[], by = 'x', missed = false) => ({ digits, by, missed, confirmedBy: null });
   const half = (giver: string, clues: string[] | null, decode: ReturnType<typeof guess>, intercept: ReturnType<typeof guess> | null) => ({ giver, code: [1, 2, 3], clues, decode, intercept });
   const ok = [1, 2, 3];
   const past = [
@@ -604,4 +604,17 @@ test('END-10 awards come from what happened, and ties of more than two are left 
   assert.deepEqual(awards([]), []);
   const tie = ['a', 'b', 'c'].map((id, k) => ({ number: k, m: half(id, ['1', '2', '3'], guess(ok), null), i: half('z', null, guess(ok, 'x', true), null) }));
   assert.deepEqual(awards(tie), []);
+});
+
+test('UI-27 the reveal knows who chose each guess and who confirmed it', () => {
+  const t = new Table(['a', 'b', 'c', 'd', 'e', 'f']).begin();
+  t.clues();
+  const [one, two] = t.team('m').filter(id => id !== t.giver('m')) as [string, string];
+  t.do(one, { type: 'lock', kind: 'decode', digits: [1, 2, 3] }).do(two, { type: 'lock', kind: 'decode', digits: [1, 2, 3] });
+  t.lock('i', 'decode', [1, 2, 3]);
+  const { decode } = t.see('b').game!.past[0]!.m;
+  assert.deepEqual([decode!.by, decode!.confirmedBy], [one, two]);
+  const pair = new Table().begin().clues();
+  for (const x of ['m', 'i'] as const) pair.lock(x, 'decode', [1, 2, 3]);
+  assert.deepEqual([pair.see('a').game!.past[0]!.m.decode!.by, pair.see('a').game!.past[0]!.m.decode!.confirmedBy], [pair.guesser('m'), null], 'alone, nobody confirms');
 });

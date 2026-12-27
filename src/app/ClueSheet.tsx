@@ -5,6 +5,7 @@ import { useKept } from './hooks.ts';
 import { Coin, rival, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { Shell } from './Shell.tsx';
+import { Story } from './story.tsx';
 import { useTeams } from './teams.tsx';
 
 /** This player's private guesses at the other team's words (UI-04). Kept on this phone, for this game only. */
@@ -29,7 +30,7 @@ export function ClueGrid({ game, side, onRound }: Pick<PlayProps, 'game'> & { si
 
 export function ClueSheet(play: PlayProps) {
   const { TEAM, OWN } = useTeams();
-  const { game, team, code } = play;
+  const { view, game, team, code } = play;
   const them = rival(team);
   const [side, setSide] = useState<Team>(them);
   const [round, setRound] = useState<number | null>(null);
@@ -48,6 +49,7 @@ export function ClueSheet(play: PlayProps) {
             {shown[side].code.map(d => <Coin key={d} digit={d} />)}
             {shown[side].clues?.map(c => <span className="word" key={c}>{c}</span>)}
           </div>
+          <p className="told"><Story round={shown} team={side} view={view} /></p>
         </section>
       )}
       {side === them && (

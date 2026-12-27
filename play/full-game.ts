@@ -60,6 +60,8 @@ try {
       await t.shot(page, '09-intercept');
       await page.getByRole('button', { name: 'Clues', exact: true }).click();
       await page.getByRole('button', { name: /round 1\. Show the code/ }).first().click();
+      await page.locator('.told').getByText(/^Clues by .*Decoded by /).waitFor(); // UI-28
+      if (t.shots) await page.waitForTimeout(500);
       await t.shot(page, '10-clues');
       await page.getByRole('button', { name: 'Help', exact: true }).click();
       await t.shot(page, '11-help');
@@ -76,6 +78,11 @@ try {
       assert.deepEqual(await verdicts.nth(1).locator('.digits > :not(.hush)').evaluateAll(all => all.map(e => e.className)), missed);
       assert.equal(await verdicts.nth(3).locator('.miss').count(), 0);
     }
+    // UI-27: what the round meant, and who was behind each guess.
+    await t.host.getByRole('heading', { name: round === 1 ? 'Both codes were safe. Nobody scored.' : "Marigold intercepted Indigo's code." }).waitFor();
+    if (round > 1) await verdicts.nth(3).getByText('Interception for Marigold').waitFor();
+    for (const line of await verdicts.locator('.lab b').allInnerTexts()) assert.match(line, /^(You|Ravi|Kabir|Asha|Sana|Meera)( and (You|Ravi|Kabir|Asha|Sana|Meera))?$/);
+    assert.equal(await verdicts.locator('.lab b').count(), round === 1 ? 2 : 4);
     await t.shot(t.host, `12-reveal-${round}`);
     await t.next(round === 3 ? 'See the result' : 'Next round');
   }

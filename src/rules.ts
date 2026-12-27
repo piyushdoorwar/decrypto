@@ -26,6 +26,8 @@ export interface Guess {
   digits: number[];
   editedBy: string | null;
   proposedBy: string | null;
+  /** Whoever made it final. Missing in rooms saved before this was recorded. */
+  lockedBy?: string;
   locked: boolean;
   /** Skipped by the host, or there was nothing to guess. */
   missed: boolean;
@@ -659,6 +661,7 @@ function apply(s: State, id: string, a: Action, env: Env) {
       const alone = connectedGuessers(s, r, t, a.kind).every(x => x.id === id);
       if (alone || (guess.proposedBy && guess.proposedBy !== id)) {
         guess.locked = true;
+        guess.lockedBy = id;
         guess.proposedBy ??= id;
         afterGuess(s, now);
       } else {
@@ -788,8 +791,11 @@ export function startProblem(s: State): string | null {
 // ---------- what one player may see (TECH-04) ----------
 
 const publicPlayer = (p: Player) => ({ id: p.id, name: p.name, team: p.team, connected: connected(p), bot: p.bot === true });
-/** After the reveal. `by` is whoever put the numbers in, for the awards (END-10). */
-const openGuess = (x: Guess | null) => x && { digits: x.digits, missed: x.missed, by: x.editedBy };
+/** After the reveal. `by` chose the numbers, and `confirmedBy` is the teammate who agreed, if there was one (UI-27, END-10). */
+const openGuess = (x: Guess | null) => x && {
+  digits: x.digits, missed: x.missed, by: x.editedBy,
+  confirmedBy: x.lockedBy && x.lockedBy !== x.editedBy ? x.lockedBy : null,
+};
 const openLook = (look: Look) => ({ name: lookName(look), colour: look.colour });
 
 export type View = ReturnType<typeof view> & {

@@ -210,6 +210,12 @@ main, .sheet { container-type: inline-size; }
 .verdicts { display: grid; }
 .verdicts li { padding: 8px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; border-top: var(--line); }
 .verdicts .word { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.verdicts li > div { flex: 1 1 9rem; overflow-wrap: anywhere; }
+.verdicts .effect { margin-top: 2px; font-weight: 400; }
+.headline { font-size: var(--word); line-height: 1.25; text-wrap: wrap; }
+.log p { flex-wrap: wrap; }
+.story { flex: 1 0 100%; font-size: var(--label); }
+.told { padding: 12px 16px; border-radius: 4px; background: var(--white); color: var(--ink); }
 .mark { width: 20px; height: 20px; flex: none; }
 .digits { display: flex; gap: 6px; }
 .digits > :not(.hush) { position: relative; width: 2.125rem; height: 2.125rem; display: grid; place-items: center; border: 2px solid var(--right); border-radius: 50%; color: var(--right); font-size: 1.1875rem; font-weight: 800; line-height: 1; }

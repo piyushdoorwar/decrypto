@@ -7,6 +7,7 @@ import { Coin, list, nameOf, Problem, rival, Symbol, Ticket } from './pieces.tsx
 import { drawResult, shareResult } from './picture.ts';
 import { ReactionBar } from './Reactions.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
+import { Story } from './story.tsx';
 import { ScoreBar } from './Shell.tsx';
 import { useTeams, winsText } from './teams.tsx';
 
@@ -83,7 +84,7 @@ export function Result({ view, game, team, room, onLeave }: PlayProps) {
                 <div key={r.number}>
                   <h3>Round {r.number}</h3>
                   {(['m', 'i'] as const).map(t => (
-                    <p key={t}><Symbol team={t} /><span className="hush">{TEAM[t]}</span><b>{r[t].code.join(' ')}</b><span>{r[t].clues?.join(', ') ?? 'No clues'}</span></p>
+                    <p key={t}><Symbol team={t} /><span className="hush">{TEAM[t]}</span><b>{r[t].code.join(' ')}</b><span>{r[t].clues?.join(', ') ?? 'No clues'}</span><Story round={r} team={t} view={view} /></p>
                   ))}
                 </div>
               ))}
