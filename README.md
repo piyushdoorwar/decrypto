@@ -22,6 +22,8 @@ Push to `main`. GitHub runs every test, including the Playwright games, and publ
 
 `npx cf deploy` still publishes from this computer, without those checks. The `SESSION_KEY` secret is already set in Cloudflare and is kept between deploys. Changing it signs everyone out and gives every player a new ID.
 
+The game can be installed from the browser as an app (`public/manifest.webmanifest`, `src/app/install.ts`). It has no service worker on purpose, so nobody is ever left on an old version.
+
 ## How it fits together
 
 | File | What it does |

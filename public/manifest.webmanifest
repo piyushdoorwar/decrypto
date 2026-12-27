@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Decrypto",
+  "short_name": "Decrypto",
+  "description": "A word and code guessing game for two teams, played on your phones.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7A81B",
+  "theme_color": "#F7A81B",
+  "icons": [
+    { "src": "/icons/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

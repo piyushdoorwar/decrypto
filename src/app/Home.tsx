@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { Person } from '../session.ts';
 import { api, ApiError } from './api.ts';
 import { HowToPlay } from './HowToPlay.tsx';
+import { useInstall } from './install.ts';
 import { Problem, Sheet, SiteLinks } from './pieces.tsx';
 
 /** Runs a request, showing its reason if it fails. */
@@ -43,6 +44,8 @@ export function Home({ you, onYou, onEnter, onSignOut }: {
   const [name, setName] = useState(you.name);
   const [code, setCode] = useState('');
   const [help, setHelp] = useState(false);
+  const [steps, setSteps] = useState(false);
+  const install = useInstall();
   const { busy, problem, run } = useRequest();
 
   const create = () => run(async () => {
@@ -75,10 +78,22 @@ export function Home({ you, onYou, onEnter, onSignOut }: {
       </main>
       <div className="foot">
         <button className="go" disabled={busy || !name.trim()} onClick={() => void create()}>Create a room</button>
-        <button className="link" onClick={() => void run(async () => { await api.signOut(); onSignOut(); })}>Sign out</button>
+        <div className="row">
+          <button className="link" onClick={() => void run(async () => { await api.signOut(); onSignOut(); })}>Sign out</button>
+          {install.how && <button className="link" onClick={() => (install.how === 'ask' ? install.ask() : setSteps(true))}>Install the app</button>}
+        </div>
         <SiteLinks />
       </div>
       {help && <Sheet title="How to play" onClose={() => setHelp(false)}><HowToPlay /><button className="go" onClick={() => setHelp(false)}>Got it</button></Sheet>}
+      {steps && <Sheet title="Install the app" onClose={() => setSteps(false)}>
+        <ol className="steps">
+          <li>Open this page in Safari.</li>
+          <li>Tap the Share button, the square with an arrow pointing up. If you can't see it, look in the menu first.</li>
+          <li>Tap "Add to Home Screen", then "Add".</li>
+        </ol>
+        <p>Open Decrypto from its new icon. You may need to sign in again.</p>
+        <button className="go" onClick={() => setSteps(false)}>Got it</button>
+      </Sheet>}
     </div>
   );
 }

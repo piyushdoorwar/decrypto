@@ -72,5 +72,29 @@ try {
     await visitor.getByRole('link', { name: 'Back to the game' }).click();
     await visitor.getByRole('link', { name: 'Sign in with Google' }).waitFor();
   }
+
+  // APP-01, APP-02: Chrome agrees that the game can be installed, and the offer appears only when it can be used.
+  const chrome = await visitor.context().newCDPSession(visitor);
+  const { errors, url } = await chrome.send('Page.getAppManifest');
+  assert.deepEqual([errors, new URL(url).pathname], [[], '/manifest.webmanifest']);
+  const { installabilityErrors } = await chrome.send('Page.getInstallabilityErrors');
+  assert.deepEqual(installabilityErrors.filter(e => e.errorId !== 'in-incognito'), []); // test windows are always private ones
+  await t.signIn(visitor, 'Visitor');
+  const offer = visitor.getByRole('button', { name: 'Install the app' });
+  await visitor.getByRole('button', { name: 'Create a room' }).waitFor();
+  assert.equal(await offer.count(), 0);
+  await visitor.evaluate(() => dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: async () => { document.title = 'asked'; } })));
+  await t.shot(visitor, '6-install');
+  await offer.click();
+  assert.equal(await visitor.title(), 'asked');
+  assert.equal(await offer.count(), 0);
+
+  const iphone = await t.browser.newContext({ viewport: { width: 360, height: 740 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' });
+  const apple = await iphone.newPage();
+  await apple.goto(t.home);
+  await t.signIn(apple, 'Apple');
+  await apple.getByRole('button', { name: 'Install the app' }).click();
+  await apple.getByText('Add to Home Screen').waitFor();
+  await t.shot(apple, '7-iphone-steps');
   console.log('sign-in: ok');
 } finally { await t.clear(); certs.close(); }
