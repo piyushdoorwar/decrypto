@@ -60,10 +60,10 @@ Teams are **Marigold** and **Indigo** (default).
 ## 4. Signing in
 
 - **AUTH-01** Everyone signs in with Google, including people who join from a link.
-- **AUTH-02** We ask Google only for the basic profile: account ID, name and photo. We do not request the email address.
+- **AUTH-02** We ask Google only for the basic profile, and keep only an ID made from the account ID and the first name. We do not request the email address, and we do not keep the photo Google includes.
 - **AUTH-03** Someone who opens an invite link while signed out returns to that same room after signing in, without entering a code.
 - **AUTH-04** Google refuses sign-in inside some apps' built-in browsers. When we detect one, we show "Open in your browser" with a copy-link button. If detection misses it, the sign-in screen still offers that help.
-- **AUTH-05** Players can change their display name before joining, up to 20 characters. The Google photo is used, with initials as the fallback (default).
+- **AUTH-05** Players can change their display name before joining, up to 20 characters. Screens show names and no photos.
 - **AUTH-06** Sign-in lasts 7 days on that browser (default). There is a sign-out option.
 - **AUTH-07** One Google account holds one seat. Opening the room on a second device moves the seat there, and the first device says so.
 
@@ -377,7 +377,7 @@ One room object per room (Cloudflare Durable Object)
 - **TECH-15** Before the room closes a connection, it sends a message saying why. Browsers can be slow to report a close, so the page acts on the message. A phone that has been silent for a minute is treated as gone.
 - **TECH-16** Other players see an ID made from the Google account ID, never the account ID itself.
 
-**Privacy.** We hold an ID made from the Google account ID, the name and the photo link in the room until it is deleted, plus a sign-in cookie. There is no tracking and no history of past games. A short privacy page says this.
+**Privacy.** We hold an ID made from the Google account ID and the name in the room until it is deleted, plus a sign-in cookie. There is no tracking and no history of past games. A short privacy page says this.
 
 ### 11.1 Open to the public
 
@@ -397,7 +397,7 @@ Anyone with a Google account can create a room. Rooms themselves stay private: t
 
 The patterns, not the code: Ahaarly's sign-in runs on .NET and Android, and this is a web page on a Worker.
 
-- **TECH-10** Sign-in follows Ahaarly's GA-01: Google gives the browser an ID token, and the Worker checks its signature, issuer, audience, expiry and a single-use nonce. This needs a public client ID only, with no Google client secret to store.
+- **TECH-10** Sign-in follows Ahaarly's GA-01: Google gives the browser an ID token, and the Worker checks its signature, issuer, audience, expiry and a nonce tied to the browser that started. Google posts the token straight to the Worker, so it never appears in an address or in page code. A sign-in must finish within 15 minutes. This needs a public client ID only, with no Google client secret to store.
 - **TECH-11** After sign-in the Worker sets its own signed, HTTP-only cookie. The key that signs it is a Cloudflare secret, generated for this project and never put in the repository.
 - **TECH-12** The Worker is set up like Ahaarly's telemetry Worker: a `cloudflare.config.ts` file, Cloudflare's `cf` tool, and tests that run without publishing.
 - **TECH-13** Decrypto has its own Google client ID, Worker and secrets. It shares no user data with Ahaarly.
@@ -450,7 +450,7 @@ Target: ready to play on 31 December 2026, with a full trial game on real phones
 2. Done: mockups of the four main screens approved (section 10.10).
 3. Done: the rules are built and tested on their own (`src/rules.ts`).
 4. Done: rooms, live connection and reconnecting (`src/worker.ts`, `src/room.ts`).
-5. Google sign-in and invite links.
+5. Done: Google sign-in and invite links (`src/google.ts`).
 6. Done: all the screens (`src/app/`), played through in desktop Chrome at phone size (`play/`).
 7. Trial game with at least four real phones, on Android and iPhone.
 8. Public opening, once section 11.1 is complete.
