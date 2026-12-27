@@ -30,7 +30,7 @@ const post = (path: string, cookie = '', body: unknown = {}, origin = HOME) =>
   fetch(HOME + path, { method: 'POST', headers: { Origin: origin, Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const get = (path: string, cookie = '') => fetch(HOME + path, { headers: { Cookie: cookie } });
 
-async function until<T>(what: string, check: () => T | undefined | false | null, ms = 5000): Promise<T> {
+async function until<T>(what: string, check: () => T | undefined | false | null, ms = process.env.CI ? 15_000 : 5000): Promise<T> {
   const end = Date.now() + ms;
   for (;;) {
     const value = check();

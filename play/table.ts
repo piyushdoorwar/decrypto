@@ -36,6 +36,8 @@ export class Table {
   }
 
   async clear() {
+    // How every screen looked at the end, which is what matters if something failed.
+    if (this.shots) await this.all((p, k) => p.screenshot({ path: join(this.shots, `end-${this.names[k]}.png`) }).catch(() => {}));
     await this.browser.close();
     await this.server.close();
     await rm(this.state, { recursive: true, force: true });
@@ -45,7 +47,7 @@ export class Table {
   async player(name: string, width = 360, height = 740) {
     const context = await this.browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(process.env.CI ? 20_000 : 8000); // GitHub's computers are slower
     page.on('pageerror', e => this.faults.push(`${name}: ${e.message}`));
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|WebSocket connection/.test(m.text())) this.faults.push(`${name}: ${m.text()}`); });
     return page;

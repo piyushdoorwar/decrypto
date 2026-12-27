@@ -18,7 +18,9 @@ npm run check
 
 ## Publishing
 
-`npx cf deploy` builds and publishes to `decrypto.piyushdoorwar.com`. The `SESSION_KEY` secret is already set in Cloudflare and is kept between deploys. Changing it signs everyone out and gives every player a new ID.
+Push to `main`. GitHub runs every test, including the Playwright games, and publishes to `decrypto.piyushdoorwar.com` only if they all pass. The workflow is in `.github/workflows/ci.yml`. It needs one repository secret, `CLOUDFLARE_API_TOKEN`; without it, the tests run but nothing is published. When a game fails, the run keeps pictures of every player's screen for a week.
+
+`npx cf deploy` still publishes from this computer, without those checks. The `SESSION_KEY` secret is already set in Cloudflare and is kept between deploys. Changing it signs everyone out and gives every player a new ID.
 
 ## How it fits together
 
