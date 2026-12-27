@@ -20,7 +20,7 @@ export function Welcome({ code, problem, onSignIn }: { code: string | null; prob
   const stuck = insideAnApp(navigator.userAgent);
   const [help, setHelp] = useState(false);
   return (
-    <div className="screen m">
+    <div className="screen m front">
       <main>
         <h1>{code ? "You're invited to play Decrypto" : 'Decrypto'}</h1>
         <p>Two teams, secret words and a three-number code. Give clues your team will understand and the other team won't.</p>

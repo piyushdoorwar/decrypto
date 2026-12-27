@@ -72,6 +72,28 @@ try {
   await leaver.goBack();
   await leaver.getByRole('button', { name: 'Join the room' }).click();
   await leaver.getByRole('button', { name: 'Play', exact: true }).waitFor();
+
+  // NET-07: a new tab offers the room again, and the room's own link goes straight in.
+  const again = await leaver.context().newPage();
+  await again.goto(t.home);
+  await again.waitForTimeout(600);
+  await t.shot(again, '08-way-back');
+  await again.getByRole('button', { name: `Go back to room ${t.code}` }).click();
+  await again.getByRole('button', { name: 'Play', exact: true }).waitFor();
+  await again.goto(`${t.home}/r/${t.code}`);
+  await again.getByRole('button', { name: 'Play', exact: true }).waitFor();
+  // It is not offered to someone who was removed, or once the room is gone.
+  await dev.getByRole('button', { name: 'Go to the start page' }).click();
+  await dev.getByRole('button', { name: 'Create a room' }).waitFor();
+  assert.equal(await dev.evaluate(() => localStorage.getItem('room')), null);
+  await again.evaluate(() => localStorage.setItem('room', JSON.stringify({ ...JSON.parse(localStorage.getItem('room')!), code: 'ZZZZZZ' })));
+  await again.goto(t.home);
+  await again.waitForFunction(() => localStorage.getItem('room') === null);
+  assert.equal(await again.getByRole('button', { name: /^Go back/ }).count(), 0);
+  await again.goto(`${t.home}/r/${t.code}`); // this tab had joined, so it goes straight in
+  await again.getByRole('button', { name: 'Play', exact: true }).waitFor();
+  t.pages[t.pages.indexOf(leaver)] = again; // the first tab has given up its seat
+
   await t.host.getByRole('button', { name: 'Help', exact: true }).click();
   await t.host.getByRole('button', { name: 'End the game for everyone' }).click();
   await t.shot(t.host, '08-end-question');

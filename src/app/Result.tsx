@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { useMove } from './hooks.ts';
 import type { Team } from '../rules.ts';
+import { forgetRoom } from './lastRoom.ts';
 import { Coin, nameOf, Problem, rival, Symbol, TEAM, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { ScoreBar } from './Shell.tsx';
@@ -67,7 +68,7 @@ export function Result({ view, game, team, room, onLeave }: PlayProps) {
         <Problem>{problem?.message}</Problem>
         {host ? <button className="go" disabled={busy} onClick={() => void move({ type: 'again' })}>Play again</button>
           : <p>Waiting for {nameOf(view, view.hostId)} to start another game.</p>}
-        <button className="link" onClick={onLeave}>Leave the room</button>
+        <button className="link" onClick={() => { forgetRoom(); onLeave(); }}>Leave the room</button>
       </div>
     </div>
   );

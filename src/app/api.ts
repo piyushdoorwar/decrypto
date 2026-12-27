@@ -1,7 +1,11 @@
 import type { Person } from '../session.ts';
 
 /** Something went wrong that the player can act on. `message` is shown as it is. */
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  /** The server's answer, or 0 if it never answered. */
+  readonly status: number;
+  constructor(message: string, status = 0) { super(message); this.status = status; }
+}
 
 async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -11,7 +15,7 @@ async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Pr
     throw new ApiError('You seem to be offline. Check your connection and try again.');
   }
   const data = await response.json().catch(() => null) as (T & { message?: string }) | null;
-  if (!response.ok || data === null) throw new ApiError(data?.message ?? 'That did not work. Try again in a moment.');
+  if (!response.ok || data === null) throw new ApiError(data?.message ?? 'That did not work. Try again in a moment.', response.status);
   return data;
 }
 

@@ -32,6 +32,10 @@ main { flex: 1; padding: 24px 16px; display: flex; flex-direction: column; gap: 
 
 .go { min-height: 56px; width: 100%; padding: 8px 16px; border-radius: 8px; background: var(--go); color: var(--on-go); text-align: center; font-weight: 600; }
 .go:disabled { background: none; color: inherit; border: var(--line); }
+/* The quieter of two buttons. */
+.second { min-height: 48px; padding: 8px 20px; border: var(--line); border-radius: 8px; text-align: center; font-weight: 600; }
+.foot > .second { min-height: 56px; }
+.second:disabled { opacity: .5; }
 /* Google's button, white with Google's mark on every table. */
 .google { min-height: 56px; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--white); color: var(--ink); font-weight: 600; text-decoration: none; }
 .address { overflow-wrap: anywhere; user-select: all; }
@@ -88,6 +92,15 @@ h3 { margin: 0; font-size: var(--body); font-weight: 700; }
 .tabs [aria-current] { font-weight: 700; box-shadow: inset 0 4px 0 currentColor; }
 
 /* Home and lobby */
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand img { flex: none; }
+.account { min-height: 48px; max-width: 100%; display: flex; align-items: center; gap: 8px; font-weight: 600; overflow-wrap: anywhere; }
+.account svg { flex: none; }
+/* With room to spare, the parts stay together in the middle (UI-01). */
+@media (min-width: 600px) and (min-height: 600px) {
+  .front { justify-content: center; }
+  .front > main { flex: none; }
+}
 .join { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; }
 .code-field { letter-spacing: .06em; }
 .code-field::placeholder { letter-spacing: 0; }

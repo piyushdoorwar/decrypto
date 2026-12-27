@@ -84,7 +84,20 @@ try {
   await visitor.getByRole('button', { name: 'Create a room' }).waitFor();
   assert.equal(await offer.count(), 0);
   await visitor.evaluate(() => dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: async () => { document.title = 'asked'; } })));
+  await visitor.waitForTimeout(600);
   await t.shot(visitor, '6-install');
+  // UI-01: on a computer the parts stay together. AUTH-08: the account button says who is signed in.
+  await visitor.setViewportSize({ width: 1280, height: 900 });
+  const join = (await visitor.getByRole('button', { name: 'Join', exact: true }).boundingBox())!;
+  const create = (await visitor.getByRole('button', { name: 'Create a room' }).boundingBox())!;
+  assert.ok(create.y - (join.y + join.height) < 80, 'no gap in the middle');
+  assert.ok(Math.abs(join.x + join.width - create.x - create.width) < 1, 'the right edges line up');
+  await t.shot(visitor, '6-computer');
+  await visitor.setViewportSize({ width: 360, height: 740 });
+  await visitor.getByRole('button', { name: 'Your account: Visitor' }).click();
+  await visitor.getByRole('button', { name: 'Sign out' }).waitFor();
+  await t.shot(visitor, '6-account');
+  await visitor.getByRole('button', { name: 'Close' }).click();
   await offer.click();
   assert.equal(await visitor.title(), 'asked');
   assert.equal(await offer.count(), 0);

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Minutes, Team } from '../rules.ts';
 import { useMove } from './hooks.ts';
+import { forgetRoom } from './lastRoom.ts';
 import { Problem, Sheet, SoundSwitch, Symbol, TEAM, Ticket, rival, type Player } from './pieces.tsx';
 import type { ScreenProps } from './RoomScreen.tsx';
 
@@ -87,7 +88,7 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
         ) : (
           <><p>Waiting for {hostName} to start the game.</p><button className="go" onClick={() => void invite()}>Invite more players</button></>
         )}
-        <button className="link" onClick={() => { void room.send({ type: 'leave' }).catch(() => {}); onLeave(); }}>Leave the room</button>
+        <button className="link" onClick={() => { void room.send({ type: 'leave' }).catch(() => {}); forgetRoom(); onLeave(); }}>Leave the room</button>
       </div>
       {player && player.team && (
         <Sheet title={player.id === view.you ? 'Your seat' : player.name} onClose={() => setChosen(null)}>

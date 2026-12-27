@@ -4,6 +4,7 @@ import { ClueSheet } from './ClueSheet.tsx';
 import { GiveClues } from './GiveClues.tsx';
 import { Guess } from './Guess.tsx';
 import { useAwake, useKept, type Game } from './hooks.ts';
+import { forgetRoom, rememberRoom } from './lastRoom.ts';
 import { Lobby } from './Lobby.tsx';
 import { Menu } from './Menu.tsx';
 import { Naming } from './Naming.tsx';
@@ -31,6 +32,10 @@ export type Tab = 'play' | 'clues' | 'help';
 export function RoomScreen({ code, onSignedOut, onLeave }: { code: string; onSignedOut: () => void; onLeave: () => void }) {
   const room = useRoom(code, onSignedOut);
   const { view, link } = room;
+  const you = view?.you;
+  useEffect(() => { if (you) rememberRoom(code, you); }, [code, you]);
+  const over = link.at === 'closed' && [1000, 4003, 4004].includes(link.code); // left, removed or ended
+  useEffect(() => { if (over) forgetRoom(); }, [over]);
   useMoments(view);
   useAwake(view !== null && view.phase !== 'lobby' && view.phase !== 'over');
 
@@ -99,7 +104,7 @@ function Late({ view, onLeave }: ScreenProps) {
           </table>
         )}
       </main>
-      <div className="foot"><button className="link" onClick={onLeave}>Leave the room</button></div>
+      <div className="foot"><button className="link" onClick={() => { forgetRoom(); onLeave(); }}>Leave the room</button></div>
     </div>
   );
 }

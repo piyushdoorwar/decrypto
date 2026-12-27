@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Person } from '../session.ts';
 import { api, ApiError } from './api.ts';
 import { Home, Join } from './Home.tsx';
+import { forgetRoom, lastRoom, stepOut } from './lastRoom.ts';
 import { RoomScreen } from './RoomScreen.tsx';
 import { Welcome } from './Welcome.tsx';
 
@@ -81,9 +82,10 @@ export function App() {
 
   // AUTH-03: the address keeps the room while someone signs in.
   if (!you) return <Welcome code={code} problem={arrivedWith} onSignIn={setYou} />;
-  if (code && inside) {
-    return <RoomScreen key={code} code={code} onSignedOut={signedOut} onLeave={() => { joined.set(code, false); goHome(); }} />;
+  const last = lastRoom(you.id);
+  if (code && (inside || (last?.code === code && !last.left))) { // NET-07
+    return <RoomScreen key={code} code={code} onSignedOut={signedOut} onLeave={() => { joined.set(code, false); stepOut(you.id); goHome(); }} />;
   }
   if (code) return <Join key={code} code={code} you={you} onYou={setYou} onJoin={() => enter(code)} onHome={goHome} />;
-  return <Home you={you} onYou={setYou} onEnter={enter} onSignOut={signedOut} />;
+  return <Home you={you} onYou={setYou} onEnter={enter} onSignOut={() => { forgetRoom(); signedOut(); }} />;
 }
