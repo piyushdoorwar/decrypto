@@ -32,7 +32,7 @@ class Table {
     this.state = act(this.state, id, action, this);
     return this;
   }
-  join(id: string) { this.now += 1; return this.do(id, { type: 'join', name: id.toUpperCase(), photo: null }); }
+  join(id: string) { this.now += 1; return this.do(id, { type: 'join', name: id.toUpperCase() }); }
   wait(ms: number) { this.now += ms; this.state = tick(this.state, this.now); return this; }
   see(id: string) { return view(this.state, id, this.now); }
   fails(id: string, action: Action, message: RegExp) {
@@ -110,9 +110,9 @@ test('ROOM-07 needs two connected players on each team, and says what is missing
 
 test('ROOM-08 a ninth player is refused, unless someone left the lobby a while ago', () => {
   const t = new Table([...'abcdefgh']);
-  t.fails('z', { type: 'join', name: 'Z', photo: null }, /room is full/);
+  t.fails('z', { type: 'join', name: 'Z' }, /room is full/);
   t.do('c', { type: 'disconnect' }).wait(30_000);
-  t.fails('z', { type: 'join', name: 'Z', photo: null }, /room is full/);
+  t.fails('z', { type: 'join', name: 'Z' }, /room is full/);
   t.wait(MIN).join('z');
   assert.equal(t.state.players.length, 8);
   assert.ok(!t.state.players.some(p => p.id === 'c'));
@@ -131,11 +131,11 @@ test('ROOM-09 a late arrival waits and sees only the round and the score', () =>
 
 test('ROOM-10 and PUB-05 a removed player cannot return, in the lobby or in a game', () => {
   const t = new Table([...'abcdef']).do('a', { type: 'remove', target: 'f' });
-  t.fails('f', { type: 'join', name: 'F', photo: null }, /removed you/);
+  t.fails('f', { type: 'join', name: 'F' }, /removed you/);
   t.fails('b', { type: 'remove', target: 'c' }, /Only the host/);
   t.begin().do('a', { type: 'remove', target: 'e' });
   assert.ok(!t.game.teams.m.order.includes('e'));
-  t.fails('e', { type: 'join', name: 'E', photo: null }, /removed you/);
+  t.fails('e', { type: 'join', name: 'E' }, /removed you/);
 });
 
 test('PUB-05 removing the clue-giver passes the role on with a new code', () => {

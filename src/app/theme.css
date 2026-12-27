@@ -32,6 +32,9 @@ main { flex: 1; padding: 24px 16px; display: flex; flex-direction: column; gap: 
 
 .go { min-height: 56px; width: 100%; padding: 8px 16px; border-radius: 8px; background: var(--go); color: var(--on-go); text-align: center; font-weight: 600; }
 .go:disabled { background: none; color: inherit; border: var(--line); }
+/* Google's button, white with Google's mark on every table. */
+.google { min-height: 56px; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--white); color: var(--ink); font-weight: 600; text-decoration: none; }
+.address { overflow-wrap: anywhere; user-select: all; }
 .link { min-height: 48px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .field { min-height: 48px; width: 100%; padding: 4px 0; border: 0; border-bottom: var(--line); border-radius: 0; background: none; font-size: var(--word); font-weight: 600; }
 .field:focus { outline: 0; border-bottom-width: 4px; padding-bottom: 1.5px; }

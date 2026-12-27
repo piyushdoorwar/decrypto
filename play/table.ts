@@ -24,10 +24,10 @@ export class Table {
     this.shots = shots;
   }
 
-  static async set(name: string, port: number) {
+  static async set(name: string, port: number, mode = 'development') {
     const state = await mkdtemp(join(tmpdir(), `decrypto-${name}-`));
     process.env.TEST_STATE = state;
-    const server = await createServer({ mode: 'development', logLevel: 'error', cacheDir: join(state, 'vite'), server: { port, strictPort: true, hmr: false } });
+    const server = await createServer({ mode, logLevel: 'error', cacheDir: join(state, 'vite'), server: { port, strictPort: true, hmr: false } });
     await server.listen();
     const browser = await chromium.launch({ channel: 'chrome' });
     const shots = process.env.SHOTS ? join(process.env.SHOTS, name) : '';
@@ -94,7 +94,7 @@ export class Table {
   async givers() {
     const out: { page: Page; team: 'm' | 'i'; code: number[] }[] = [];
     await this.all(async page => {
-      await page.getByText(/^(Send clues|Waiting for .*)\.?$/).first().waitFor();
+      await page.getByRole('heading', { name: /^(Give a clue for each word|.* is writing your clues|.* has sent your clues)$/ }).waitFor();
       if (!await page.getByRole('button', { name: 'Send clues' }).count()) return;
       const code = (await page.locator('.clue .coin').allInnerTexts()).map(Number);
       out.push({ page, team: await page.locator('.screen.m').count() ? 'm' : 'i', code });

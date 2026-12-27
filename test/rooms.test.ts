@@ -116,7 +116,7 @@ test('AUTH-01 rooms need a sign-in, and a forged or changed cookie is refused', 
   assert.equal((await get('/api/me', phone.cookie)).status, 200);
   const [name, token] = phone.cookie.split('=') as [string, string];
   const [body, mac] = token.split('.') as [string, string];
-  const changed = Buffer.from(JSON.stringify({ id: 'someone-else', name: 'X', photo: null, exp: 9e15 })).toString('base64url');
+  const changed = Buffer.from(JSON.stringify({ id: 'someone-else', name: 'X', exp: 9e15 })).toString('base64url');
   for (const bad of [`${changed}.${mac}`, `${body}.AAAA`, body, 'x.y.z', '%%%.%%%']) {
     assert.deepEqual(await (await get('/api/me', `${name}=${bad}`)).json(), { you: null });
   }
@@ -239,7 +239,7 @@ test('TECH-05 bad messages are refused and leave the room working', async () => 
   const { phones, host } = await room(4);
   const guest = phones[1]!;
   assert.match((await guest.send({ type: 'start' })).message!, /Only the host/);
-  assert.match((await guest.send({ type: 'join', name: 'Me', photo: null })).message!, /Unknown action/);
+  assert.match((await guest.send({ type: 'join', name: 'Me' })).message!, /Unknown action/);
   assert.match((await guest.send({ type: 'disconnect' })).message!, /Unknown action/);
   for (const junk of ['', 'null', '[]', '{"n":1}', '{"n":1,"action":{"type":5}}', 'x'.repeat(5000)]) guest.ws!.send(junk);
   await host.do({ type: 'setMinutes', minutes: 3 });

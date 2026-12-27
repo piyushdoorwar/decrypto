@@ -80,7 +80,7 @@ export class Room extends DurableObject<Env> {
       shut(here, CLOSED.ended, 'This room has ended.');
     } else {
       try {
-        const next = this.apply(person.id, { type: 'join', name: person.name, photo: person.photo });
+        const next = this.apply(person.id, { type: 'join', name: person.name });
         for (const old of this.openSockets(person.id)) {
           if (old !== here) shut(old, CLOSED.moved, 'You opened this room somewhere else.');
         }

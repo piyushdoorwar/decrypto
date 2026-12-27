@@ -23,6 +23,7 @@ npm run check
 | `src/rules.ts` | The whole game as plain TypeScript, with no Cloudflare or browser code |
 | `src/room.ts` | One room: live connections, saving, dropped phones, deletion after 24 hours |
 | `src/worker.ts` | Sign-in, creating and finding rooms, passing connections on |
+| `src/google.ts` | Sign in with Google: leaving, coming back, checking the token |
 | `src/session.ts` | The signed sign-in cookie |
 | `src/limits.ts` | Limits on new rooms and wrong codes |
 | `src/app/` | The screens, in React. Colours and type live in `theme.css`, coins and tickets in `pieces.tsx` |

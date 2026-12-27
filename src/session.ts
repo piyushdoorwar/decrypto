@@ -1,18 +1,17 @@
-// The sign-in cookie (AUTH-06, TECH-11): signed, readable only by the server, no database.
+// Signed cookies (AUTH-06, TECH-11): readable only by the server, with no database.
 
 export interface Person {
-  /** Made from the Google account ID, so the real one never reaches other players. */
+  /** Made from the Google account ID, so the real one never reaches other players (TECH-16). */
   id: string;
   name: string;
-  photo: string | null;
 }
 
 export const SESSION_SECONDS = 7 * 24 * 60 * 60;
 
 const encoder = new TextEncoder();
-const toBase64 = (bytes: Uint8Array) =>
+export const toBase64 = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-const fromBase64 = (text: string) =>
+export const fromBase64 = (text: string) =>
   Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0));
 
 const hmacKey = (secret: string) => {
@@ -26,34 +25,38 @@ export async function playerId(account: string, secret: string): Promise<string>
   return toBase64(new Uint8Array(mac)).slice(0, 22);
 }
 
-export async function seal(person: Person, secret: string, now: number): Promise<string> {
-  const body = toBase64(encoder.encode(JSON.stringify({ ...person, exp: now + SESSION_SECONDS * 1000 })));
-  const mac = await crypto.subtle.sign('HMAC', await hmacKey(secret), encoder.encode(`session:${body}`));
+/** What a sealed value is for. One kind is never accepted in place of the other. */
+type Purpose = 'session' | 'trip';
+
+export async function seal(purpose: Purpose, value: object, secret: string, seconds: number): Promise<string> {
+  const body = toBase64(encoder.encode(JSON.stringify({ ...value, exp: Date.now() + seconds * 1000 })));
+  const mac = await crypto.subtle.sign('HMAC', await hmacKey(secret), encoder.encode(`${purpose}:${body}`));
   return `${body}.${toBase64(new Uint8Array(mac))}`;
 }
 
-export async function open(token: string | undefined, secret: string, now: number): Promise<Person | null> {
+export async function openSealed<T extends object>(purpose: Purpose, token: string | undefined, secret: string): Promise<T | null> {
+  const key = await hmacKey(secret);
   const [body, mac, extra] = (token ?? '').split('.');
   if (!body || !mac || extra !== undefined) return null;
   try {
-    const ok = await crypto.subtle.verify('HMAC', await hmacKey(secret), fromBase64(mac), encoder.encode(`session:${body}`));
-    if (!ok) return null;
-    const { id, name, photo, exp } = JSON.parse(new TextDecoder().decode(fromBase64(body)));
-    return typeof exp === 'number' && exp > now ? { id, name, photo } : null;
-  } catch (error) {
-    if (error instanceof Error && error.message.startsWith('SESSION_KEY')) throw error;
+    if (!await crypto.subtle.verify('HMAC', key, fromBase64(mac), encoder.encode(`${purpose}:${body}`))) return null;
+    const { exp, ...value } = JSON.parse(new TextDecoder().decode(fromBase64(body)));
+    return typeof exp === 'number' && exp > Date.now() ? value as T : null;
+  } catch {
     return null; // not something we made
   }
 }
 
 const cookieName = (secure: boolean) => (secure ? '__Host-session' : 'session');
 
-export function readCookie(request: Request): string | undefined {
-  const name = cookieName(new URL(request.url).protocol === 'https:');
-  return request.headers.get('Cookie')?.split(/;\s*/).find(c => c.startsWith(`${name}=`))?.slice(name.length + 1);
+export async function readSession(request: Request, secret: string): Promise<Person | null> {
+  const name = `${cookieName(new URL(request.url).protocol === 'https:')}=`;
+  const token = request.headers.get('Cookie')?.split(/;\s*/).find(c => c.startsWith(name))?.slice(name.length);
+  return openSealed<Person>('session', token, secret);
 }
 
-export function writeCookie(request: Request, token: string | null): string {
+export async function sessionCookie(request: Request, person: Person | null, secret: string): Promise<string> {
   const secure = new URL(request.url).protocol === 'https:';
-  return `${cookieName(secure)}=${token ?? ''}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${token ? SESSION_SECONDS : 0}${secure ? '; Secure' : ''}`;
+  const token = person ? await seal('session', person, secret, SESSION_SECONDS) : '';
+  return `${cookieName(secure)}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${person ? SESSION_SECONDS : 0}${secure ? '; Secure' : ''}`;
 }

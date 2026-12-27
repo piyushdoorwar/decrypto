@@ -10,7 +10,6 @@ export type EndReason = 'interceptions' | 'misreads' | 'score' | 'naming' | 'dra
 export interface Player {
   id: string;
   name: string;
-  photo: string | null;
   team: Team | null;
   joinedAt: number;
   /** null while connected, otherwise when the connection was lost. */
@@ -77,7 +76,7 @@ export interface State {
 }
 
 export type Action =
-  | { type: 'join'; name: string; photo: string | null }
+  | { type: 'join'; name: string }
   | { type: 'disconnect' }
   | { type: 'leave' }
   | { type: 'setTeam'; team: Team; target?: string }
@@ -436,7 +435,6 @@ function apply(s: State, id: string, a: Action, env: Env) {
       if (back) {
         back.goneAt = null;
         back.name = name;
-        back.photo = a.photo;
         return;
       }
       if (s.players.length >= MAX_PLAYERS) {
@@ -449,7 +447,7 @@ function apply(s: State, id: string, a: Action, env: Env) {
       }
       const [m, i] = [members(s, 'm').length, members(s, 'i').length];
       s.players.push({
-        id, name, photo: a.photo, joinedAt: now, goneAt: null,
+        id, name, joinedAt: now, goneAt: null,
         team: s.phase === 'lobby' ? (i < m ? 'i' : 'm') : null, // ROOM-09: others wait
       });
       s.hostId ??= id;
@@ -731,7 +729,7 @@ export function startProblem(s: State): string | null {
 
 // ---------- what one player may see (TECH-04) ----------
 
-const publicPlayer = (p: Player) => ({ id: p.id, name: p.name, photo: p.photo, team: p.team, connected: connected(p) });
+const publicPlayer = (p: Player) => ({ id: p.id, name: p.name, team: p.team, connected: connected(p) });
 const openGuess = (x: Guess | null) => x && { digits: x.digits, missed: x.missed };
 
 export type View = ReturnType<typeof view>;

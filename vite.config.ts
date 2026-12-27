@@ -4,5 +4,5 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   server: { port: 8787, strictPort: true },
-  plugins: [react(), cloudflare(process.env.TEST_STATE ? { persistState: { path: process.env.TEST_STATE } } : {})],
+  plugins: [react(), cloudflare(process.env.TEST_STATE ? { persistState: { path: process.env.TEST_STATE }, inspectorPort: false } : {})],
 });

@@ -1,0 +1,53 @@
+// An invited player signs in with Google in a real browser. A stand-in plays Google's page, and posts back as Google does.
+import assert from 'node:assert/strict';
+import { createSign, generateKeyPairSync } from 'node:crypto';
+import { createServer } from 'node:http';
+import { Table } from './table.ts';
+
+const pair = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const certs = createServer((_, res) => res.end(JSON.stringify({ keys: [{ ...pair.publicKey.export({ format: 'jwk' }), kid: 'test-1' }] }))).listen(8790);
+const t = await Table.set('sign-in', 8805, 'test');
+const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+
+try {
+  const page = await t.player('Asha');
+  let cancel = true;
+  await page.context().route('https://accounts.google.com/**', route => {
+    const q = new URL(route.request().url()).searchParams;
+    const now = Math.floor(Date.now() / 1000);
+    const text = `${part({ alg: 'RS256', kid: 'test-1' })}.${part({ iss: 'https://accounts.google.com', aud: q.get('client_id'), sub: '42', nonce: q.get('nonce'), given_name: 'Asha', iat: now, exp: now + 3600 })}`;
+    const token = `${text}.${createSign('RSA-SHA256').update(text).sign(pair.privateKey, 'base64url')}`;
+    const reply = cancel ? '<input name="error" value="access_denied">' : `<input name="id_token" value="${token}">`;
+    return route.fulfill({ contentType: 'text/html', body: `<form method="post" action="${q.get('redirect_uri')}"><input name="state" value="${q.get('state')}">${reply}</form><script>document.forms[0].submit()</script>` });
+  });
+
+  // The stand-in cannot catch a redirect, so this follows it as a page would, with the server's own cookie.
+  await page.context().route('**/auth/start**', async route => {
+    const real = await route.fetch({ maxRedirects: 0 });
+    const { location, 'set-cookie': cookie } = real.headers();
+    await route.fulfill({ status: 200, contentType: 'text/html', headers: { 'Set-Cookie': cookie! }, body: `<script>location.replace(${JSON.stringify(location)})</script>` });
+  });
+
+  await page.goto(`${t.home}/r/ABC234`);
+  await t.shot(page, '1-invited');
+  await page.getByRole('link', { name: 'Sign in with Google' }).click();
+  await page.getByText('You closed the Google page before signing in').waitFor();
+  assert.equal(page.url(), `${t.home}/r/ABC234`, 'the address is tidy and keeps the room');
+  await t.shot(page, '2-cancelled');
+  cancel = false;
+  await page.getByRole('link', { name: 'Sign in with Google' }).click();
+  await page.getByRole('button', { name: 'Join the room' }).waitFor();
+  assert.equal(await page.getByLabel('Your name in the game').inputValue(), 'Asha');
+  assert.equal(page.url(), `${t.home}/r/ABC234`);
+  await page.reload();
+  await page.getByRole('button', { name: 'Join the room' }).waitFor();
+
+  const inApp = await t.browser.newContext({ viewport: { width: 360, height: 740 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 400.0' });
+  const inside = await inApp.newPage();
+  await inside.goto(`${t.home}/r/ABC234`);
+  await inside.getByRole('button', { name: 'Copy the link' }).waitFor();
+  assert.equal(await inside.getByRole('link', { name: 'Sign in with Google' }).count(), 0);
+  await inside.getByText(`${t.home}/r/ABC234`).waitFor();
+  await t.shot(inside, '3-inside-an-app');
+  console.log('sign-in: ok');
+} finally { await t.clear(); certs.close(); }

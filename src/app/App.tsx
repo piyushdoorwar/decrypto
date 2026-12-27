@@ -17,6 +17,14 @@ const joined = {
   },
 };
 
+/** Why Google sign-in did not finish. Read once, then removed from the address. */
+function takeProblem(): string | null {
+  const problem = new URLSearchParams(location.search).get('sign-in');
+  if (problem) history.replaceState(null, '', location.pathname);
+  return problem;
+}
+const arrivedWith = takeProblem();
+
 export function App() {
   const [status, setStatus] = useState<Status>({ at: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -72,7 +80,7 @@ export function App() {
   const setYou = (next: Person) => setStatus({ at: 'ready', you: next });
 
   // AUTH-03: the address keeps the room while someone signs in.
-  if (!you) return <Welcome invited={code !== null} onSignIn={setYou} />;
+  if (!you) return <Welcome code={code} problem={arrivedWith} onSignIn={setYou} />;
   if (code && inside) {
     return <RoomScreen key={code} code={code} onSignedOut={signedOut} onLeave={() => { joined.set(code, false); goHome(); }} />;
   }

@@ -1,5 +1,6 @@
 import { cleanText } from './rules.ts';
-import { open, playerId, readCookie, seal, writeCookie, type Person } from './session.ts';
+import { backFromGoogle, endTrip, leaveForGoogle } from './google.ts';
+import { playerId, readSession, sessionCookie, type Person } from './session.ts';
 
 export { Limits } from './limits.ts';
 export { Room } from './room.ts';
@@ -19,18 +20,46 @@ function newCode(): string {
   return code;
 }
 
+const isCode = (code: string) => code.length === 6 && [...code].every(c => LETTERS.includes(c));
+
 /** Browsers send Origin with every POST and live connection. Anything from another site is refused. */
 const sameSite = (request: Request) => request.headers.get('Origin') === new URL(request.url).origin;
 
 async function signIn(request: Request, env: Env, person: Person): Promise<Response> {
   return Response.json({ you: person }, {
-    headers: { 'Set-Cookie': writeCookie(request, await seal(person, env.SESSION_KEY, Date.now())) },
+    headers: { 'Set-Cookie': await sessionCookie(request, person, env.SESSION_KEY) },
   });
 }
 
 async function readName(request: Request): Promise<string> {
   const body = await request.json<{ name?: unknown }>().catch(() => null);
   return cleanText(body?.name, 20);
+}
+
+const settings = (env: Env) => ({ clientId: env.GOOGLE_CLIENT_ID, certsUrl: env.GOOGLE_CERTS_URL, sessionKey: env.SESSION_KEY });
+
+/** `/auth/start` leaves for Google, and `/auth/google` is where Google sends people back. */
+async function auth(request: Request, env: Env): Promise<Response> {
+  const { pathname, searchParams } = new URL(request.url);
+  if (request.method === 'GET' && pathname === '/auth/start') {
+    const room = searchParams.get('room')?.toUpperCase() ?? '';
+    return leaveForGoogle(request, settings(env), isCode(room) ? room : null);
+  }
+  if (pathname !== '/auth/google') return fail(404, 'Not found.');
+
+  // Opened by hand, or with the back button: nothing to do here.
+  if (request.method !== 'POST') return new Response(null, { status: 302, headers: { Location: '/' } });
+  const result = await backFromGoogle(request, settings(env));
+  const home = result.room ? `/r/${result.room}` : '/';
+  const headers = new Headers({ 'Set-Cookie': endTrip(request) }); // each trip works once
+  if ('problem' in result) {
+    headers.set('Location', `${home}?sign-in=${result.problem}`);
+  } else {
+    headers.set('Location', home);
+    const person = { ...result.person, name: cleanText(result.person.name, 20) || 'Player' };
+    headers.append('Set-Cookie', await sessionCookie(request, person, env.SESSION_KEY));
+  }
+  return new Response(null, { status: 303, headers });
 }
 
 async function api(request: Request, env: Env, { exports }: ExecutionContext): Promise<Response> {
@@ -43,13 +72,13 @@ async function api(request: Request, env: Env, { exports }: ExecutionContext): P
   if (import.meta.env.DEV && route === 'POST /api/test-sign-in') {
     const name = await readName(request);
     if (!name) return fail(400, 'Choose a name.');
-    return signIn(request, env, { id: await playerId(`test:${name}`, env.SESSION_KEY), name, photo: null });
+    return signIn(request, env, { id: await playerId(`test:${name}`, env.SESSION_KEY), name });
   }
 
-  const you = await open(readCookie(request), env.SESSION_KEY, Date.now());
+  const you = await readSession(request, env.SESSION_KEY);
   if (route === 'GET /api/me') return Response.json({ you });
   if (route === 'POST /api/sign-out') {
-    return Response.json({ you: null }, { headers: { 'Set-Cookie': writeCookie(request, null) } });
+    return Response.json({ you: null }, { headers: { 'Set-Cookie': await sessionCookie(request, null, env.SESSION_KEY) } });
   }
   if (!you) return fail(401, 'Sign in first.');
 
@@ -71,8 +100,7 @@ async function api(request: Request, env: Env, { exports }: ExecutionContext): P
   const room = /^\/api\/rooms\/([^/]+)(\/live)?$/.exec(pathname);
   if (request.method === 'GET' && room) {
     const code = decodeURIComponent(room[1]!).toUpperCase(); // ROOM-05
-    const known = code.length === 6 && [...code].every(c => LETTERS.includes(c));
-    const stub = known ? exports.Room.getByName(code) : null;
+    const stub = isCode(code) ? exports.Room.getByName(code) : null;
     if (room[2] && !live) return fail(426, 'This address is for live connections.');
     const found = stub !== null && await stub.exists();
     if (!found && !await limits.take('miss', 20, HOUR)) return fail(429, 'Too many wrong codes. Try again in an hour.');
@@ -87,7 +115,7 @@ async function api(request: Request, env: Env, { exports }: ExecutionContext): P
 
 export default {
   async fetch(request, env, ctx) {
-    const response = await api(request, env, ctx);
+    const response = new URL(request.url).pathname.startsWith('/auth/') ? await auth(request, env) : await api(request, env, ctx);
     if (response.webSocket) return response;
     const safe = new Response(response.body, response);
     safe.headers.set('Cache-Control', 'no-store');
