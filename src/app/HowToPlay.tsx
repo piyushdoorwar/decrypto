@@ -1,9 +1,11 @@
 import { Coin, Symbol, Ticket } from './pieces.tsx';
+import { useTeams } from './teams.tsx';
 
 const WORDS = ['Mango', 'Railway', 'Moon', 'Wedding'];
 
 /** One picture for each step (spec 1 and 10.6). */
 export function HowToPlay() {
+  const { TEAM } = useTeams();
   return (
     <div className="help">
       <section>
@@ -37,7 +39,7 @@ export function HowToPlay() {
         <h3>Fair clues</h3>
         <p>Clue the meaning of the word, not its spelling, its length or its number. Use up to three words, in any language. You can't repeat a clue or use your secret words.</p>
       </section>
-      <p className="teams"><Symbol team="m" /> Marigold <Symbol team="i" /> Indigo</p>
+      <p className="teams"><Symbol team="m" /> {TEAM.m} <Symbol team="i" /> {TEAM.i}</p>
     </div>
   );
 }

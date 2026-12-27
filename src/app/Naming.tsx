@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { plain } from '../rules.ts';
 import { ClueGrid, useNotes } from './ClueSheet.tsx';
 import { useMove } from './hooks.ts';
-import { Coin, Problem, rival, TEAM, Ticket } from './pieces.tsx';
+import { Coin, Problem, rival, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { HostHelp, Shell } from './Shell.tsx';
+import { useTeams } from './teams.tsx';
 
 /** The tie-break: name the other team's words, then mark theirs (END-08). */
 export function Naming(play: PlayProps) {
@@ -12,12 +13,13 @@ export function Naming(play: PlayProps) {
 }
 
 function NameWords(play: PlayProps) {
+  const { TEAM, OWN } = useTeams();
   const { view, game, team, room, code } = play;
   const them = rival(team);
   const [answers, setAnswers] = useNotes(code, game.words); // starts from this player's own notes
   const { move, busy, problem } = useMove(room);
   const sent = game.tieBreak!.answered[team];
-  const title = sent ? 'Your answers are in' : `Name ${TEAM[them]}'s four words`;
+  const title = sent ? 'Your answers are in' : `Name ${OWN[them]} four words`;
   return (
     <Shell {...play} table={them} title={title} foot={<>
       <Problem>{problem?.message}</Problem>
@@ -49,6 +51,7 @@ function NameWords(play: PlayProps) {
 }
 
 function MarkAnswers(play: PlayProps) {
+  const { TEAM, OWN } = useTeams();
   const { view, game, team, room } = play;
   const them = rival(team);
   const theirs = game.tieBreak!.theirs!;
@@ -56,7 +59,7 @@ function MarkAnswers(play: PlayProps) {
   const [marks, setMarks] = useState(() => theirs.map((a, k) => plain(a) === plain(game.words[k]!)));
   const shown = marked ?? marks;
   const { move, busy, problem } = useMove(room);
-  const title = `Mark ${TEAM[them]}'s answers`;
+  const title = `Mark ${OWN[them]} answers`;
   return (
     <Shell {...play} table={team} title={title} foot={<>
       <Problem>{problem?.message}</Problem>

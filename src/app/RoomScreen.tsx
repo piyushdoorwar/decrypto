@@ -8,13 +8,14 @@ import { forgetRoom, rememberRoom } from './lastRoom.ts';
 import { Lobby } from './Lobby.tsx';
 import { Menu } from './Menu.tsx';
 import { Naming } from './Naming.tsx';
-import { TEAM } from './pieces.tsx';
+import { Floating } from './Reactions.tsx';
 import { Result } from './Result.tsx';
 import { Reveal } from './Reveal.tsx';
 import { useMoments } from './moments.ts';
 import { useRoom, type Room } from './useRoom.ts';
 import { Waiting } from './Waiting.tsx';
 import { YourWords } from './YourWords.tsx';
+import { useTeams, TeamsIn } from './teams.tsx';
 
 export interface ScreenProps { code: string; room: Room; view: View; onLeave: () => void }
 
@@ -58,7 +59,10 @@ export function RoomScreen({ code, onSignedOut, onLeave }: { code: string; onSig
   return (
     <>
       {link.at === 'lost' && <p className="banner" role="status">Connection lost. Reconnecting.</p>}
-      <Inside code={code} room={room} view={view} onLeave={onLeave} />
+      <TeamsIn teams={view.teams}>
+        <Inside code={code} room={room} view={view} onLeave={onLeave} />
+        <Floating room={room} view={view} />
+      </TeamsIn>
     </>
   );
 }
@@ -90,6 +94,7 @@ function Inside(props: ScreenProps) {
 
 /** ROOM-09: arrived during a game. */
 function Late({ view, onLeave }: ScreenProps) {
+  const { TEAM } = useTeams();
   return (
     <div className="screen">
       <main>

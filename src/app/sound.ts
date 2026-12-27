@@ -9,6 +9,7 @@ const SOUNDS = {
   join: [{ for: .12, hz: 420, to: 640, loud: .5 }],
   turn: [{ for: .16, hz: 523, shape: 'triangle' }, { at: .13, for: .3, hz: 784, shape: 'triangle' }],
   place: [{ for: .09, hz: 1320, loud: .5 }, { at: .02, for: .16, hz: 2090, loud: .35 }],
+  react: [{ for: .07, hz: 700, to: 1150, loud: .3 }],
   clear: [{ for: .1, hz: 900, to: 620, loud: .4 }],
   ask: [{ for: .1, hz: 587, shape: 'triangle' }, { at: .11, for: .18, hz: 698, shape: 'triangle' }],
   lock: [{ for: .06, hz: 240, to: 150, shape: 'square', loud: .35 }, { at: .05, for: .14, hz: 1047, loud: .4 }],

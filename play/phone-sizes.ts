@@ -16,19 +16,20 @@ async function check(page: Page, name: string) {
     const faults = await page.evaluate(width => {
       const out: string[] = [];
       if (document.documentElement.scrollWidth > width) out.push(`page is ${document.documentElement.scrollWidth - width}px too wide`);
-      const texts: { r: DOMRect; text: string }[] = [];
-      const walk = document.createTreeWalker(document.querySelector('.screen')!, NodeFilter.SHOW_TEXT);
+      const texts: { r: DOMRect; text: string; fixed: boolean }[] = [];
+      const walk = document.createTreeWalker(document.querySelector('dialog[open]') ?? document.querySelector('.screen')!, NodeFilter.SHOW_TEXT);
       while (walk.nextNode()) {
         const node = walk.currentNode;
         if (!node.textContent!.trim() || node.parentElement!.closest('.hush')) continue;
         const range = document.createRange();
         range.selectNodeContents(node);
-        for (const r of range.getClientRects()) if (r.width > 1) texts.push({ r, text: node.textContent! });
+        for (const r of range.getClientRects()) if (r.width > 1) texts.push({ r, text: node.textContent!, fixed: !!node.parentElement!.closest('.stick') });
       }
       for (const { r, text } of texts) if (r.left < 0 || r.right > width) out.push(`text "${text}" runs off the screen`);
       for (const [k, a] of texts.entries()) for (const b of texts.slice(k + 1)) {
         const over = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
         const down = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        if (a.fixed !== b.fixed) continue; // the page scrolls under the buttons that stay in reach
         if (a.text !== b.text && over > 2 && down > Math.min(a.r.height, b.r.height) * 0.4) out.push(`"${a.text}" overlaps "${b.text}"`);
       }
       for (const e of document.querySelectorAll<HTMLElement>('button, input')) {
@@ -48,6 +49,13 @@ async function check(page: Page, name: string) {
 
 try {
   await t.seat(['Venkatanarasimharaju', 'WWWWWWWWWWWWWWWWWWWW', 'Asha', 'Sana']);
+  for (const [team, name] of [['Marigold', 'WMWMWMWMWMWMWM'], ['Indigo', 'Venkatanarasim']] as const) {
+    await t.host.getByRole('button', { name: new RegExp(`^${team}\\. Change`) }).click();
+    await t.host.getByLabel('Team name').fill(name);
+    if (team === 'Indigo') await check(t.host, '0-edit-team');
+    await t.host.getByRole('button', { name: 'Save' }).click();
+    await t.host.locator('.stub', { hasText: name }).waitFor();
+  }
   await check(t.host, '1-lobby');
   await t.host.getByRole('button', { name: 'Start the game' }).click();
   await t.host.getByRole('button', { name: 'Ready', exact: true }).waitFor();

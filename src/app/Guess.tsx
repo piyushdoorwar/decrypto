@@ -3,11 +3,12 @@ import type { GuessKind } from '../rules.ts';
 import { cluesFor } from './GiveClues.tsx';
 import { useCoinDrag } from './drag.tsx';
 import { useMove } from './hooks.ts';
-import { Coin, list, nameOf, Problem, rival, spaced, TEAM, Ticket } from './pieces.tsx';
+import { Coin, list, nameOf, Problem, rival, spaced, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { play as sound } from './sound.ts';
 import { HostHelp, Shell } from './Shell.tsx';
 import { HideWords } from './YourWords.tsx';
+import { useTeams } from './teams.tsx';
 
 const settled = (g: { locked: boolean; missed: boolean } | null) => g === null || g.locked || g.missed;
 
@@ -27,6 +28,7 @@ export function Guess(play: PlayProps) {
 }
 
 function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSwitch: (() => void) | null }) {
+  const { OWN } = useTeams();
   const { view, game, team, room, hidden } = play;
   const live = game.live!;
   const decode = kind === 'decode';
@@ -64,7 +66,7 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
     void change(digits.map((x, k) => (k === space ? d : x)));
   };
 
-  const title = decode ? `Which numbers did ${nameOf(view, live.givers[team])} mean?` : `Crack ${TEAM[side]}'s code`;
+  const title = decode ? `Which numbers did ${nameOf(view, live.givers[team])} mean?` : `Crack ${OWN[side]} code`;
   const message = proposed === view.you ? `Waiting for ${list(helpers).replace(' and ', ' or ')} to confirm.`
     : proposed ? `${nameOf(view, proposed)} suggests ${spaced(guess.digits)}.`
     : guess.editedBy && guess.editedBy !== view.you && !mine && digits.some(Boolean) ? `${nameOf(view, guess.editedBy)} is choosing.`
@@ -77,7 +79,7 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
       <Problem>{problem?.message}</Problem>
       <p aria-live="polite">{message}</p>
       <button key={proposed && proposed !== view.you ? 'confirm' : 'own'} className={proposed && proposed !== view.you ? 'go nudge' : 'go'} disabled={busy || stopped || !full || proposed === view.you} onClick={() => void move({ type: 'lock', kind, digits })}>{label}</button>
-      {onSwitch && proposed === view.you && <button className="link" onClick={onSwitch}>{decode ? `Meanwhile, crack ${TEAM[rival(team)]}'s code` : 'Meanwhile, decode your own'}</button>}
+      {onSwitch && proposed === view.you && <button className="link" onClick={onSwitch}>{decode ? `Meanwhile, crack ${OWN[rival(team)]} code` : 'Meanwhile, decode your own'}</button>}
       <HostHelp {...play} />
     </>}>
       <div className="row"><h1>{title}</h1>{decode && <HideWords {...play} />}</div>
@@ -110,6 +112,7 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
 
 /** Nothing left for this player to guess. A clue-giver can watch, but not react (RND-15). */
 function Watch({ giver, ...play }: PlayProps & { giver: boolean }) {
+  const { TEAM } = useTeams();
   const { view, game, team } = play;
   const live = game.live!;
   const watching = giver && !settled(live.decode);

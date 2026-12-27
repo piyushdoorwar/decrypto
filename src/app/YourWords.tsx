@@ -1,7 +1,8 @@
 import { useMove } from './hooks.ts';
-import { Coin, list, nameOf, Problem, TEAM, Ticket } from './pieces.tsx';
+import { Coin, list, nameOf, Problem, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { Shell } from './Shell.tsx';
+import { useTeams } from './teams.tsx';
 
 export function HideWords({ hidden, setHidden }: Pick<PlayProps, 'hidden' | 'setHidden'>) {
   return <button className="link" onClick={() => setHidden(!hidden)}>{hidden ? 'Show words' : 'Hide words'}</button>;
@@ -17,6 +18,7 @@ export function WordTicket({ game, team, hidden }: Pick<PlayProps, 'game' | 'tea
 }
 
 export function YourWords(play: PlayProps) {
+  const { TEAM } = useTeams();
   const { view, game, team, room } = play;
   const { move, busy, problem } = useMove(room);
   const ready = game.ready.includes(view.you);

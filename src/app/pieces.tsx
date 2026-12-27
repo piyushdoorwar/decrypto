@@ -3,7 +3,6 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { Team, View } from '../rules.ts';
 import { useSound } from './sound.ts';
 
-export const TEAM = { m: 'Marigold', i: 'Indigo' } as const;
 export const rival = (team: Team): Team => (team === 'm' ? 'i' : 'm');
 
 /** A digit, always. Without a team it is white, for coloured tables. An empty space has no digit. */

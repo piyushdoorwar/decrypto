@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Reaction } from '../reactions.ts';
 import type { Action, View } from '../rules.ts';
 import { api, ApiError } from './api.ts';
+import { play as sound } from './sound.ts';
 
 export type Link =
   | { at: 'joining' }
@@ -15,6 +17,9 @@ export interface Room {
   offset: number;
   /** Resolves once the room has accepted the move. Throws ApiError, with the reason, if it has not. */
   send: (action: Action) => Promise<void>;
+  /** What players have sent in the last couple of seconds (UI-24). */
+  reactions: { key: number; from: string; emoji: Reaction }[];
+  react: (emoji: Reaction) => Promise<void>;
   /** Opens the room again, for example after moving to another device and back. */
   reopen: () => void;
 }
@@ -27,6 +32,7 @@ export class MoveError extends ApiError {
 const PING = 20_000;
 const PONG_WAIT = 6_000;
 const REPLY_WAIT = 10_000;
+const REACTION_TIME = 2200;
 /** Closes after which the phone should not come back by itself: moved, refused, ended, flood, left. */
 const FINAL = new Set([1000, 4000, 4003, 4004, 4008]);
 
@@ -34,6 +40,7 @@ export function useRoom(code: string, onSignedOut: () => void): Room {
   const [view, setView] = useState<View | null>(null);
   const [link, setLink] = useState<Link>({ at: 'joining' });
   const [offset, setOffset] = useState(0);
+  const [reactions, setReactions] = useState<Room['reactions']>([]);
   const [session, setSession] = useState(0);
   const socket = useRef<WebSocket | null>(null);
   const waiting = useRef(new Map<number, { done: () => void; fail: (e: Error) => void }>());
@@ -87,6 +94,13 @@ export function useRoom(code: string, onSignedOut: () => void): Room {
             setOffset(message.view.now - Date.now());
             setLink(l => (l.at === 'live' ? l : { at: 'live' }));
             break;
+          case 'reaction': {
+            const key = ++counter.current;
+            setReactions(now => [...now.slice(-11), { key, from: message.from, emoji: message.emoji }]);
+            setTimeout(() => setReactions(now => now.filter(x => x.key !== key)), REACTION_TIME);
+            sound('react');
+            break;
+          }
           case 'done':
             waiting.current.get(message.n)?.done();
             waiting.current.delete(message.n);
@@ -137,7 +151,7 @@ export function useRoom(code: string, onSignedOut: () => void): Room {
     };
   }, [code, session]);
 
-  const send = useCallback((action: Action) => new Promise<void>((resolve, reject) => {
+  const send = useCallback((action: Action | { type: 'react'; emoji: Reaction }) => new Promise<void>((resolve, reject) => {
     const ws = socket.current;
     if (ws?.readyState !== WebSocket.OPEN) return reject(new MoveError('You are offline for a moment. Try again when you are back.', null));
     const n = ++counter.current;
@@ -152,5 +166,6 @@ export function useRoom(code: string, onSignedOut: () => void): Room {
     ws.send(JSON.stringify({ n, action }));
   }), []);
 
-  return { view, link, offset, send, reopen: useCallback(() => setSession(n => n + 1), []) };
+  const react = useCallback((emoji: Reaction) => send({ type: 'react', emoji }).catch(() => {}), [send]); // too late is no problem
+  return { view, link, offset, send, reactions, react, reopen: useCallback(() => setSession(n => n + 1), []) };
 }

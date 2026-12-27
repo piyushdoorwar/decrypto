@@ -1,15 +1,20 @@
-import { useState } from 'react';
-import type { Minutes, Team } from '../rules.ts';
+import { useState, type FormEvent } from 'react';
+import { COLOUR_KEYS, COLOURS } from '../colours.ts';
+import { MAX_TEAM_NAME, type Minutes, type Team } from '../rules.ts';
+import { PACK_KEYS, PACKS } from '../words.ts';
 import { useMove } from './hooks.ts';
 import { forgetRoom } from './lastRoom.ts';
-import { Problem, Sheet, SoundSwitch, Symbol, TEAM, Ticket, rival, type Player } from './pieces.tsx';
+import { Problem, Sheet, SoundSwitch, Symbol, Ticket, rival, type Player } from './pieces.tsx';
 import type { ScreenProps } from './RoomScreen.tsx';
+import { useTeams } from './teams.tsx';
 
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
 
 export function Lobby({ code, room, view, onLeave }: ScreenProps) {
+  const { TEAM } = useTeams();
   const { move, busy, problem } = useMove(room);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Team | null>(null);
   const [copied, setCopied] = useState(false);
   const host = view.hostId === view.you;
   const hostName = view.players.find(p => p.id === view.hostId)?.name ?? 'the host';
@@ -39,9 +44,12 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
     return <li key={p.id}>{host || p.id === view.you ? <button onClick={() => setChosen(p.id)} aria-label={`${p.name}${tag ? `, ${tag}` : ''}. Change`}>{inside}<span className="more" aria-hidden="true">Change</span></button> : inside}</li>;
   };
 
+  const myTeam = view.players.find(p => p.id === view.you)?.team;
   const team = (t: Team) => (
     <Ticket className="team">
-      <div className={`stub ${t}`}><Symbol team={t} /><b>{TEAM[t]}</b></div>
+      {host || myTeam === t
+        ? <button className={`stub ${t}`} onClick={() => setEditing(t)} aria-label={`${TEAM[t]}. Change the name or colour`}><Symbol team={t} /><b>{TEAM[t]}</b><span className="more" aria-hidden="true">Change</span></button>
+        : <div className={`stub ${t}`}><Symbol team={t} /><b>{TEAM[t]}</b></div>}
       <ul>
         {view.players.filter(p => p.team === t).map(seat)}
         {!view.players.some(p => p.team === t) && <li><span className="soft">Nobody yet</span></li>}
@@ -71,6 +79,14 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
             </div>
           ) : <p>{view.minutes || 'No timer'}</p>}
         </div>
+        <div>
+          <p className="lab" id="pack">Words</p>
+          {host ? (
+            <div className="seg packs" role="group" aria-labelledby="pack">
+              {PACK_KEYS.map(k => <button key={k} aria-pressed={view.pack === k} onClick={() => void move({ type: 'setPack', pack: k })}>{PACKS[k].name}</button>)}
+            </div>
+          ) : <p>{PACKS[view.pack].name}</p>}
+        </div>
         <SoundSwitch />
         {host && view.bots && view.players.length < 8 && (
           <div><button className="link" disabled={busy} onClick={() => void move({ type: 'addBot' })}>Add a practice bot</button></div>
@@ -90,6 +106,7 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
         )}
         <button className="link" onClick={() => { void room.send({ type: 'leave' }).catch(() => {}); forgetRoom(); onLeave(); }}>Leave the room</button>
       </div>
+      {editing && <EditTeam key={editing} team={editing} view={view} room={room} onClose={() => setEditing(null)} />}
       {player && player.team && (
         <Sheet title={player.id === view.you ? 'Your seat' : player.name} onClose={() => setChosen(null)}>
           <button className="go" onClick={() => { setChosen(null); void move({ type: 'setTeam', team: rival(player.team!), target: player.id }); }}>Move to {TEAM[rival(player.team)]}</button>
@@ -98,5 +115,38 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
         </Sheet>
       )}
     </div>
+  );
+}
+
+/** TEAM-01 to TEAM-03 */
+function EditTeam({ team, view, room, onClose }: Pick<ScreenProps, 'view' | 'room'> & { team: Team; onClose: () => void }) {
+  const now = view.teams[team];
+  const taken = view.teams[rival(team)].colour;
+  const [colour, setColour] = useState(now.colour);
+  const [name, setName] = useState(now.name === COLOURS[now.colour].name ? '' : now.name);
+  const { move, busy, problem } = useMove(room);
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (await move({ type: 'setLook', team, name, colour })) onClose();
+  };
+  return (
+    <Sheet title="Name and colour" onClose={onClose}>
+      <form className="sheet-form" onSubmit={save}>
+        <div>
+          <label htmlFor="team-name">Team name</label>
+          <input id="team-name" className="field" value={name} maxLength={MAX_TEAM_NAME} autoComplete="off" placeholder={COLOURS[colour].name} onChange={e => setName(e.target.value)} />
+        </div>
+        <div className="swatches" role="group" aria-label="Colour">
+          {COLOUR_KEYS.map(k => (
+            <button key={k} type="button" disabled={k === taken} aria-pressed={k === colour} style={{ background: COLOURS[k].fill, color: COLOURS[k].text }} onClick={() => setColour(k)}>
+              {COLOURS[k].name}{k === taken && <small>Taken</small>}{k === colour && <small>Chosen</small>}
+            </button>
+          ))}
+        </div>
+        <Problem>{problem?.message}</Problem>
+        <button className="go" disabled={busy}>Save</button>
+      </form>
+      <button className="link" onClick={onClose}>Cancel</button>
+    </Sheet>
   );
 }

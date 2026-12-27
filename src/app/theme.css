@@ -3,6 +3,8 @@
   color-scheme: light;
   --marigold: #F7A81B; --indigo: #2B3A9B; --ink: #17152B; --white: #fff; --mist: #EDEEF3;
   --soft: #5A5870; --right: #17693F; --wrong: #B3261E;
+  --m: var(--marigold); --on-m: var(--ink); --off-m: var(--white);
+  --i: var(--indigo); --on-i: var(--white); --off-i: var(--ink); /* each room sets its own (LOOK-21) */
   --code: 2.5rem; --title: 1.75rem; --word: 1.375rem; --body: 1.0625rem; --label: .875rem;
   --line: 1.5px solid currentColor;
 }
@@ -23,8 +25,8 @@ h1, h2 { font-size: var(--title); line-height: 1.1; font-weight: 700; text-wrap:
 
 /* The table: its colour says whose code you are dealing with (LOOK-01). */
 .screen { --go: var(--ink); --on-go: var(--white); min-height: 100dvh; display: flex; flex-direction: column; background: var(--mist); transition: background-color .25s, color .25s; }
-.screen.m { background: var(--marigold); }
-.screen.i { background: var(--indigo); color: var(--white); --go: var(--white); --on-go: var(--ink); }
+.screen.m { background: var(--m); color: var(--on-m); --go: var(--on-m); --on-go: var(--off-m); }
+.screen.i { background: var(--i); color: var(--on-i); --go: var(--on-i); --on-go: var(--off-i); }
 .screen > * { width: 100%; max-width: 480px; margin-inline: auto; }
 main { flex: 1; padding: 24px 16px; display: flex; flex-direction: column; gap: 24px; }
 .foot { padding: 0 16px max(16px, env(safe-area-inset-bottom)); display: grid; gap: 8px; }
@@ -39,7 +41,7 @@ main { flex: 1; padding: 24px 16px; display: flex; flex-direction: column; gap: 
 /* Google's button, white with Google's mark on every table. */
 .google { min-height: 56px; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--white); color: var(--ink); font-weight: 600; text-decoration: none; }
 .address { overflow-wrap: anywhere; user-select: all; }
-.link { min-height: 48px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.link { min-height: 48px; overflow-wrap: anywhere; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 /* Alone under a wide button, a link sits in the middle, like the button's own text. */
 .foot > .link, .sheet > .link, .foot > .stack > .link { justify-self: center; text-align: center; }
 .field { min-height: 48px; width: 100%; padding: 4px 0; border: 0; border-bottom: var(--line); border-radius: 0; background: none; font-size: var(--word); font-weight: 600; }
@@ -48,8 +50,8 @@ main { flex: 1; padding: 24px 16px; display: flex; flex-direction: column; gap: 
 
 .coin { position: relative; flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--white); color: var(--ink); font-size: var(--word); font-weight: 800; font-stretch: 115%; line-height: 1; }
 .coin::after { content: ""; position: absolute; inset: 4px; border: var(--line); border-radius: 50%; }
-.coin.m { background: var(--marigold); }
-.coin.i { background: var(--indigo); color: var(--white); }
+.coin.m { background: var(--m); color: var(--on-m); }
+.coin.i { background: var(--i); color: var(--on-i); }
 .coin.none { background: none; color: inherit; border: 1.5px dashed currentColor; }
 .coin.none::after { display: none; }
 .coin.big { width: 76px; height: 76px; font-size: var(--code); }
@@ -106,11 +108,12 @@ h3 { margin: 0; font-size: var(--body); font-weight: 700; }
 .join { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; }
 .code-field { letter-spacing: .06em; }
 .code-field::placeholder { letter-spacing: 0; }
-.team { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.team { display: grid; grid-template-columns: fit-content(36%) minmax(0, 1fr); }
+.stub { text-align: left; overflow-wrap: anywhere; }
 .stub { min-width: 88px; padding: 16px 8px; margin-bottom: -8px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; border-right: 3px dotted var(--white); }
 .stub .sym { width: 40px; height: 40px; }
-.stub.m { background: var(--marigold); }
-.stub.i { background: var(--indigo); color: var(--white); }
+.stub.m { background: var(--m); color: var(--on-m); }
+.stub.i { background: var(--i); color: var(--on-i); }
 .team ul { min-height: 104px; }
 .team li { border-bottom: var(--line); }
 .team li:last-child { border: 0; }
@@ -121,6 +124,15 @@ h3 { margin: 0; font-size: var(--body); font-weight: 700; }
 .seg.two { grid-template-columns: 1fr 1fr; }
 .seg button { min-height: 48px; text-align: center; border-right: 1.5px solid var(--ink); }
 .seg button:last-child { border: 0; }
+.seg.packs { grid-template-columns: 1fr 1fr; }
+.seg.packs button:nth-child(even) { border-right: 0; }
+.seg.packs button:nth-child(-n+2) { border-bottom: 1.5px solid var(--ink); }
+.sheet-form { display: grid; gap: 16px; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 8px; }
+.swatches button { min-height: 64px; padding: 8px; border-radius: 8px; font-weight: 600; text-align: center; }
+.swatches small { display: block; font-size: var(--label); font-weight: 500; }
+.swatches :disabled { opacity: .45; }
+.swatches [aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 2px; }
 .seg [aria-pressed=true] { background: var(--ink); color: var(--white); font-weight: 600; }
 
 .steps { margin: 0; padding-left: 24px; display: grid; gap: 8px; }
@@ -200,10 +212,22 @@ main, .sheet { container-type: inline-size; }
 @keyframes show { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 1; } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
+/* Reactions (UI-24) */
+.react { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.react button { width: 48px; height: 48px; font-size: 28px; line-height: 48px; text-align: center; transition: transform .1s; }
+.react button:active { transform: scale(1.3); }
+/* The reveal can be longer than the phone, so these stay in reach. */
+.foot.stick { position: sticky; bottom: 0; padding-top: 4px; background: var(--mist); }
+.floating { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; max-width: 480px; margin-inline: auto; }
+.floating p { position: absolute; bottom: 150px; max-width: 34%; display: grid; justify-items: center; animation: floating 2.2s ease-out both; }
+.floating p > span:first-child { font-size: 48px; line-height: 1.1; }
+.floating b { padding: 0 8px; border-radius: 4px; background: var(--ink); color: var(--white); font-size: var(--label); font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+@keyframes floating { 0% { opacity: 0; transform: translateY(40px) scale(.5); } 12% { opacity: 1; transform: translateY(0) scale(1.15); } 20% { transform: translateY(-16px); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-45vh); } }
+
 /* Help and questions */
 .help { display: grid; gap: 24px; }
 .help section { display: grid; gap: 8px; }
-.teams { display: flex; align-items: center; gap: 8px; }
+.teams { display: flex; flex-wrap: wrap; overflow-wrap: anywhere; align-items: center; gap: 8px; }
 .people li { min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; border-bottom: var(--line); }
 .people .word { flex: 1 1 5rem; }
 dialog { width: min(480px, 100%); max-width: none; max-height: 90dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 8px 8px 0 0; background: var(--mist); color: var(--ink); overflow-y: auto; }
@@ -218,7 +242,7 @@ dialog::backdrop { background: rgb(23 21 43 / .6); }
 .screen > .timeline { max-width: none; height: 6px; margin-top: -1.5px; overflow: hidden; }
 .timeline > div { height: 100%; background: currentColor; transform-origin: left; transition: transform .5s linear; }
 .timeline.now > div { background: var(--wrong); }
-.screen.i .timeline.now { background: var(--white); }
+.timeline.now { background: var(--white); }
 
 /* Things happening (LOOK-13) */
 /* The reveal has its own timing, so it is left out. */

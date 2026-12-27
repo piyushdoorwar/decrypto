@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { HowToPlay } from './HowToPlay.tsx';
 import { useMove } from './hooks.ts';
-import { Ask, Problem, SoundSwitch, Symbol, TEAM, type Player } from './pieces.tsx';
+import { Ask, Problem, SoundSwitch, Symbol, type Player } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { Shell } from './Shell.tsx';
+import { useTeams } from './teams.tsx';
 
 type Question = { is: 'leave' } | { is: 'stop' } | { is: 'remove'; player: Player };
 
 export function Menu(play: PlayProps) {
+  const { TEAM } = useTeams();
   const { view, room, onLeave, code } = play;
   const { move, problem } = useMove(room);
   const [question, setQuestion] = useState<Question | null>(null);

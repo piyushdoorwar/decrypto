@@ -2,9 +2,10 @@ import { useState } from 'react';
 import type { Team } from '../rules.ts';
 import { cluesFor } from './GiveClues.tsx';
 import { useKept } from './hooks.ts';
-import { Coin, rival, TEAM, Ticket } from './pieces.tsx';
+import { Coin, rival, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { Shell } from './Shell.tsx';
+import { useTeams } from './teams.tsx';
 
 /** This player's private guesses at the other team's words (UI-04). Kept on this phone, for this game only. */
 export const useNotes = (code: string, words: readonly string[]) => useKept<string[]>(`notes:${code}:${words.join('-')}`, ['', '', '', '']);
@@ -27,17 +28,18 @@ export function ClueGrid({ game, side, onRound }: Pick<PlayProps, 'game'> & { si
 }
 
 export function ClueSheet(play: PlayProps) {
+  const { TEAM, OWN } = useTeams();
   const { game, team, code } = play;
   const them = rival(team);
   const [side, setSide] = useState<Team>(them);
   const [round, setRound] = useState<number | null>(null);
   const [notes, setNotes] = useNotes(code, game.words);
   const shown = game.past.find(r => r.number === round);
-  const title = `${TEAM[side]}'s clues`;
+  const title = `${OWN[side]} clues`;
   return (
     <Shell {...play} table={side} title={title}>
-      <div className="row"><h1>{title}</h1><button className="link" onClick={() => { setSide(rival(side)); setRound(null); }}>See {TEAM[rival(side)]}'s</button></div>
-      <p>{!game.past.length ? 'Clues appear here after the first reveal, sorted by number.' : side === them ? 'What word is behind each number? Tap a clue to see its round.' : `What ${TEAM[them]} knows about your words.`}</p>
+      <div className="row"><h1>{title}</h1><button className="link" onClick={() => { setSide(rival(side)); setRound(null); }}>See {OWN[rival(side)]}</button></div>
+      <p>{!game.past.length ? 'Clues appear here after the first reveal, sorted by number.' : side === them ? 'What word is behind each number? Tap a clue to see its round.' : `What ${TEAM[them]} can see of your words.`}</p>
       {game.past.length > 0 && <ClueGrid game={game} side={side} onRound={setRound} />}
       {shown && (
         <section className="part" aria-live="polite">

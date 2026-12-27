@@ -1,10 +1,14 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useMove } from './hooks.ts';
 import type { Team } from '../rules.ts';
+import { awards } from '../awards.ts';
 import { forgetRoom } from './lastRoom.ts';
-import { Coin, nameOf, Problem, rival, Symbol, TEAM, Ticket } from './pieces.tsx';
+import { Coin, list, nameOf, Problem, rival, Symbol, Ticket } from './pieces.tsx';
+import { drawResult, shareResult } from './picture.ts';
+import { ReactionBar } from './Reactions.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { ScoreBar } from './Shell.tsx';
+import { useTeams, winsText } from './teams.tsx';
 
 /** The winning team's coins rain down once (LOOK-15). */
 function Rain() {
@@ -21,14 +25,15 @@ function Rain() {
 }
 
 export function Result({ view, game, team, room, onLeave }: PlayProps) {
+  const { TEAM, OWN } = useTeams();
   const { move, busy, problem } = useMove(room);
   const { winner, reason } = game.result!;
   const host = view.hostId === view.you;
   const points = (t: Team) => view.score![t].interceptions - view.score![t].misreads;
   const loser = winner && rival(winner);
   const why = {
-    interceptions: winner && `${TEAM[winner]} intercepted two of ${TEAM[loser!]}'s codes.`,
-    misreads: winner && `${TEAM[loser!]} misread its own code twice.`,
+    interceptions: winner && `${TEAM[winner]} intercepted two of ${OWN[loser!]} codes.`,
+    misreads: winner && `${TEAM[loser!]} misread their own code twice.`,
     score: winner && `Interceptions minus misreads: ${TEAM[winner]} ${points(winner)}, ${TEAM[loser!]} ${points(loser!)}.`,
     naming: winner && `The scores were level, and ${TEAM[winner]} named more of the other team's words.`,
     draw: 'Level on points, and level on naming words.',
@@ -36,15 +41,37 @@ export function Result({ view, game, team, room, onLeave }: PlayProps) {
   }[reason];
   const words = { [team]: game.words, [rival(team)]: game.theirWords! } as Record<Team, string[]>;
 
+  const prizes = awards(game.past);
+  // Ready before the tap: phones only open the share sheet straight after one.
+  const [picture, setPicture] = useState<File | null>(null);
+  useEffect(() => {
+    let current = true;
+    void drawResult(view, words).then(file => { if (current) setPicture(file); });
+    return () => { current = false; };
+  }, []);
+
   return (
     <div className={`screen ${winner ?? ''}`}>
       {winner && <Rain />}
       <ScoreBar view={view} right="Final" />
       <main>
-        <div><h1 className="win">{winner && <Symbol team={winner} />}{winner ? `${TEAM[winner]} wins` : reason === 'draw' ? "It's a draw" : 'Game ended'}</h1><p>{why}</p></div>
+        <div><h1 className="win">{winner && <Symbol team={winner} />}{winner ? winsText(TEAM[winner]) : reason === 'draw' ? "It's a draw" : 'Game ended'}</h1><p>{why}</p></div>
+        <ReactionBar room={room} />
+        {prizes.length > 0 && (
+          <section className="part">
+            <h2 className="small">Awards</h2>
+            <Ticket className="log">
+              {prizes.map(({ title, who, about }) => (
+                <div key={title}><h3>{title}</h3><p className="word">{list(who.map(id => nameOf(view, id)))}</p>
+                  <p className="soft">{title === 'Most confusing clue' ? `"${about.clue}" fooled their own team.`
+                    : `${about.count} ${about.count === 1 ? 'code' : 'codes'} ${{ 'Code-cracker': 'intercepted', 'Clearest clues': 'their team got, and nobody intercepted', 'Open book': 'given away to the other team' }[title]}.`}</p></div>
+              ))}
+            </Ticket>
+          </section>
+        )}
         {(['m', 'i'] as const).map(t => (
           <section className="part" key={t}>
-            <h2 className="small">{TEAM[t]}'s words</h2>
+            <h2 className="small">{OWN[t]} words</h2>
             <Ticket className="words">{words[t].map((w, k) => <div key={w}><Coin digit={k + 1} team={t} /><span className="word">{w}</span></div>)}</Ticket>
           </section>
         ))}
@@ -68,6 +95,7 @@ export function Result({ view, game, team, room, onLeave }: PlayProps) {
         <Problem>{problem?.message}</Problem>
         {host ? <button className="go" disabled={busy} onClick={() => void move({ type: 'again' })}>Play again</button>
           : <p>Waiting for {nameOf(view, view.hostId)} to start another game.</p>}
+        <button className="second" disabled={!picture} onClick={() => { if (picture) void shareResult(picture, winner && TEAM[winner]); }}>Share the result</button>
         <button className="link" onClick={() => { forgetRoom(); onLeave(); }}>Leave the room</button>
       </div>
     </div>

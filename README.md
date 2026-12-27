@@ -34,6 +34,8 @@ The game can be installed from the browser as an app (`public/manifest.webmanife
 | `src/google.ts` | Sign in with Google: leaving, coming back, checking the token |
 | `src/session.ts` | The signed sign-in cookie |
 | `src/bots.ts`, `src/hints.ts` | Practice bots for the test version, and their clue ideas. `BOTS` in `cloudflare.config.ts` turns them off |
+| `src/words.ts`, `src/colours.ts`, `src/reactions.ts` | The word sets, the team colours and the reactions players can choose from |
+| `src/awards.ts` | The awards on the final screen |
 | `src/limits.ts` | Limits on new rooms and wrong codes |
 | `src/app/` | The screens, in React. Colours, type and motion live in `theme.css`, coins and tickets in `pieces.tsx`, sounds in `sound.ts` and when they play in `moments.ts` |
 | `privacy.html`, `terms.html` | The two public pages, plain HTML with no script. Update them with any change to what is collected, stored or logged |

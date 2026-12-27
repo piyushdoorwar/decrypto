@@ -1,10 +1,12 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { judge, type Team } from '../rules.ts';
 import { useMove } from './hooks.ts';
-import { Coin, nameOf, Problem, rival, Symbol, TEAM } from './pieces.tsx';
+import { Coin, nameOf, Problem, rival, Symbol } from './pieces.tsx';
+import { ReactionBar } from './Reactions.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { ScoreBar } from './Shell.tsx';
 import { buzz, play, type Sound } from './sound.ts';
+import { useTeams } from './teams.tsx';
 
 const at = (seconds: number) => ({ '--d': `${seconds}s` }) as CSSProperties;
 const TOTAL = 5600;
@@ -19,6 +21,7 @@ const outcome = (half: PlayProps['game']['past'][number]['m']) => {
 
 /** The one big moment: coins turn over one by one, then the result (UI-20). Tap to skip. */
 export function Reveal({ view, game, room }: PlayProps) {
+  const { TEAM } = useTeams();
   const [done, setDone] = useState(false);
   const { move, busy, problem } = useMove(room);
   const round = game.past[game.past.length - 1]!;
@@ -54,7 +57,8 @@ export function Reveal({ view, game, room }: PlayProps) {
           ))}</tbody>
         </table>
       </main>
-      <div className="foot late" style={at(5.1)}>
+      <div className="foot stick late" style={at(5.1)}>
+        <ReactionBar room={room} />
         <Problem>{problem?.message}</Problem>
         {host ? <button className="go" disabled={busy} onClick={() => void move({ type: 'next' })}>{next}</button>
           : <p>Waiting for {nameOf(view, view.hostId)} to go on.</p>}
@@ -64,11 +68,12 @@ export function Reveal({ view, game, room }: PlayProps) {
 }
 
 function Half({ team, round, start, view }: Pick<PlayProps, 'view'> & { team: Team; round: PlayProps['game']['past'][number]; start: number }) {
+  const { OWN } = useTeams();
   const half = round[team];
   const { decoded, intercepted } = outcome(half);
   return (
     <section className="rev">
-      <div className="row"><h2 className="who"><Symbol team={team} />{TEAM[team]}'s code</h2>
+      <div className="row"><h2 className="who"><Symbol team={team} />{OWN[team]} code</h2>
         {half.clues && <span>Clues by {half.giver === view.you ? 'you' : nameOf(view, half.giver)}</span>}</div>
       <div className="trio">
         {half.code.map((d, k) => <div key={d} style={at(start + k * STEP)}><Coin digit={d} team={team} big /></div>)}
@@ -88,6 +93,7 @@ function Half({ team, round, start, view }: Pick<PlayProps, 'view'> & { team: Te
 function Verdict({ team, code, guess, right, word, none, className, delay }: {
   team: Team; code: readonly number[]; guess: { digits: number[]; missed: boolean } | null; right: boolean; word: string; none: string; className: string; delay: number;
 }) {
+  const { TEAM } = useTeams();
   return (
     <li className={className} style={at(delay)}>
       <div>
