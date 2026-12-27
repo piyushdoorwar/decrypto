@@ -1,6 +1,6 @@
 # Decrypto: game spec
 
-Status: draft for review, 27 December 2026. Nothing here is built yet.
+Status: agreed and built, 27 December 2026. The ending was redesigned the same day, after the first real games (section 8).
 
 This is a fresh build. It replaces last year's code (`app.js`, `styles.css`, `index.html`, `decrypto-rooms/`), which is kept only in git history.
 
@@ -23,13 +23,15 @@ A clue must be clear enough for your team and vague enough for the other one.
 
 **Example.** Your words are 1 Mango, 2 Railway, 3 Moon, 4 Wedding. The code is `4-1-3`. You type "band", "summer", "tide". Your team reads 4-1-3. The other team sees only three clues, but next time a clue feels like "summer", they may guess it is a 1.
 
-**Winning.** Intercept the other team's code twice and you win. Misread your own team's code twice and you lose.
+**Points.** Cracking the other team's code earns 1 point. If a team gets its own code wrong, the other team gets 1 point.
+
+**The final.** After the last round, the teams try to name each other's four secret words, using every clue they have seen. Each word is worth 5 points. The team that is ahead goes first, and naming all four wins the game on the spot. Otherwise the other team has its turn, and the most points wins.
 
 ## 2. Decisions so far
 
 | Topic | Decision |
 |---|---|
-| Rules | Classic: words and codes are dealt by the game, and codes stay hidden from opponents |
+| Rules | Words and codes are dealt by the game, and codes stay hidden from opponents. The classic ending, two interceptions or two misreads, was dropped on 27 December 2026: it stopped the game before anyone had to work out the words, which is the fun of it |
 | Players | 4 to 8 per room, in two teams |
 | Setting | Works in one room or on a call. Clues are always typed. No chat in the game |
 | Name | Decrypto (section 12) |
@@ -51,8 +53,9 @@ A clue must be clear enough for your team and vague enough for the other one.
 | Code | Three different digits from 1 to 4, in order |
 | Clue-giver | The player who sees the code and writes the clues this round |
 | Decode | Your guess at your own team's code |
-| Intercept | Your guess at the other team's code. A correct one earns an interception |
-| Misread | Your team got its own code wrong |
+| Crack | Your guess at the other team's code. A correct one earns 1 point. Called "intercept" in the code and in some requirements here |
+| Misread | Your team got its own code wrong. The other team gets 1 point |
+| The final | After the last round, each team names the other's four words, for 5 points each |
 | Host | The player who runs the room. Plays like everyone else |
 
 Teams are **Marigold** and **Indigo** (default).
@@ -142,27 +145,28 @@ Both teams play at the same time, so nobody waits through the other team's turn.
 
 ## 8. Scoring and the end
 
-- **END-01** A correct intercept gives that team one interception.
-- **END-02** An incorrect decode gives that team one misread. A correct decode scores nothing.
-- **END-03** Both results can happen on the same code: a team can misread it while the other team intercepts it.
-- **END-04** The end is checked only after both codes in the round are scored.
-- **END-05** A team with two interceptions wins. A team with two misreads loses.
-- **END-06** The game ends after round 8 if nobody has won or lost.
-- **END-07** If END-05 does not give one clear winner, or END-06 applies, each team scores its interceptions minus its misreads. The higher score wins.
-- **END-08** If that is also level, each team gets one try at naming the other team's four words. The game then shows the real words, and each team marks the other team's answers right or wrong, so that small spelling differences do not matter. More correct words wins. If still level, it is a draw. If a team never marks and the host skips, only exact matches count.
-- **END-09** The final screen shows the winner, both teams' words, and every code and clue by round.
+- **END-01** Cracking the other team's code earns 1 point.
+- **END-02** When a team misreads its own code, the other team earns 1 point. A correct decode scores nothing.
+- **END-03** Both can happen on the same code, which then earns the other team 2 points.
+- **END-04** The host chooses 3, 4, 5 or 6 rounds in the lobby. It starts at 4. Every round is played; nothing ends the game early except the host.
+- **END-05** Then comes the final. The team with more points goes first. If they are level, the game picks at random.
+- **END-06** The team whose turn it is names the other team's four words together: everyone on the team sees and can change the same four boxes, and it is sent when one player suggests it and a teammate confirms (as RND-12). An empty box is allowed. The other team sees that they are guessing, but not what they write.
+- **END-07** Each correct word earns 5 points. Exact answers count by themselves, ignoring case, accents, spaces and a plural "s", and so does one wrong letter in a word of seven or more. The team that owns the words may accept other answers too, but cannot reject one the game accepted. If there is nothing to decide, this step is skipped.
+- **END-08** The result of the turn is shown to everyone before the game goes on. If the first team named all four words, it wins at once and the other team gets no turn. Otherwise the other team takes its turn, and then the most points wins. If the points are level, the team that named more words wins. If that is level too, it is a draw.
+- **END-08a** The real words are shown only when the game is over. If the host skips a turn, whatever is in the boxes counts. If the host skips the owners' check, only the answers the game accepted count.
+- **END-09** The final screen shows the winner and why, how each team's points add up from the rounds and the words, both teams' words, and every code and clue by round.
 - **END-10** It also gives up to four awards, worked out from the game: **Code-cracker** (put in the most correct intercepts), **Clearest clues** (most codes their team decoded and nobody intercepted), **Most confusing clue** (their own team got that number wrong) and **Open book** (codes intercepted most often). An award is left out if nobody earned it or more than two people tie.
 - **END-11** "Share the result" makes a picture with the winner, the score and both teams' words, and opens the phone's share sheet, which includes WhatsApp. Where that is not possible the picture is downloaded. It is drawn on the phone, sent nowhere by us, and shows no players' names.
 
 Worked examples for testing:
 
-| After the round | Marigold | Indigo | Result |
-|---|---|---|---|
-| A | 2 interceptions, 0 misreads | 1 interception, 1 misread | Marigold wins |
-| B | 0 interceptions, 2 misreads | 0 interceptions, 0 misreads | Indigo wins |
-| C | 2 interceptions, 1 misread | 2 interceptions, 0 misreads | Indigo wins, 2 to 1 on END-07 |
-| D | 2 interceptions, 2 misreads | 0 interceptions, 1 misread | Marigold wins, 0 to -1 on END-07 |
-| E, round 8 | 1 interception, 1 misread | 1 interception, 1 misread | Level, so name the words |
+| | Points from rounds | First to guess | Named | Result |
+|---|---|---|---|---|
+| A | Marigold 2, Indigo 1 | Marigold | Marigold 4 | Marigold wins at once |
+| B | Marigold 2, Indigo 1 | Marigold | Marigold 1, Indigo 2 | Indigo wins, 11 to 7 |
+| C | Marigold 3, Indigo 0 | Marigold | Marigold 2, Indigo 2 | Marigold wins, 13 to 10 |
+| D | Marigold 0, Indigo 5 | Indigo | Indigo 0, Marigold 1 | Level at 5, and Marigold wins by naming more words |
+| E | Marigold 1, Indigo 1 | Random | One each | Draw, 6 to 6 |
 
 ## 9. When phones drop out
 
@@ -208,6 +212,7 @@ Three objects make up the whole interface:
 | Wrong | `#B3261E` | Misread, always with a word |
 
 - **LOOK-20** The game's icon is a keyhole split down the middle, half on marigold and half on indigo: one secret, two teams. It is not a coin (LOOK-03). It is the browser and app icon, and sits beside the name on the home screen.
+- **LOOK-22** Someone who opens the game signed out first sees a short opening, like the start of a film: number coins turn over in the dark, the two halves of the keyhole slide in and lock together, the name is decoded letter by letter, and the view passes through the keyhole into the game. It lasts under 4 seconds, a tap skips it, and it plays once per visit. It is not shown to anyone signed in, to someone coming back from Google, or where reduced motion is set. Browsers allow no sound before the first tap, so it is silent.
 - **LOOK-04** These are the only colours. Every text pairing above has been calculated at 5.9 to 1 or better, over the 4.5 to 1 accessibility minimum. Marigold text on white is not allowed, because it measures only 2 to 1.
 - **LOOK-21** Teams may also choose (TEAM-02) Plum `#7A2673` with white text, Sky `#7CC8F2` with ink text, or Pink `#F59ABF` with ink text. Each team's table, coins and ticket stub take its colour. The same accessibility minimum applies and is tested.
 - **LOOK-05** Colours are flat. One theme only, with no separate dark mode in the first version (default).
@@ -351,6 +356,7 @@ The sketches show order and emphasis, not final artwork.
 - **UI-26** In the lobby, everything lines up with the two tickets. Below them come two equal buttons, "Add a practice bot" and "Shuffle teams", then the settings, then the main button with "Invite more players" as a full-width second button.
 - **UI-27** The reveal says who did what. It opens with one sentence for the round, such as "Marigold intercepted Indigo's code" or "Nobody scored". Each guess names the people behind it, meaning whoever chose the numbers and whoever confirmed them, and says what it changed: an interception, a misread or nothing. The headline waits for the coins, so it spoils nothing.
 - **UI-28** The same people and results are listed for every past round, when a round is opened under Clues and on the final screen.
+- **UI-29** Every step explains itself. A line under the top bar shows where the game is: Clues, Guess, Reveal, and the final. The first screen of a game says in three lines how it is won. The final says who goes, what a word is worth, and what happens if they name all four.
 - **UI-24** After the coins have turned, and on the final screen, each player can tap one of six reactions: 😂 👏 🤯 🔥 😭 🤦. It floats up on every player's screen with their name for about two seconds. Reactions are not stored, and one player can send at most three a second.
 
 ### 10.8 Motion and sound
@@ -494,7 +500,6 @@ Target: ready to play on 31 December 2026, with a full trial game on real phones
 
 - Swapping the dealt words (SET-04)
 - Private notes (UI-04)
-- Naming the words as a tie-break (END-08). A level game would be a draw until then
 - Moving a seat between devices (AUTH-07). The second device would be refused instead
 
 **Not planned:** in-game chat or voice, spectators, player statistics, more than two teams, and computer players beyond the practice bots of the test version.
