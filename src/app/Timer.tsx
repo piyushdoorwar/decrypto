@@ -7,7 +7,7 @@ import type { Room } from './useRoom.ts';
 
 const SOON = 30;
 const NOW = 10;
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 /** Time running out, in three stages (LOOK-19). `line` is the shrinking line; otherwise it is the clock. */
 function useLeft(view: View, room: Room) {

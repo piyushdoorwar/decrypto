@@ -32,6 +32,17 @@ export function useNow(offset: number): number {
   return now;
 }
 
+/** False for a moment after `key` changes, so a button that has just changed its meaning cannot be tapped by accident (UI-31). */
+export function useSettled(key: string, atOnce: boolean): boolean {
+  const [known, setKnown] = useState(atOnce ? key : null);
+  useEffect(() => {
+    if (known === key) return;
+    const timer = setTimeout(() => setKnown(key), 1000);
+    return () => clearTimeout(timer);
+  }, [key, known]);
+  return known === key;
+}
+
 /** Sends a move, blocks repeated taps, and keeps the reason if it was refused. */
 export function useMove(room: Room) {
   const [busy, setBusy] = useState(false);
@@ -51,7 +62,8 @@ export function useMove(room: Room) {
       setBusy(false);
     }
   }, [room.send]);
-  return { move, busy, problem };
+  const clear = useCallback(() => setProblem(null), []);
+  return { move, busy, problem, clear };
 }
 
 /** Keeps the screen on during a game, where the browser allows it (UI-09). */

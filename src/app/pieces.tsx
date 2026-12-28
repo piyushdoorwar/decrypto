@@ -1,5 +1,5 @@
 // The objects everything is made of (spec 10.1): coins for digits, tickets for printed things.
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Team, View } from '../rules.ts';
 import { useSound } from './sound.ts';
 
@@ -12,6 +12,11 @@ export function Coin({ digit, team, big = false }: { digit: number; team?: Team;
       {digit > 0 && <span>{digit}</span>}
     </span>
   );
+}
+
+/** A word or clue that gets smaller, rather than breaking, where space is short (UI-35). */
+export function Fit({ children }: { children: string }) {
+  return <span className="word fit" style={{ '--n': Math.max(5, ...children.split(/[\s-]/).map(part => [...part].length)) } as CSSProperties}>{children}</span>;
 }
 
 export function Ticket({ className = '', children }: { className?: string; children: ReactNode }) {
@@ -60,7 +65,7 @@ export function SoundSwitch() {
   const [on, setOn] = useSound();
   return (
     <div className="row setting">
-      <span id="sound">Sound on this phone</span>
+      <span id="sound">Sound on this device</span>
       <button className="switch" role="switch" aria-checked={on} aria-labelledby="sound" onClick={() => setOn(!on)}><span>{on ? 'On' : 'Off'}</span><i /></button>
     </div>
   );
@@ -83,11 +88,18 @@ export function Ask({ title, text, yes, onYes, onClose }: { title: string; text:
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  useEffect(() => {
+    const d = ref.current!;
+    if (!d.open) d.showModal();
+    // Browsers go to the first button, which in a long text is at the end (UI-34).
+    d.querySelector<HTMLElement>('#sheet-title')!.focus({ preventScroll: true });
+    d.scrollTop = 0;
+    return () => d.close();
+  }, []);
   return (
     <dialog ref={ref} aria-labelledby="sheet-title" onCancel={e => { e.preventDefault(); onClose(); }}
       onClick={e => { if (e.target === ref.current) onClose(); }}>
-      <div className="sheet"><h2 id="sheet-title">{title}</h2>{children}</div>
+      <div className="sheet"><h2 id="sheet-title" tabIndex={-1}>{title}</h2>{children}</div>
     </dialog>
   );
 }

@@ -32,7 +32,7 @@ const BURST_MS = 10_000;
 /** Actions a phone may send. Joining and dropping out come from the connection itself. */
 const FROM_PHONE: ReadonlySet<string> = new Set<Action['type']>([
   'leave', 'setTeam', 'setLook', 'setPack', 'addBot', 'shuffle', 'setMinutes', 'setRounds', 'remove', 'start', 'swapWords', 'ready', 'begin', 'sendClues', 'draft', 'lock',
-  'skip', 'replaceGiver', 'readResult', 'next', 'reviseGuess', 'draftWord', 'nameWords', 'reviseWords', 'mark', 'stop', 'again',
+  'skip', 'replaceGiver', 'readResult', 'next', 'reviseGuess', 'holdWord', 'draftWord', 'nameWords', 'reviseWords', 'mark', 'stop', 'again',
 ]);
 
 /**
@@ -69,12 +69,13 @@ export class Room extends DurableObject<Env> {
     return true;
   }
 
-  /** ROOM-14: what someone signed in may know before joining. Numbers only, never names. */
+  /** ROOM-14: what someone signed in may know before joining. Numbers, and the host's name. */
   peek(id: string): Peek | null {
     if (!this.saved) return null;
-    const { players, phase } = this.saved.state;
+    const { players, phase, hostId } = this.saved.state;
     const seated = players.some(p => p.id === id);
     return {
+      host: players.find(p => p.id === hostId && p.id !== id)?.name ?? null,
       people: players.filter(p => !p.bot && p.goneAt === null && p.id !== id).length,
       bots: players.filter(p => p.bot).length,
       playing: phase !== 'lobby' && phase !== 'over',

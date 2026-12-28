@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { COLOUR_KEYS, COLOURS } from '../colours.ts';
 import { MAX_TEAM_NAME, type Minutes, type Rounds, type Team } from '../rules.ts';
 import { PACK_KEYS, PACKS } from '../words.ts';
-import { HowToPlay } from './HowToPlay.tsx';
 import { useMove } from './hooks.ts';
 import { forgetRoom } from './lastRoom.ts';
 import { Problem, Sheet, SoundSwitch, Symbol, Ticket, rival, type Player } from './pieces.tsx';
@@ -11,13 +10,12 @@ import { useTeams } from './teams.tsx';
 
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
 
-export function Lobby({ code, room, view, onLeave }: ScreenProps) {
+export function Lobby({ code, room, view, onLeave, onRules }: ScreenProps & { onRules: () => void }) {
   const { TEAM } = useTeams();
   const { move, busy, problem } = useMove(room);
   const [chosen, setChosen] = useState<string | null>(null);
   const [editing, setEditing] = useState<Team | null>(null);
   const [copied, setCopied] = useState(false);
-  const [rules, setRules] = useState(false);
   const host = view.hostId === view.you;
   const hostName = view.players.find(p => p.id === view.hostId)?.name ?? 'the host';
   const player = view.players.find(p => p.id === chosen);
@@ -75,7 +73,7 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
             {change.before === change.name ? `${change.by} changed ${change.name}’s colour.` : `${change.by} changed ${change.before} to ${change.name}.`}
           </p>)}
         </div>
-        <button className="link" onClick={() => setRules(true)}>How to play</button>
+        <button className="link" onClick={onRules}>How to play</button>
         <div>
           <p className="lab">{COUNT[view.players.length]} {view.players.length === 1 ? 'player' : 'players'}</p>
           {host && (
@@ -103,7 +101,7 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
               ))}
             </div>
           ) : <p>{view.minutes || 'No timer'}</p>}
-          <p className="lab">The timer runs during clues, code guesses and final answers or checks. When it runs out, the game shows who’s still working.</p>
+          <p className="lab">The timer runs during clues, code guesses and final answers or checks. When it runs out, nobody is cut off, but the host can move on a minute later.</p>
         </div>
         <div>
           <p className="lab" id="pack">Words</p>
@@ -126,7 +124,6 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
         {host && !view.startProblem ? <button className="go" disabled={busy} onClick={() => void move({ type: 'start' })}>Start the game</button>
           : <button className="go" onClick={() => void invite()}>{view.startProblem ? 'Invite players' : 'Invite more players'}</button>}
       </div>
-      {rules && <Sheet title="How to play" onClose={() => setRules(false)}><HowToPlay /><button className="go" onClick={() => setRules(false)}>Back to the lobby</button></Sheet>}
       {editing && <EditTeam key={editing} team={editing} view={view} room={room} onClose={() => setEditing(null)} />}
       {player && player.team && (
         <Sheet title={player.id === view.you ? 'Your seat' : player.name} onClose={() => setChosen(null)}>
@@ -155,7 +152,8 @@ function EditTeam({ team, view, room, onClose }: Pick<ScreenProps, 'view' | 'roo
       <form className="sheet-form" onSubmit={save}>
         <div>
           <label htmlFor="team-name">Team name</label>
-          <input id="team-name" className="field" value={name} maxLength={MAX_TEAM_NAME} autoComplete="off" placeholder={COLOURS[colour].name} onChange={e => setName(e.target.value)} />
+          <input id="team-name" className="field" value={name} maxLength={MAX_TEAM_NAME} autoComplete="off" placeholder={COLOURS[colour].name} aria-describedby="team-name-size" onChange={e => setName(e.target.value)} />
+          <p id="team-name-size" className="lab">{name.length === MAX_TEAM_NAME ? `That is the most: ${MAX_TEAM_NAME} letters` : `Up to ${MAX_TEAM_NAME} letters`}</p>
         </div>
         <div className="swatches" role="group" aria-label="Colour">
           {COLOUR_KEYS.map(k => (

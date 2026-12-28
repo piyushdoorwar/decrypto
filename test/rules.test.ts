@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import { HOLD_TIME,
   act, clueError, decide, endsAt, newRoom, sameWord, nextTick, skipAt, startProblem, tick, upgrade, view,
   type Action, type GuessKind, type State, type Team,
 } from '../src/rules.ts';
@@ -347,6 +347,7 @@ test('RND-12 a suggestion needs a second player and can only be changed by expli
   t.fails(two, { type: 'draft', kind: 'decode', digits: [1, 2, 4] }, /already suggested/);
   t.fails(two, { type: 'lock', kind: 'decode', digits: [1, 2, 4], confirm: true }, /already suggested/);
   t.do(two, { type: 'reviseGuess', kind: 'decode', digits: [1, 2, 3], proposedBy: one });
+  assert.deepEqual(t.see(one).game!.live!.decode!.reopened, { by: two, from: one, digits: [1, 2, 3] }, 'the team is told what was suggested, and who reopened it');
   t.fails(two, { type: 'lock', kind: 'decode', digits: [1, 2, 3], confirm: true }, /suggestion changed/);
   t.do(two, { type: 'draft', kind: 'decode', digits: [1, 2, 4], previous: [1, 2, 3] });
   t.fails(one, { type: 'draft', kind: 'decode', digits: [1, 3, 2], previous: [1, 2, 3] }, /changed the numbers/);
@@ -459,7 +460,7 @@ test('END-06 a team fills in the words together, and the other team never sees t
   const [a, b, c] = t.team('m') as [string, string, string];
   const [x] = t.team('i') as [string];
   t.do(a, { type: 'draftWord', index: 0, text: ' Moon ' }).do(b, { type: 'draftWord', index: 2, text: 'Kite' });
-  assert.deepEqual(t.see(c).game!.final!.draft, { words: ['Moon', '', 'Kite', ''], proposedBy: null });
+  assert.deepEqual(t.see(c).game!.final!.draft, { words: ['Moon', '', 'Kite', ''], proposedBy: null, by: [a, null, b, null], holds: {} });
   assert.equal(t.see(x).game!.final!.draft, null);
   assert.ok(!JSON.stringify(t.see(x)).includes('Kite'));
   t.fails(x, { type: 'draftWord', index: 0, text: 'no' }, /other team's turn/);
@@ -476,6 +477,26 @@ test('END-06 a team fills in the words together, and the other team never sees t
   const lone = new Table().toFinal(1);
   lone.do('c', { type: 'disconnect' }).do('a', { type: 'nameWords', words });
   assert.notEqual(lone.state.phase, 'naming', 'a player alone sends alone');
+});
+
+test('END-06 one player writes in a box at a time, so nobody loses a word', () => {
+  const t = new Table([...'abcdef']).toFinal(1);
+  const [a, b, c] = t.team('m') as [string, string, string];
+  t.do(a, { type: 'holdWord', index: 0 }).do(a, { type: 'draftWord', index: 0, text: 'necklace' });
+  t.fails(b, { type: 'holdWord', index: 0 }, /is writing in that box/);
+  t.fails(b, { type: 'draftWord', index: 0, text: 'chain' }, /is writing in that box/);
+  assert.equal(t.see(b).game!.final!.draft!.words[0], 'necklace');
+  t.do(b, { type: 'holdWord', index: 1 }).do(b, { type: 'draftWord', index: 1, text: 'Drum' }); // another box is free
+  t.do(a, { type: 'holdWord', index: null }).do(b, { type: 'holdWord', index: 0 });
+  t.fails(a, { type: 'draftWord', index: 0, text: 'chain' }, /is writing in that box/);
+  t.wait(5000).do(b, { type: 'draftWord', index: 0, text: 'Bead' }).wait(5000);
+  t.fails(a, { type: 'holdWord', index: 0 }, /is writing in that box/); // writing keeps it
+  t.wait(HOLD_TIME).do(a, { type: 'holdWord', index: 0 }); // but stopping frees it
+  t.do(a, { type: 'disconnect' }).do(c, { type: 'holdWord', index: 0 }); // and so does dropping out
+  t.do(c, { type: 'draftWord', index: 0, text: 'mine', onlyIfEmpty: true }).do(c, { type: 'draftWord', index: 3, text: 'note', onlyIfEmpty: true });
+  assert.deepEqual(t.see(c).game!.final!.draft!.words, ['Bead', 'Drum', '', 'note'], 'notes fill only empty boxes');
+  assert.deepEqual(t.see(c).game!.final!.draft!.by, [b, b, null, c]);
+  t.fails(t.team('i')[0]!, { type: 'holdWord', index: 0 }, /other team's turn/);
 });
 
 test('END-07 the game accepts near spellings, and the owners can only add to that', () => {
@@ -495,10 +516,13 @@ test('END-07 the game accepts near spellings, and the owners can only add to tha
 });
 
 test('END-08 the worked examples in the spec', () => {
-  const sweep = new Table().toFinal(2, 1).name(4);
-  assert.deepEqual(sweep.game.result, { winner: 'm', reason: 'sweep' });
-  assert.equal(sweep.game.teams.i.answers, null, 'the other team gets no turn');
-  assert.deepEqual(sweep.see('b').game!.theirWords, sweep.game.teams.m.words);
+  const all = new Table().toFinal(2, 1).name(4);
+  assert.deepEqual([all.state.phase, all.game.final!.turn], ['naming', 'i'], 'four words do not end the game');
+  all.name(4);
+  assert.deepEqual([all.game.result, all.see('a').score!.m.points, all.see('a').score!.i.points], [{ winner: 'm', reason: 'points' }, 22, 21]);
+  assert.deepEqual(all.see('b').game!.theirWords, all.game.teams.m.words);
+  const f = new Table().toFinal(1, 2).name(4).name(0);
+  assert.deepEqual([f.game.result, f.see('a').score!.m.points, f.see('a').score!.i.points], [{ winner: 'i', reason: 'points' }, 1, 22]);
   const b = new Table().toFinal(2, 1).name(1);
   assert.equal(b.game.final!.turn, 'i');
   b.name(2);
@@ -507,7 +531,6 @@ test('END-08 the worked examples in the spec', () => {
   assert.deepEqual([c.game.result, c.see('a').score!.m.points, c.see('a').score!.i.points], [{ winner: 'm', reason: 'points' }, 13, 10]);
   assert.deepEqual(decide({ points: 5, words: 1 }, { points: 5, words: 0 }), { winner: 'm', reason: 'words' });
   assert.deepEqual(decide({ points: 6, words: 1 }, { points: 6, words: 1 }), { winner: null, reason: 'draw' });
-  // Four words in the second turn win on points, not at once.
   const second = new Table().toFinal(1).name(3).name(4);
   assert.deepEqual(second.game.result, { winner: 'i', reason: 'points' });
 });
@@ -710,7 +733,7 @@ test('A room saved by an earlier version still opens, and an old game goes back 
 });
 
 test('END-10 awards come from what happened, and ties of more than two are left out', () => {
-  const guess = (digits: number[], by = 'x', missed = false) => ({ digits, by, missed, confirmedBy: null });
+  const guess = (digits: number[], by = 'x', missed = false) => ({ digits, by, missed, confirmedBy: null, away: [] });
   const half = (giver: string, clues: string[] | null, decode: ReturnType<typeof guess>, intercept: ReturnType<typeof guess> | null) => ({ giver, code: [1, 2, 3], clues, decode, intercept });
   const ok = [1, 2, 3];
   const past = [
@@ -720,9 +743,9 @@ test('END-10 awards come from what happened, and ties of more than two are left 
   ];
   assert.deepEqual(awards(past), [
     { title: 'Code-cracker', who: ['a'], about: { count: 1 } },
-    { title: 'Clearest clues', who: ['a'], about: { count: 2 } },
+    { title: 'Clearest clues', who: ['a'], about: { count: 1 } }, // round 1 does not count
     { title: 'Most confusing clue', who: ['c'], about: { clue: 'v' } }, // both teams got it wrong
-    { title: 'Open book', who: ['d'], about: { count: 1 } },
+    { title: 'Most often cracked', who: ['d'], about: { count: 1 } },
   ]);
   assert.deepEqual(awards([]), []);
   const tie = ['a', 'b', 'c'].map((id, k) => ({ number: k, m: half(id, ['1', '2', '3'], guess(ok), null), i: half('z', null, guess(ok, 'x', true), null) }));
@@ -740,4 +763,17 @@ test('UI-27 the reveal knows who chose each guess and who confirmed it', () => {
   const pair = new Table().begin().clues();
   for (const x of ['m', 'i'] as const) pair.lock(x, 'decode', [1, 2, 3]);
   assert.deepEqual([pair.see('a').game!.past[0]!.m.decode!.by, pair.see('a').game!.past[0]!.m.decode!.confirmedBy], [pair.guesser('m'), null], 'alone, nobody confirms');
+});
+
+test('RND-12 a guess locked alone says who was away', () => {
+  const t = new Table().begin().play().next().clues();
+  t.do('c', { type: 'disconnect' }).do('a', { type: 'lock', kind: 'intercept', digits: [1, 2, 3] });
+  assert.deepEqual([t.see('a').game!.live!.intercept!.lockedBy, t.see('a').game!.live!.intercept!.away], ['a', ['c']]);
+});
+
+test('RND-11 two taps at the same moment are not blamed on the numbers', () => {
+  const t = new Table([...'abcdef']).begin().clues();
+  const [one, two] = t.team('m').filter(id => id !== t.giver('m')) as [string, string];
+  t.do(one, { type: 'draft', kind: 'decode', digits: [1, 0, 0], previous: [0, 0, 0] });
+  t.fails(two, { type: 'draft', kind: 'decode', digits: [1, 1, 0], previous: [0, 0, 0] }, /at the same time/);
 });

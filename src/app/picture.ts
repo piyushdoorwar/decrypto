@@ -66,15 +66,15 @@ export async function drawResult(view: View, words: Record<Team, readonly string
   return blob && new File([blob], 'decrypto-result.png', { type: 'image/png' });
 }
 
-/** The phone's share sheet, or a download where there is none. */
-export async function shareResult(file: File, winner: string | null) {
+/** The phone's share sheet, or a download where there is none. Says whether the picture was saved. */
+export async function shareResult(file: File, winner: string | null): Promise<boolean> {
   const words = winner ? `${winsText(winner)} at Decrypto` : 'Our game of Decrypto';
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], text: `${words}. ${location.origin}` });
-      return;
+      return false;
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return; // they changed their mind
+      if (error instanceof DOMException && error.name === 'AbortError') return false; // they changed their mind
     }
   }
   const link = document.createElement('a');
@@ -82,4 +82,5 @@ export async function shareResult(file: File, winner: string | null) {
   link.download = file.name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  return true;
 }

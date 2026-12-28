@@ -12,6 +12,12 @@ export function crew(view: View, guess: Guessed): string {
   return list(people.map(id => nameOf(view, id)));
 }
 
+/** RND-12: why one person decided alone, when someone could have confirmed. */
+export function absent(view: View, guess: Guessed): string {
+  const away = guess && !guess.missed ? guess.away : [];
+  return away.length ? `. ${list(away.map(id => nameOf(view, id)))} ${away.length === 1 && away[0] !== view.you ? 'was' : 'were'} away` : '';
+}
+
 export function outcome(half: Past['m']) {
   const right = (g: Guessed) => !!g && !g.missed && g.digits.every((d, k) => d === half.code[k]);
   return { decoded: right(half.decode), intercepted: right(half.intercept) };
@@ -24,7 +30,7 @@ export function useHeadline(round: Past): string {
     const { decoded, intercepted } = outcome(round[t]);
     return [
       ...(intercepted ? [`${TEAM[other(t)]} cracked ${OWN[t]} code.`] : []),
-      ...(decoded ? [] : [`${TEAM[t]} misread their own code.`]),
+      ...(decoded ? [] : [`${TEAM[t]} got their own code wrong.`]),
     ];
   });
   return said.join(' ') || 'Both codes were safe. No points.';
@@ -36,7 +42,7 @@ export function Story({ round, team, view }: { round: Past; team: Team; view: Vi
   const half = round[team];
   const { decoded, intercepted } = outcome(half);
   const by = (guess: Guessed) => { const names = crew(view, guess); return names ? ` by ${guess?.by === view.you || guess?.confirmedBy === view.you ? names.replace(/^You/, 'you') : names}` : ''; };
-  if (!half.clues) return <span className="story">{nameOf(view, half.giver)} sent no clues, so it was a misread.</span>;
+  if (!half.clues) return <span className="story">{nameOf(view, half.giver)} sent no clues, so the other team got the point.</span>;
   return (
     <span className="story">
       Clues by {half.giver === view.you ? 'you' : nameOf(view, half.giver)}.{' '}

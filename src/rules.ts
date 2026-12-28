@@ -8,8 +8,8 @@ export type Team = 'm' | 'i';
 export type Phase = 'lobby' | 'words' | 'clues' | 'guess' | 'reveal' | 'naming' | 'marking' | 'named' | 'over';
 export type Minutes = 0 | 1 | 2 | 3;
 export type GuessKind = 'decode' | 'intercept';
-/** `sweep` is all four words in the first turn, and `words` is level on points but more words named (END-08). */
-export type EndReason = 'sweep' | 'points' | 'words' | 'draw' | 'stopped';
+/** `words` is level on points but more words named (END-08). */
+export type EndReason = 'points' | 'words' | 'draw' | 'stopped';
 export type Rounds = 3 | 4 | 5 | 6;
 
 export interface Player {
@@ -28,9 +28,12 @@ export interface Guess {
   digits: number[];
   editedBy: string | null;
   proposedBy: string | null;
-  revisedBy?: string;
+  /** RND-12: the suggestion that was reopened, and by whom. */
+  reopened?: { by: string; from: string; digits: number[] };
   /** Whoever made it final. Missing in rooms saved before this was recorded. */
   lockedBy?: string;
+  /** RND-12: who could have confirmed, had they not been away. */
+  away?: string[];
   locked: boolean;
   /** Skipped by the host, or there was nothing to guess. */
   missed: boolean;
@@ -51,6 +54,15 @@ export interface Round {
   scored: boolean;
 }
 
+export interface Draft {
+  words: string[];
+  proposedBy: string | null;
+  /** Who wrote what is in each box. */
+  by?: (string | null)[];
+  /** The box each player is writing in. One player to a box, and only while `writes` says so. */
+  holds?: Record<string, { index: number; at: number }>;
+}
+
 export interface TeamState {
   order: string[];
   words: string[];
@@ -61,7 +73,7 @@ export interface TeamState {
   misreads: number;
   usedCodes: string[];
   /** The four boxes this team fills in together in the final (END-06). */
-  draft: { words: string[]; proposedBy: string | null };
+  draft: Draft;
   /** This team's final answers for the other team's words. */
   answers: string[] | null;
   /** Which of those answers count. */
@@ -124,7 +136,8 @@ export type Action =
   | { type: 'replaceGiver'; team: Team }
   | { type: 'readResult'; phase: 'reveal' | 'named'; round: number; turn: Team | null }
   | { type: 'next'; force?: boolean }
-  | { type: 'draftWord'; index: number; text: string }
+  | { type: 'holdWord'; index: number | null }
+  | { type: 'draftWord'; index: number; text: string; onlyIfEmpty?: boolean }
   | { type: 'nameWords'; words: string[]; previous?: string[]; confirm?: boolean }
   | { type: 'reviseWords'; words: string[]; proposedBy: string }
   | { type: 'mark'; marks: boolean[] }
@@ -138,8 +151,8 @@ export interface Env {
   words: readonly string[];
 }
 
-/** What someone signed in may know about a room before joining it (ROOM-14). `people` leaves them out. */
-export interface Peek { people: number; bots: number; playing: boolean; full: boolean; seated: boolean }
+/** What someone signed in may know about a room before joining it (ROOM-14). `people` leaves them out, and `host` is null if it is theirs. */
+export interface Peek { host: string | null; people: number; bots: number; playing: boolean; full: boolean; seated: boolean }
 
 export const MAX_PLAYERS = 8;
 export const MAX_TEAM = 4;
@@ -162,6 +175,8 @@ export const HOST_GRACE_LOBBY = 5 * MINUTE;
 export const SKIP_AFTER_TIME = MINUTE;
 export const SKIP_NO_TIMER = 3 * MINUTE;
 export const RESULT_WAIT = MINUTE;
+/** END-06: how long a box stays with someone who has stopped writing. */
+export const HOLD_TIME = 8 * SECOND;
 
 /** A move that is not allowed. `message` is shown to the player. */
 export class RuleError extends Error {
@@ -348,6 +363,12 @@ function startGame(s: State, env: Env) {
 
 // ---------- who may guess ----------
 
+/** END-06: the box this player is writing in right now, or null. */
+export function writes(draft: Pick<Draft, 'holds'>, p: Pick<Player, 'id' | 'goneAt'>, now: number): number | null {
+  const hold = draft.holds?.[p.id];
+  return hold && p.goneAt === null && now - hold.at < HOLD_TIME ? hold.index : null;
+}
+
 /** The half that a team's guess belongs to: its own for a decode, the other team's for an intercept. */
 const halfFor = (r: Round, team: Team, kind: GuessKind) => r.halves[kind === 'decode' ? team : other(team)];
 
@@ -472,8 +493,7 @@ function afterTurn(s: State, now: number) {
   if (turn !== first) {
     const { winner, reason } = decide(total(g, 'm'), total(g, 'i'));
     finish(s, winner, reason, now);
-  } else if (count(g.teams[first].marks) === 4) finish(s, first, 'sweep', now);
-  else {
+  } else {
     g.final!.turn = other(first);
     setPhase(s, 'naming', now);
   }
@@ -778,18 +798,21 @@ function apply(s: State, id: string, a: Action, env: Env) {
       const guess = halfFor(r, t, a.kind)[a.kind];
       need(guess, 'There is no intercepting in round 1.');
       need(!settled(guess), 'That guess is already locked.');
+      // Before anything else, or two taps at once would be blamed on whoever came second.
+      if (a.type !== 'reviseGuess' && a.previous !== undefined) {
+        need(Array.isArray(a.previous) && sameCode(a.previous, guess.digits), 'A teammate changed the numbers at the same time. Check them.');
+      }
       const digits = readDigits(a.digits, a.type === 'lock');
       const changed = !sameCode(digits, guess.digits);
       const suggested = guess.proposedBy;
       if (a.type === 'reviseGuess') {
         need(suggested && suggested === a.proposedBy && !changed, 'The suggestion changed. Check the latest guess.');
         guess.proposedBy = null;
-        guess.revisedBy = id;
+        guess.reopened = { by: id, from: suggested, digits };
         return;
       }
-      if (a.previous !== undefined) need(Array.isArray(a.previous) && sameCode(a.previous, guess.digits), 'A teammate changed the numbers. Check the latest guess.');
       if (suggested) {
-        need(a.type === 'lock' && a.confirm !== false && !changed, 'A guess is already suggested. Confirm it or choose to revise it.');
+        need(a.type === 'lock' && a.confirm !== false && !changed, 'A guess is already suggested. Confirm it or change it.');
       } else if (a.type === 'lock') {
         need(!a.confirm, 'That suggestion changed. Check the latest guess.');
       }
@@ -802,10 +825,13 @@ function apply(s: State, id: string, a: Action, env: Env) {
       if (alone || (guess.proposedBy && guess.proposedBy !== id)) {
         guess.locked = true;
         guess.lockedBy = id;
+        guess.away = guess.proposedBy && guess.proposedBy !== id ? []
+          : members(s, t).filter(x => x.id !== id && !connected(x) && mayGuess(r, x, a.kind)).map(x => x.id);
         guess.proposedBy ??= id;
         afterGuess(s, now);
       } else {
         guess.proposedBy = id;
+        guess.reopened = undefined;
       }
       return;
     }
@@ -858,6 +884,7 @@ function apply(s: State, id: string, a: Action, env: Env) {
       return;
     }
 
+    case 'holdWord':
     case 'draftWord':
     case 'reviseWords':
     case 'nameWords': {
@@ -866,12 +893,20 @@ function apply(s: State, id: string, a: Action, env: Env) {
       const t = myTeam();
       need(g!.final!.turn === t, 'It is the other team\'s turn.');
       const { draft } = g!.teams[t];
-      if (a.type === 'draftWord') {
-        need(Number.isInteger(a.index) && a.index >= 0 && a.index < 4, 'Choose one of the four words.');
-        const text = cleanText(a.text, 40);
-        if (draft.words[a.index] === text) return;
-        need(!draft.proposedBy, 'Answers are already suggested. Confirm them or choose to revise them.');
-        draft.words[a.index] = text;
+      if (a.type === 'holdWord' || a.type === 'draftWord') {
+        const holds = draft.holds ??= {};
+        if (a.type === 'holdWord' && a.index === null) { delete holds[id]; return; }
+        const index = a.index!;
+        need(Number.isInteger(index) && index >= 0 && index < 4, 'Choose one of the four words.');
+        const text = a.type === 'draftWord' ? cleanText(a.text, 40) : null;
+        if (text !== null && draft.words[index] === text) { if (holds[id]) holds[id] = { index, at: now }; return; }
+        need(!draft.proposedBy, 'Answers are already suggested. Confirm them or change them.');
+        const writer = s.players.find(x => x.id !== id && writes(draft, x, now) === index);
+        need(!writer, `${writer?.name} is writing in that box.`);
+        if (text === null || holds[id]) holds[id] = { index, at: now };
+        if (text === null || (a.type === 'draftWord' && a.onlyIfEmpty && draft.words[index])) return;
+        draft.words[index] = text;
+        (draft.by ??= [null, null, null, null])[index] = text ? id : null;
         return;
       }
       need(Array.isArray(a.words) && a.words.length === 4, 'Name four words. Leave one empty if you are not sure.');
@@ -883,7 +918,7 @@ function apply(s: State, id: string, a: Action, env: Env) {
         return;
       }
       if (draft.proposedBy) {
-        need(a.confirm !== false && !changed, 'Answers are already suggested. Confirm them or choose to revise them.');
+        need(a.confirm !== false && !changed, 'Answers are already suggested. Confirm them or change them.');
       } else {
         need(!a.confirm, 'That suggestion changed. Check the latest answers.');
         if (a.previous !== undefined) {
@@ -891,8 +926,10 @@ function apply(s: State, id: string, a: Action, env: Env) {
           need(Array.isArray(previous) && previous.length === 4 &&
             draft.words.every((word, k) => word === previous[k] || word === words[k]), 'A teammate changed the answers. Check the latest words.');
         }
+        words.forEach((w, k) => { if (w !== draft.words[k]) (draft.by ??= [null, null, null, null])[k] = w ? id : null; });
         draft.words = words;
       }
+      draft.holds = {};
       const alone = members(s, t).filter(connected).every(p => p.id === id);
       if (alone || (draft.proposedBy && draft.proposedBy !== id)) sendAnswers(s, now);
       else draft.proposedBy = id;
@@ -960,6 +997,7 @@ const publicPlayer = (p: Player) => ({ id: p.id, name: p.name, team: p.team, con
 const openGuess = (x: Guess | null) => x && {
   digits: x.digits, missed: x.missed, by: x.editedBy,
   confirmedBy: x.lockedBy && x.lockedBy !== x.editedBy ? x.lockedBy : null,
+  away: x.away ?? [],
 };
 const openLook = (look: Look) => ({ name: lookName(look), colour: look.colour });
 
@@ -994,7 +1032,8 @@ export function view(s: State, id: string, now: number) {
   const round = g.rounds.length ? currentRound(g) : null;
 
   const ownGuess = (x: Guess | null) => x && {
-    digits: x.digits, editedBy: x.editedBy, proposedBy: x.proposedBy, revisedBy: x.revisedBy, locked: x.locked, missed: x.missed,
+    digits: x.digits, editedBy: x.editedBy, proposedBy: x.proposedBy, reopened: x.reopened, locked: x.locked, missed: x.missed,
+    lockedBy: x.lockedBy, away: x.away ?? [],
   };
   const live = round && !round.scored ? {
     givers: { m: round.halves.m.giver, i: round.halves.i.giver },

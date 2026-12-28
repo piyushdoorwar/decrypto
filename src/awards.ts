@@ -27,7 +27,7 @@ export function awards(past: Past): Award[] {
     if (intercepted) {
       add(open, half.giver);
       if (half.intercept!.by) add(cracked, half.intercept!.by);
-    } else if (right(half.decode)) add(clear, half.giver);
+    } else if (half.intercept && right(half.decode)) add(clear, half.giver);
     if (half.decode && !half.decode.missed) half.clues.forEach((clue, k) => {
       if (hit(half.decode, k)) return;
       const missed = 1 + (half.intercept && !half.intercept.missed && !hit(half.intercept, k) ? 1 : 0); // worse if nobody got it
@@ -41,6 +41,6 @@ export function awards(past: Past): Award[] {
   give('Clearest clues', top(clear));
   const worst = confusing as { clue: string; giver: string } | null;
   if (worst) out.push({ title: 'Most confusing clue', who: [worst.giver], about: { clue: worst.clue } });
-  give('Open book', top(open));
+  give('Most often cracked', top(open));
   return out;
 }

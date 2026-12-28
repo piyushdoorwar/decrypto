@@ -246,8 +246,8 @@ test('ROOM-14 a head count for people signed in, and nothing for anyone else', a
   await host.do({ type: 'addBot' });
   const look = async (cookie: string) => { const res = await fetch(`${HOME}/api/rooms/${code}`, { headers: { Cookie: cookie } }); return [res.status, await res.json()] as [number, object]; };
   const visitor = await Phone.signIn('Visitor-peek');
-  assert.deepEqual(await look(visitor.cookie), [200, { code, people: 3, bots: 1, playing: false, full: false, seated: false }]);
-  assert.deepEqual((await look(host.cookie))[1], { code, people: 2, bots: 1, playing: false, full: false, seated: true });
+  assert.deepEqual(await look(visitor.cookie), [200, { code, host: host.view!.players.find(p => p.id === host.view!.hostId)!.name, people: 3, bots: 1, playing: false, full: false, seated: false }]);
+  assert.deepEqual((await look(host.cookie))[1], { code, host: null, people: 2, bots: 1, playing: false, full: false, seated: true });
   const [status, body] = await look('');
   assert.equal(status, 401);
   assert.deepEqual(Object.keys(body), ['message'], 'signed out, the room stays unknown');

@@ -1,10 +1,10 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Team } from '../rules.ts';
-import { useMove, useNow } from './hooks.ts';
-import { Ask, Coin, list, Mark, nameOf, Problem, rival, Symbol } from './pieces.tsx';
+import { useMove, useNow, useSettled } from './hooks.ts';
+import { Ask, Coin, Fit, list, Mark, nameOf, rival, Symbol } from './pieces.tsx';
 import { ReactionBar } from './Reactions.tsx';
 import type { PlayProps, ResultPresentation } from './RoomScreen.tsx';
-import { crew, outcome, Totals, useHeadline } from './story.tsx';
+import { absent, crew, outcome, Totals, useHeadline } from './story.tsx';
 import { Shell } from './Shell.tsx';
 import { buzz, play, type Sound } from './sound.ts';
 import { useTeams } from './teams.tsx';
@@ -55,20 +55,21 @@ export function ResultShell({ next, title, right, onSkipAnimation, children, ...
   const host = view.hostId === view.you;
   const read = reading.read.includes(view.you);
   const waiting = list(reading.waiting.map(id => nameOf(view, id)));
-  const action = host ? <button className="go" disabled={busy || !!waiting} onClick={() => void move({ type: 'next' })}>{next}</button>
-    : <button className="go" disabled={busy || read} onClick={() => void move({
+  // Skipping the animation and going on are the same spot, so a quick second tap must not count.
+  const settled = useSettled(onSkipAnimation ? 'skip' : 'next', true);
+  const action = host ? <button className="go" disabled={busy || !!waiting || !settled} onClick={() => void move({ type: 'next' })}>{next}</button>
+    : !read && <button className="go" disabled={busy || !settled} onClick={() => void move({
       type: 'readResult', phase: view.phase === 'named' ? 'named' : 'reveal', round: view.round, turn: game.final?.turn ?? null,
-    })}>{read ? 'Ready to continue' : 'Done reading'}</button>;
+    })}>Done reading</button>;
+  const notice = host ? <>
+    <p>{waiting ? `Waiting for ${waiting} to finish reading.` : 'Everyone has finished reading.'}</p>
+    {waiting && now >= reading.forceAt && <button className="link" onClick={() => setAsk(true)}>Continue without everyone</button>}
+  </> : read ? <p className="verdict"><Mark right />You are done. Waiting for {nameOf(view, view.hostId)} to go on.</p> : null;
   return (
-    <Shell {...playProps} table={null} title={title} right={right} action={action} onSkipAnimation={onSkipAnimation}
+    <Shell {...playProps} table={null} title={title} right={right} action={action} notice={notice} problem={problem?.message} onSkipAnimation={onSkipAnimation}
       foot={!onSkipAnimation && <>
-        <Problem>{problem?.message}</Problem>
-        {host ? <>
-          <p role="status">{waiting ? `Waiting for ${waiting} to finish reading.` : 'Everyone here is ready to continue.'}</p>
-          {waiting && now >= reading.forceAt && <button className="link" onClick={() => setAsk(true)}>Continue without everyone</button>}
-          {ask && waiting && <Ask title="Continue before everyone is ready?" text={`${waiting} may still be reading the result.`} yes={next}
+        {host && ask && waiting && <Ask title="Continue before everyone is ready?" text={`${waiting} may still be reading the result.`} yes={next}
             onClose={() => setAsk(false)} onYes={() => void move({ type: 'next', force: true })} />}
-        </> : read && <p role="status">Waiting for {nameOf(view, view.hostId)} to continue.</p>}
         <ReactionBar room={room} />
       </>}>
       {children}
@@ -86,14 +87,14 @@ function Half({ team, round, start, view }: Pick<PlayProps, 'view'> & { team: Te
         {half.clues && <span>Clues by {half.giver === view.you ? 'you' : nameOf(view, half.giver)}</span>}</div>
       <div className="trio">
         {half.code.map((d, k) => <div key={d} style={at(start + k * STEP)}><Coin digit={d} team={team} big /></div>)}
-        {half.clues?.map((c, k) => <span className="word" key={k}>{c}</span>)}
+        {half.clues?.map((c, k) => <Fit key={k}>{c}</Fit>)}
       </div>
       <ul className="verdicts">
         <Verdict team={team} code={half.code} guess={half.clues && half.decode} right={decoded} word={decoded ? 'Decoded' : 'Misread'}
-          people={crew(view, half.decode)} effect={decoded ? 'No points, as it should be' : `1 point to ${TEAM[rival(team)]}`}
+          people={crew(view, half.decode)} away={absent(view, half.decode)} effect={decoded ? 'Right. Your own code gives no points' : `1 point to ${TEAM[rival(team)]}`}
           none={half.clues ? 'No guess in time' : 'No clues were sent'} className="late" delay={start + VERDICT} />
         {half.intercept && half.clues && <Verdict team={rival(team)} code={half.code} guess={half.intercept} right={intercepted}
-          people={crew(view, half.intercept)} effect={intercepted ? `1 point to ${TEAM[rival(team)]}` : 'No points'}
+          people={crew(view, half.intercept)} away={absent(view, half.intercept)} effect={intercepted ? `1 point to ${TEAM[rival(team)]}` : 'No points'}
           word={intercepted ? 'Cracked' : 'Not cracked'} none="No guess in time" className={intercepted ? 'stamp' : 'late'} delay={start + VERDICT + 0.45} />}
       </ul>
     </section>
@@ -101,8 +102,8 @@ function Half({ team, round, start, view }: Pick<PlayProps, 'view'> & { team: Te
 }
 
 /** One team's guess: right or wrong in a word, and which numbers missed (UI-23). */
-function Verdict({ team, code, guess, right, word, people, effect, none, className, delay }: {
-  team: Team; code: readonly number[]; guess: { digits: number[]; missed: boolean } | null; right: boolean; word: string; people: string; effect: string; none: string; className: string; delay: number;
+function Verdict({ team, code, guess, right, word, people, away, effect, none, className, delay }: {
+  team: Team; code: readonly number[]; guess: { digits: number[]; missed: boolean } | null; right: boolean; word: string; people: string; away: string; effect: string; none: string; className: string; delay: number;
 }) {
   const { TEAM } = useTeams();
   return (
@@ -113,7 +114,7 @@ function Verdict({ team, code, guess, right, word, people, effect, none, classNa
           <Mark right={right} />
           {word}
         </p>
-        <p className="lab effect">{effect}</p>
+        <p className="lab effect">{effect}{away}</p>
       </div>
       {!guess || guess.missed ? <p>{none}</p> : (
         <p className="digits"><span className="hush">Guessed </span>{guess.digits.map((d, k) => (

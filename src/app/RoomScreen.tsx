@@ -5,10 +5,11 @@ import { GiveClues } from './GiveClues.tsx';
 import { Guess } from './Guess.tsx';
 import { useAwake, useKept, type Game } from './hooks.ts';
 import { forgetRoom, rememberRoom } from './lastRoom.ts';
+import { HowToPlay } from './HowToPlay.tsx';
 import { Lobby } from './Lobby.tsx';
 import { Menu } from './Menu.tsx';
 import { Final } from './Final.tsx';
-import { Ask } from './pieces.tsx';
+import { Ask, Sheet } from './pieces.tsx';
 import { Result } from './Result.tsx';
 import { Reveal } from './Reveal.tsx';
 import { useMoments } from './moments.ts';
@@ -95,7 +96,21 @@ export function RoomScreen({ code, onSignedOut, onLeave, guardBack }: {
   );
 }
 
+/** The rules sheet lives here, so that it stays open when the game starts (UI-34). */
 function Inside(props: ScreenProps) {
+  const [rules, setRules] = useState(false);
+  const started = props.view.phase !== 'lobby';
+  const close = () => setRules(false);
+  return <>
+    <Screens {...props} onRules={() => setRules(true)} />
+    {rules && <Sheet title="How to play" onClose={close}>
+      {started && <p className="banner" role="status">The game has started. You can finish reading first.</p>}
+      <HowToPlay /><button className="go" onClick={close}>{started ? 'Go to the game' : 'Back to the lobby'}</button>
+    </Sheet>}
+  </>;
+}
+
+function Screens({ onRules, ...props }: ScreenProps & { onRules: () => void }) {
   const { view } = props;
   const [hidden, setHidden] = useKept('hide-words', false);
   const [tab, setTab] = useState<Tab>('play');
@@ -112,7 +127,7 @@ function Inside(props: ScreenProps) {
     if (view.phase === 'lobby') { setTab('play'); setPresentedResult(null); scrollTo(0, 0); }
   }, [view.phase]);
 
-  if (view.phase === 'lobby') return <Lobby {...props} />;
+  if (view.phase === 'lobby') return <Lobby {...props} onRules={onRules} />;
   const team = view.players.find(p => p.id === view.you)?.team;
   if (!view.game || !team) return <Late {...props} />;
 

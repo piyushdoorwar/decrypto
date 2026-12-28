@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { MAX_PLAYERS, type Peek } from '../rules.ts';
 import { PersonMark } from './pieces.tsx';
 import { play } from './sound.ts';
+import { ownerOf } from './teams.tsx';
 
 const COUNT = ['Nobody', 'One person', 'Two people', 'Three people', 'Four people', 'Five people', 'Six people', 'Seven people', 'Eight people'];
 
@@ -23,9 +24,10 @@ export function Seats({ seen }: { seen?: Peek | null }) {
   );
 }
 
-export function whoIsThere({ people, bots, playing, full, seated }: Peek): string {
+export function whoIsThere({ host, people, bots, playing, full, seated }: Peek): string {
   const others = seated && people ? ' else' : '';
   const said = [
+    ...(host ? [`This is ${ownerOf(host)} room.`] : []),
     people ? `${COUNT[people]}${others} ${people === 1 ? 'is' : 'are'} in the room${bots ? `, with ${bots === 1 ? 'a practice bot' : `${bots} practice bots`}` : ''}.`
       : seated ? 'No other players are connected right now.' : 'No players are connected right now.',
   ];

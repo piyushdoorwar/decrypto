@@ -2,7 +2,7 @@ import { ClueGrid } from './ClueSheet.tsx';
 import { SentClues } from './GiveClues.tsx';
 import { nameOf, rival } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
-import { HostHelp, Shell } from './Shell.tsx';
+import { Shell } from './Shell.tsx';
 import { WaitList } from './WaitList.tsx';
 import { HideWords, WordTicket } from './YourWords.tsx';
 import { useTeams } from './teams.tsx';
@@ -17,10 +17,9 @@ export function Waiting(play: PlayProps) {
   const them = rival(team);
   const nextGiver = live.cluesSent[team] ? live.givers[them] : live.cluesSent[them] ? live.givers[team] : null;
   return (
-    <Shell {...play} table={team} title={title} foot={<HostHelp {...play} />}>
+    <Shell {...play} table={team} title={title}>
       <div className="row"><h1>{title}</h1><HideWords {...play} /></div>
-      {view.round === 1 && <p>Cracking the other team’s code starts in round 2.</p>}
-      {nextGiver && <p>Both teams see all the clues once {nameOf(view, nextGiver)} sends the remaining set.</p>}
+      {nextGiver && <p>Everyone sees all the clues as soon as {nameOf(view, nextGiver)} {nextGiver === view.you ? 'have' : 'has'} sent theirs.</p>}
       <SentClues {...play} />
       <WordTicket {...play} />
       <WaitList items={(['m', 'i'] as const).map(t => ({

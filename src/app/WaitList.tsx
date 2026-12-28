@@ -8,7 +8,7 @@ export function WaitList({ items, label }: { items: readonly Wait[]; label?: str
   const left = items.filter(x => !x.done).length;
   return (
     <section className="part">
-      <h2 className="small" role="status">{label ?? (!left ? 'Everyone is done' : items.length === 1 ? 'Waiting' : `Waiting for ${left} of ${items.length}`)}</h2>
+      <h2 className="small" role="status">{label ?? (!left ? 'Everyone is done' : items.length === 1 ? 'Waiting' : `${items.length - left} of ${items.length} done`)}</h2>
       <Ticket className="waits">
         <ul>
           {items.map(({ key, team, who, done, doing, did, away }) => (

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { Team } from '../rules.ts';
+import { sameWord, type Team } from '../rules.ts';
 import { cluesFor, SentClues } from './GiveClues.tsx';
 import { useKept, type Game } from './hooks.ts';
-import { Coin, rival, Ticket } from './pieces.tsx';
+import { Coin, Fit, Mark, rival, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { Shell } from './Shell.tsx';
 import { Story } from './story.tsx';
@@ -43,19 +43,28 @@ export function ClueSheet(play: PlayProps) {
     <Shell {...play} table={side} title={title}>
       <div className="row"><h1>{title}</h1><button className="link" onClick={() => { setSide(rival(side)); setRound(null); }}>See {OWN[rival(side)]}</button></div>
       {side === team && <SentClues {...play} />}
-      {side === them && (
+      {side === them && game.theirWords && (
         <section className="part">
-          <h2 className="small">My guesses, only on this phone</h2>
+          <h2 className="small">Their words, and your guesses</h2>
+          <Ticket className="waits"><ul>{game.theirWords.map((word, k) => (
+            <li key={word}><Coin digit={k + 1} team={them} /><Fit>{word}</Fit>
+              {notes[k]?.trim() ? <span className={sameWord(notes[k], word) ? 'right' : ''}>{sameWord(notes[k], word) && <Mark right />}You wrote {notes[k]}</span> : <span className="soft">No guess</span>}</li>
+          ))}</ul></Ticket>
+        </section>
+      )}
+      {side === them && !game.theirWords && (
+        <section className="part">
+          <h2 className="small">My guesses. Only you can see them</h2>
           <div className="notes">
             {notes.map((note, k) => (
               <label key={k}><Coin digit={k + 1} /><input className="field" value={note} maxLength={40} autoComplete="off" aria-label={`My guess for word ${k + 1}`}
                 onChange={e => setSaved(setNotes(notes.map((n, j) => (j === k ? e.target.value : n))))} /></label>
             ))}
           </div>
-          <p className="lab notes-status" role="status">{saved === true ? 'Saved on this phone' : saved === false ? 'Could not save on this phone' : 'Notes save as you type'}</p>
+          <p className="lab notes-status" role="status">{saved === true ? 'Saved' : saved === false ? 'Could not be saved' : 'Notes save as you type'}</p>
         </section>
       )}
-      <p>{!game.past.length ? 'Clues appear here after the first reveal, sorted by number.' : side === them ? 'Use these clues to work out their words. Tap a clue to see its round.' : `What ${TEAM[them]} can see of your words.`}</p>
+      <p>{!game.past.length ? 'Clues appear here after the first reveal, sorted by number.' : side === them ? (game.theirWords ? 'Tap a clue to see the whole round.' : 'Use these clues to guess their words. Tap a clue to see the whole round.') : `${TEAM[them]} can see these clues, but not your words.`}</p>
       {game.past.length > 0 && <ClueGrid game={game} side={side} onRound={setRound} />}
       {shown && (
         <section className="part" aria-live="polite">

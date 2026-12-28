@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { clueError } from '../rules.ts';
 import { useKept, useMove, type Game } from './hooks.ts';
-import { Coin, Problem, rival, Ticket } from './pieces.tsx';
+import { Coin, Fit, Ticket, rival } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
-import { HostHelp, Shell } from './Shell.tsx';
+import { Shell } from './Shell.tsx';
 import { useTeams } from './teams.tsx';
 import { HideWords } from './YourWords.tsx';
 import type { Team } from '../rules.ts';
@@ -22,9 +22,9 @@ export function SentClues({ game, team }: Pick<PlayProps, 'game' | 'team'>) {
   if (!live?.sentClues || !live.code) return null;
   return (
     <section className="part">
-      <h2 className="small">Your code and submitted clues</h2>
+      <h2 className="small">The clues you sent, and your code</h2>
       <Ticket className="slots">{live.sentClues.map((clue, k) => (
-        <div key={k}><span className="word">{clue}</span><Coin digit={live.code![k]!} team={team} /></div>
+        <div key={k}><Fit>{clue}</Fit><Coin digit={live.code![k]!} team={team} /></div>
       ))}</Ticket>
     </section>
   );
@@ -55,10 +55,9 @@ export function GiveClues(play: PlayProps) {
   return (
     <Shell {...play} table={team} title="Give a clue for each word"
       action={<button className="go" disabled={busy || view.pausedAt !== null || clues.some(c => !c.trim())} onClick={send}>Send clues</button>}
-      foot={<HostHelp {...play} />}>
-      <div><p className="task">Your turn</p><div className="row"><h1>Give a clue for each word</h1><HideWords {...play} /></div>
-        <p className="sub">One word each. Clear for your team, hard for {TEAM[rival(team)]}. Once both teams send, everyone sees the clues.</p></div>
-      {view.round === 1 && <p>Cracking the other team’s code starts in round 2.</p>}
+      problem={problem && problem.field === null ? problem.message : null}>
+      <div><div className="row"><h1>Give a clue for each word</h1><HideWords {...play} /></div>
+        <p className="sub">One word each. Clear for your team, hard for {TEAM[rival(team)]}. They see your clues too, after both teams have sent them.</p></div>
       <Ticket>
         {digits.map((d, k) => {
           // A second word is pointed out at once. The rest can wait until the box is left.
@@ -73,14 +72,13 @@ export function GiveClues(play: PlayProps) {
                   autoComplete="off" autoCapitalize="none" enterKeyHint={k < 2 ? 'next' : 'done'} aria-invalid={error ? true : undefined} aria-describedby={`note-${k}`}
                   onChange={e => { setClues(clues.map((c, j) => (j === k ? e.target.value : c))); setChecked(checked.map((c, j) => (j === k ? false : c))); }}
                   onBlur={() => setChecked(c => c.map((x, j) => x || j === k))}
-                  onKeyDown={e => { if (e.key === 'Enter') { const next = boxes.current[k + 1]; if (next) next.focus(); else e.currentTarget.blur(); } }} />
+                  onKeyDown={e => { if (e.key === 'Enter') { const next = boxes.current[k + 1]; if (next) next.focus(); else if (matchMedia('(pointer: fine)').matches && !busy && clues.every(c => c.trim())) send(); else e.currentTarget.blur(); } }} />
                 <p id={`note-${k}`} className={error ? 'lab wrong' : 'lab soft'}>{error ?? (past.length ? `Used before: ${past.map(p => p.clue).join(', ')}` : 'No clues yet for this word')}</p>
               </div>
             </div>
           );
         })}
       </Ticket>
-      <Problem>{problem && problem.field === null ? problem.message : null}</Problem>
     </Shell>
   );
 }
