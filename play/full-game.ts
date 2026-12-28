@@ -1,6 +1,6 @@
 // Five players, three against two, three rounds, and all four words named in the first turn. Then another game.
 import assert from 'node:assert/strict';
-import { finalists, firstRevealScore, inViewport, leaveAndReturnToResult, skipResult, Table, wrong } from './table.ts';
+import { broughtBack, finalists, firstRevealScore, inViewport, leaveAndReturnToResult, skipResult, Table, wrong } from './table.ts';
 
 const t = await Table.set('full-game', 8801);
 try {
@@ -94,19 +94,20 @@ try {
       await page.getByRole('button', { name: 'Play', exact: true }).click();
     }
     const guess = () => t.guess((kind, side) => (kind === 'decode' ? code[side] : side === 'i' && round > 1 ? code.i : wrong(code[side])));
-    // UI-20: whoever is reading the clues when the result arrives learns nothing there, and still gets the reveal.
+    // UI-21: whoever is on another tab when the result arrives is brought back to it, and keeps their notes.
     const aside = round === 1 ? givers.map(g => g.page).find(p => p !== t.host)! : null;
     await aside?.getByRole('button', { name: 'Clues', exact: true }).click();
+    await aside?.getByLabel('My guess for word 2').fill('Still here');
     if (round === 2) {
       assert.equal(await firstRevealScore(t.host, guess), 'Points: Marigold 0, Indigo 0', 'the first view starts with the old score');
     } else {
       await guess();
     }
     if (aside) {
-      await aside.locator('.tabs').getByText('Result to read').waitFor();
-      assert.equal(await aside.locator('.hist').count(), 0, 'the clues are not filed before the reveal');
+      await broughtBack(aside, 'Codes revealed');
+      await aside.getByRole('button', { name: 'Clues', exact: true }).click(); // and they may leave again
+      assert.equal(await aside.getByLabel('My guess for word 2').inputValue(), 'Still here');
       await aside.getByRole('button', { name: 'Play', exact: true }).click();
-      await aside.getByRole('button', { name: 'Skip animation' }).waitFor();
     }
     await t.all(p => p.getByText('Codes revealed', { exact: true }).waitFor());
     const next = t.host.getByRole('button', { name: round === 3 ? 'Go to the final' : 'Next round' });
@@ -165,6 +166,7 @@ try {
   await skipResult(t.host);
   await t.readResult();
   await t.shot(t.host, '14-named');
+  await owners[0]!.getByRole('button', { name: 'Help', exact: true }).click();
   await t.host.getByRole('button', { name: 'See the result' }).click();
   await t.all(p => p.getByRole('heading', { name: 'Marigold wins' }).waitFor());
   await t.host.getByText("Marigold named all four of Indigo's words in the first turn.").waitFor();

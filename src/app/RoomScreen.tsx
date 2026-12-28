@@ -104,6 +104,10 @@ function Inside(props: ScreenProps) {
   const reading = view.game?.reading;
   const resultId = reading ? `${props.code}:${view.you}:${view.game?.startedAt}:${step}` : null;
   const settle = useCallback(() => setPresentedResult(resultId), [resultId]);
+  // UI-21: a new result brings everyone back to Play. Done while drawing, so no other tab shows it first.
+  const arrived = resultId ?? (view.phase === 'over' ? `${view.game?.startedAt}:${step}` : null);
+  const [broughtFor, setBroughtFor] = useState<string | null>(null);
+  if (arrived && arrived !== broughtFor) { setBroughtFor(arrived); setTab('play'); }
   useEffect(() => {
     if (view.phase === 'lobby') { setTab('play'); setPresentedResult(null); scrollTo(0, 0); }
   }, [view.phase]);
@@ -113,14 +117,12 @@ function Inside(props: ScreenProps) {
   if (!view.game || !team) return <Late {...props} />;
 
   const seen = !!resultId && (presentedResult === resultId || !!reading?.read.includes(view.you));
-  const unseen = !!resultId && !seen;
-  const play: PlayProps = { ...props, game: view.game, team, hidden, setHidden, tab, points: unseen ? scoreBefore(view) : undefined, setTab: next => {
+  const play: PlayProps = { ...props, game: view.game, team, hidden, setHidden, tab, points: resultId && !seen ? scoreBefore(view) : undefined, setTab: next => {
     if (resultId && tab === 'play' && next !== 'play') settle();
     setTab(next);
   } };
   if (view.phase === 'over' && tab === 'play') return <Result {...play} />;
-  // The Clues tab stays open when a step changes (UI-04), so it waits for the reveal to be watched as well.
-  if (tab === 'clues') return <ClueSheet {...play} game={unseen && view.phase === 'reveal' ? { ...play.game, past: play.game.past.slice(0, -1) } : play.game} />;
+  if (tab === 'clues') return <ClueSheet {...play} />;
   if (tab === 'help') return <Menu {...play} />;
   const presentation = { done: seen, settle };
   const { live } = view.game;

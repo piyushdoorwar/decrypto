@@ -208,6 +208,12 @@ export async function firstRevealScore(page: Page, reveal: () => Promise<void>) 
   }
 }
 
+/** UI-21: a result brings a player back from another tab without a tap. */
+export async function broughtBack(page: Page, text: string) {
+  await page.getByRole('button', { name: 'Play', exact: true }).and(page.locator('[aria-current="page"]')).waitFor();
+  await page.locator('.game').getByText(text, { exact: true }).waitFor();
+}
+
 export async function leaveAndReturnToResult(page: Page) {
   const current = page.locator('[aria-current="page"]');
   for (const name of ['Clues', 'Play']) {
