@@ -85,7 +85,7 @@ Teams are **Marigold** and **Indigo** (default).
 - **ROOM-10** The host can remove a player in the lobby. A removed player cannot rejoin that room.
 - **ROOM-11** If the host is disconnected for 60 seconds during a game, or 5 minutes in the lobby, the longest-present connected player becomes host. The lobby allows longer because the host is likely to be in WhatsApp, sharing the link.
 - **ROOM-12** "Play again" keeps the room and teams, and deals new words.
-- **ROOM-14** An invite link opens in two steps. **Before signing in**, the screen says you are invited and shows a row of eight empty seats with a moving light, and "Sign in to see who's there". It shows nothing about the room, because the server tells nothing to anyone signed out. **After signing in**, the same seats fill one by one with a person symbol for everyone who is there, with the number in words, how many practice bots there are, and whether a game is on. It never shows names. The number keeps up to date while the screen is open. The player then checks their name and taps "Join the room". If the room has ended or the code is wrong, the screen says so at once.
+- **ROOM-14** An invite link opens in two steps. **Before signing in**, the screen says you are invited and shows a row of eight empty seats with a moving light, and "Sign in to see how many players are in the room". It shows nothing about the room, because the server tells nothing to anyone signed out. **After signing in**, the same seats fill one by one with a person symbol for everyone who is there, with the number in words, how many practice bots there are, and whether a game is on. It never shows names. The number keeps up to date while the screen is open. The player then checks their name and taps "Join the room". A returning player sees that their seat is waiting and can take it again. If the room has ended or the code is wrong, the screen says so at once.
 - **ROOM-13** A room and everything in it is deleted 24 hours after its last activity (default). Its link then says the room has ended.
 
 ## 6. Setup
@@ -93,7 +93,7 @@ Teams are **Marigold** and **Indigo** (default).
 - **SET-01** The game deals four different words to each team. The eight words never overlap.
 - **SET-02** A team's words are sent only to that team's phones.
 - **SET-03** Words do not repeat within a room until the word list runs out.
-- **SET-04** Before round 1, any player can ask for a new set for their team, once per game, if a teammate agrees (default). This helps when someone does not know a word.
+- **SET-04** Before round 1, any player can ask for a new set for their team, once per game, if a teammate agrees (default). This helps when someone does not know a word. The requester can withdraw it and a teammate can decline. When a teammate agrees, the team sees who approved the request and each player reads the replacement set before tapping Ready again.
 - **SET-05** Each player taps Ready. The game starts when everyone is ready, or when the host starts it.
 - **SET-06** The host picks the words in the lobby: **Mixed** (default, the full list), **Bollywood**, **Food** or **New Year**. Each themed set has at least 48 words, follows the same rules as the main list, and has clue ideas for the practice bots. Everyone in the lobby sees the choice.
 
@@ -114,19 +114,19 @@ Both teams play at the same time, so nobody waits through the other team's turn.
 - **RND-02** The game deals each team a random code of three different digits. A team never gets the same code twice in a game.
 - **RND-03** Only the clue-giver's phone receives that code before the reveal. Not even their teammates' phones receive it.
 - **RND-04** The clue-giver sees the three digits, each next to its secret word, with one text box for each.
-- **RND-05** A clue is a single word of at most 40 characters. A hyphen or an apostrophe inside it is fine; a space or any other joiner is not. Changed from three words on 27 December 2026, because longer clues gave too much away. The page says so as soon as a second word is typed. Joining words together to get round this is against the spirit of the game, and players enforce that themselves. Any language or script is allowed. Emojis are not (default).
+- **RND-05** A clue is a single word of at most 40 characters and must contain a letter. Hyphens and apostrophes are allowed inside words. Changed from three words on 27 December 2026, because longer clues gave too much away. The page says so as soon as a second word is typed. Joining words together to get round this is against the spirit of the game, and players enforce that themselves. Any language or script is allowed. Emojis are not (default).
 - **RND-06** The game rejects a clue that:
   - contains one of the team's own secret words, ignoring case and accents
-  - repeats a clue that team already used in this game
+  - repeats a clue that team already used in this game, including a simple plural formed by adding “s”
 - **RND-07** Players enforce the rest themselves, and the help screen explains it: a clue must be about the word's meaning, not its spelling, its length or its number.
-- **RND-08** Clues are shown to everyone at the same moment, once both teams have submitted. Submitted clues cannot be changed.
+- **RND-08** Clues are shown to everyone at the same moment, once both teams have submitted. Before then, the clue-giver can review their own submitted clues and code. Submitted clues cannot be changed.
 
 ### Step 2: Guesses
 
 - **RND-09** Each team decodes its own clues. The clue-giver cannot take part in this guess.
 - **RND-10** From round 2, each team also tries to intercept the other team's code. The clue-giver can help with this one. There is no interception in round 1, because there is nothing to go on yet.
 - **RND-11** Players on a team see each other's draft guess change live. The other team never sees it.
-- **RND-12** A guess locks when one eligible player submits it and another confirms. Changing the draft clears the confirmation. If only one eligible player is connected, that player submits alone.
+- **RND-12** A guess locks when one eligible player submits it and another confirms. A suggestion holds the numbers in place until an eligible guesser explicitly reopens the draft. If only one eligible player is connected, that player submits alone.
 - **RND-13** In a team of two, the clue-giver's partner always decodes alone.
 - **RND-14** A guess is three different digits, entered by tapping. No keyboard is needed.
 - **RND-15** The clue-giver can see their team's draft guess, but the screen reminds them not to react.
@@ -135,7 +135,7 @@ Both teams play at the same time, so nobody waits through the other team's turn.
 
 - **RND-16** When all guesses are locked, both codes are revealed together to everyone, with who guessed what.
 - **RND-17** Each clue is then filed under its number in the clue history, for both teams. The secret words themselves stay hidden.
-- **RND-18** The next round starts when the host taps Next.
+- **RND-18** Players tap Done reading after seeing the result. The host sees who is still reading and can continue once the other connected players are ready. If someone is still reading after a minute, the host can confirm that they want to continue without them.
 
 ### Timers
 
@@ -153,7 +153,7 @@ Both teams play at the same time, so nobody waits through the other team's turn.
 - **END-05** Then comes the final. The team with more points goes first. If they are level, the game picks at random.
 - **END-06** The team whose turn it is names the other team's four words together: everyone on the team sees and can change the same four boxes, and it is sent when one player suggests it and a teammate confirms (as RND-12). An empty box is allowed. The other team sees that they are guessing, but not what they write.
 - **END-07** Each correct word earns 5 points. Exact answers count by themselves, ignoring case, accents, spaces and a plural "s", and so does one wrong letter in a word of seven or more. The team that owns the words may accept other answers too, but cannot reject one the game accepted. If there is nothing to decide, this step is skipped.
-- **END-08** The result of the turn is shown to everyone before the game goes on. If the first team named all four words, it wins at once and the other team gets no turn. Otherwise the other team takes its turn, and then the most points wins. If the points are level, the team that named more words wins. If that is level too, it is a draw.
+- **END-08** The result of the turn is shown to everyone, with the same reading check as a round reveal (RND-18). If the first team named all four words, it wins at once and the other team gets no turn. Otherwise the other team takes its turn, and then the most points wins. If the points are level, the team that named more words wins. If that is level too, it is a draw.
 - **END-08a** The real words are shown only when the game is over. If the host skips a turn, whatever is in the boxes counts. If the host skips the owners' check, only the answers the game accepted count.
 - **END-09** The final screen shows the winner and why, how each team's points add up from the rounds and the words, both teams' words, and every code and clue by round.
 - **END-10** It also gives up to four awards, worked out from the game: **Code-cracker** (put in the most correct intercepts), **Clearest clues** (most codes their team decoded and nobody intercepted), **Most confusing clue** (their own team got that number wrong) and **Open book** (codes intercepted most often). An award is left out if nobody earned it or more than two people tie.
@@ -177,7 +177,7 @@ Worked examples for testing:
 - **NET-03** Everyone can see who is disconnected.
 - **NET-04** If a clue-giver is gone for 60 seconds before submitting, the host can pass the role to a teammate. The game deals a new code, because the first one has been seen.
 - **NET-05** If a team has fewer than two players for 30 seconds, the game and its timer pause. The 30 seconds stop a briefly locked phone from pausing everyone. The host can wait, or end the game with no winner.
-- **NET-06** A player who leaves on purpose is asked to confirm. Their seat stays open for them until the game ends.
+- **NET-06** A player who leaves on purpose is asked to confirm. Their seat stays open for them until the game ends. During live play the app also asks for confirmation when the browser Back button would leave the room.
 
 ## 10. Interface
 
@@ -271,7 +271,7 @@ This is the check against the generic look of last year's version, whose stylesh
 - **UI-01** Each screen has one main button, fixed at the bottom within thumb reach. On a computer or tablet, the screens before a room keep their parts together in the middle instead of spreading them over the height of the window, and questions open in the middle. A link alone under a wide button is centred.
 - **UI-02** A thin top bar always shows the round, both scores and the player's team. The screen instruction below it says what to do now.
 - **UI-03** During play, three tabs are always available: **Play**, **Clues** and **Help**. Help holds How to play, who is in the room, leaving, and the host's controls. The reveal has no tabs.
-- **UI-04** Each player has private notes for guessing the other team's four words. They stay on that phone.
+- **UI-04** Each player has private notes for guessing the other team's four words. They stay on that phone and save as the player types. Help and Clues stay open when a step changes. The Play tab tells the player when they need to act.
 - **UI-05** A "Hide words" button covers the secret words, for when people sit side by side.
 - **UI-06** The on-screen keyboard never covers the box being typed in or the main button.
 - **UI-07** No sideways scrolling of the page. Buttons and coins are at least 48 px. Text inputs do not trigger zoom on iPhones.
@@ -357,8 +357,8 @@ The sketches show order and emphasis, not final artwork.
 - **UI-26** In the lobby, everything lines up with the two tickets. Below them come two equal buttons, "Add a practice bot" and "Shuffle teams", then the settings, then the main button with "Invite more players" as a full-width second button.
 - **UI-27** The reveal says who did what. It opens with one sentence for the round, such as "Marigold intercepted Indigo's code" or "Nobody scored". Each guess names the people behind it, meaning whoever chose the numbers and whoever confirmed them, and says what it changed: an interception, a misread or nothing. The headline waits for the coins, so it spoils nothing.
 - **UI-28** The same people and results are listed for every past round, when a round is opened under Clues and on the final screen.
-- **UI-29** Every step explains itself. A line under the top bar shows where the game is: Clues, Guess, Reveal, and the final. The first screen of a game says in three lines how it is won. The final says who goes, what a word is worth, and what happens if they name all four.
-- **UI-24** After the coins have turned, and on the final screen, each player can tap one of six reactions: 😂 👏 🤯 🔥 😭 🤦. It floats up on every player's screen with their name for about two seconds. Reactions are not stored, and one player can send at most three a second.
+- **UI-29** Every step explains itself. A label under the top bar shows the current step. The Play, Clues and Help tabs stay in reach at the bottom of the phone. The first screen of a game says in three lines how it is won. The final says who goes, what a word is worth, and what happens if they name all four.
+- **UI-24** After the coins have turned, and on the final screen, each player can tap one of six reactions: 😂 👏 🤯 🔥 😭 🤦. It appears with the player’s name in a strip below the result for about two seconds. Reactions are not stored, and one player can send at most three a second.
 
 ### 10.8 Motion and sound
 

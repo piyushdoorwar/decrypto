@@ -28,6 +28,7 @@ export interface Guess {
   digits: number[];
   editedBy: string | null;
   proposedBy: string | null;
+  revisedBy?: string;
   /** Whoever made it final. Missing in rooms saved before this was recorded. */
   lockedBy?: string;
   locked: boolean;
@@ -55,6 +56,7 @@ export interface TeamState {
   words: string[];
   swapAskedBy: string | null;
   swapped: boolean;
+  swapDecision?: { askedBy: string; by: string; outcome: 'accepted' | 'declined' | 'withdrawn' };
   interceptions: number;
   misreads: number;
   usedCodes: string[];
@@ -67,9 +69,12 @@ export interface TeamState {
 }
 
 export interface Game {
+  /** Stable for the browser's drafts, absent in games saved by older versions. */
+  startedAt?: number;
   teams: Record<Team, TeamState>;
   rounds: Round[];
   ready: string[];
+  readResult?: string[];
   /** Who names the words first, and whose turn it is (END-05). */
   final: { first: Team; turn: Team } | null;
   result: { winner: Team | null; reason: EndReason } | null;
@@ -90,6 +95,7 @@ export interface State {
   removed: string[];
   usedWords: string[];
   looks: Record<Team, Look>;
+  lookChanges?: Partial<Record<Team, { by: string; before: string; name: string }>>;
   pack: Pack;
   game: Game | null;
 }
@@ -107,17 +113,20 @@ export type Action =
   | { type: 'setRounds'; rounds: Rounds }
   | { type: 'remove'; target: string }
   | { type: 'start' }
-  | { type: 'swapWords' }
-  | { type: 'ready' }
+  | { type: 'swapWords'; request?: string | null; decision?: 'decline' | 'withdraw' }
+  | { type: 'ready'; wordsChanged?: boolean }
   | { type: 'begin' }
   | { type: 'sendClues'; clues: string[] }
-  | { type: 'draft'; kind: GuessKind; digits: number[] }
-  | { type: 'lock'; kind: GuessKind; digits: number[] }
+  | { type: 'draft'; kind: GuessKind; digits: number[]; previous?: number[] }
+  | { type: 'lock'; kind: GuessKind; digits: number[]; previous?: number[]; confirm?: boolean }
+  | { type: 'reviseGuess'; kind: GuessKind; digits: number[]; proposedBy: string }
   | { type: 'skip' }
   | { type: 'replaceGiver'; team: Team }
-  | { type: 'next' }
+  | { type: 'readResult'; phase: 'reveal' | 'named'; round: number; turn: Team | null }
+  | { type: 'next'; force?: boolean }
   | { type: 'draftWord'; index: number; text: string }
-  | { type: 'nameWords'; words: string[] }
+  | { type: 'nameWords'; words: string[]; previous?: string[]; confirm?: boolean }
+  | { type: 'reviseWords'; words: string[]; proposedBy: string }
   | { type: 'mark'; marks: boolean[] }
   | { type: 'stop' }
   | { type: 'again' };
@@ -152,6 +161,7 @@ export const HOST_GRACE = MINUTE;
 export const HOST_GRACE_LOBBY = 5 * MINUTE;
 export const SKIP_AFTER_TIME = MINUTE;
 export const SKIP_NO_TIMER = 3 * MINUTE;
+export const RESULT_WAIT = MINUTE;
 
 /** A move that is not allowed. `message` is shown to the player. */
 export class RuleError extends Error {
@@ -189,6 +199,7 @@ export function upgrade(saved: State): State {
 
 function toLobby(s: State, now: number) {
   s.game = null;
+  s.lookChanges = undefined;
   for (const p of s.players) {
     if (p.team) continue;
     const [m, i] = [members(s, 'm').length, members(s, 'i').length];
@@ -215,6 +226,7 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
 const find = (s: State, id: string) => s.players.find(p => p.id === id);
 const members = (s: State, team: Team) => s.players.filter(p => p.team === team);
 const connected = (p: Player) => p.goneAt === null;
+const resultReaders = (s: State) => s.players.filter(p => p.team && !p.bot && connected(p));
 const present = (p: Player, now: number) => p.goneAt === null || now - p.goneAt < PRESENT_GRACE;
 const goneFor = (p: Player | undefined, now: number) => (p ? (p.goneAt === null ? 0 : now - p.goneAt) : Infinity);
 const longestPresent = (s: State) => s.players.filter(p => connected(p) && !p.bot).sort((a, b) => a.joinedAt - b.joinedAt)[0];
@@ -240,19 +252,25 @@ export function plain(text: string): string {
 // ---------- clues (RND-05, RND-06) ----------
 
 /** RND-05: no spaces, and nothing used in place of one. Hyphens and apostrophes belong to some words. */
-export const oneWord = (text: string) => !/[^\p{L}\p{M}\p{N}\p{Cf}'\u2019-]/u.test(text.trim().replace(/[.!?]+$/, ''));
+export const oneWord = (text: string) => /^[\p{L}\p{M}\p{N}\u200c\u200d]+(?:['\u2019-][\p{L}\p{M}\p{N}\u200c\u200d]+)*[.!?]*$/u.test(text.trim());
 
 export function clueError(clue: string, ownWords: readonly string[], usedClues: readonly string[]): string | null {
   const text = cleanText(clue, 200);
   if (!text) return 'Write a clue here.';
   if ([...text].length > 40) return 'Use 40 characters or fewer.';
   if (/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(text)) return 'Use words, not emojis.';
-  if (!/[\p{L}\p{N}]/u.test(text)) return 'Use at least one letter.';
+  if (!/\p{L}/u.test(text)) return 'Use at least one letter.';
   if (!oneWord(text)) return 'Only one word is allowed.';
   const flat = plain(text);
   const own = ownWords.find(word => flat.includes(plain(word)));
   if (own) return `That clue contains your word ${own}. Try another.`;
-  if (usedClues.some(used => plain(used) === flat)) return 'Your team has already used that clue. Try another.';
+  const clueKey = (value: string) => plain(value).replace(/[.!?]+$/, '').replaceAll('’', "'");
+  const key = clueKey(text);
+  if (usedClues.some(used => {
+    const past = clueKey(used);
+    return past === key || (/^[a-z]{3,}$/u.test(past) && key === `${past}s`) ||
+      (/^[a-z]{3,}$/u.test(key) && past === `${key}s`);
+  })) return 'Your team has already used that clue or its plural. Try another.';
   return null;
 }
 
@@ -293,6 +311,7 @@ function giverAfter(s: State, team: Team, last: string | null, here: (p: Player)
 }
 
 function setPhase(s: State, phase: Phase, now: number) {
+  if (s.game && (phase === 'reveal' || phase === 'named')) s.game.readResult = [];
   s.phase = phase;
   s.phaseAt = now;
   s.pausedAt = null;
@@ -320,6 +339,7 @@ function startGame(s: State, env: Env) {
     draft: { words: ['', '', '', ''], proposedBy: null }, answers: null, marks: null,
   });
   s.game = {
+    startedAt: env.now,
     teams: { m: team('m', words.slice(0, 4)), i: team('i', words.slice(4)) },
     rounds: [], ready: [], final: null, result: null,
   };
@@ -599,7 +619,10 @@ function apply(s: State, id: string, a: Action, env: Env) {
       const own = plain(name) === plain(COLOURS[a.colour].name) ? null : name || null;
       const look: Look = { name: own, colour: a.colour };
       need(plain(lookName(look)) !== plain(lookName(theirs)), 'The other team has that name.');
+      const before = s.looks[a.team];
+      if (before.name === look.name && before.colour === look.colour) return;
       s.looks[a.team] = look;
+      (s.lookChanges ??= {})[a.team] = { by: find(s, id)!.name, before: lookName(before), name: lookName(look) };
       return;
     }
 
@@ -679,10 +702,21 @@ function apply(s: State, id: string, a: Action, env: Env) {
       const t = myTeam();
       const team = g!.teams[t];
       need(!team.swapped, 'Your team has already changed its words.');
-      if (!team.swapAskedBy || team.swapAskedBy === id) {
-        team.swapAskedBy = id;
+      const askedBy = team.swapAskedBy;
+      if (a.request !== undefined) need(a.request === askedBy, 'The request changed. Check what your team is asking for.');
+      if (a.decision === 'withdraw' || a.decision === 'decline') {
+        need(askedBy && (a.decision === 'withdraw' ? askedBy === id : askedBy !== id), 'That request is no longer available.');
+        team.swapDecision = { askedBy, by: id, outcome: a.decision === 'decline' ? 'declined' : 'withdrawn' };
+        team.swapAskedBy = null;
+        maybeBegin(s, env);
         return;
       }
+      if (!team.swapAskedBy || team.swapAskedBy === id) {
+        team.swapAskedBy = id;
+        team.swapDecision = undefined;
+        return;
+      }
+      team.swapDecision = { askedBy: team.swapAskedBy, by: id, outcome: 'accepted' };
       team.words = dealWords(s, 4, env, [...team.words, ...g!.teams[other(t)].words]);
       team.swapped = true;
       team.swapAskedBy = null;
@@ -693,7 +727,9 @@ function apply(s: State, id: string, a: Action, env: Env) {
     case 'ready': {
       during('words');
       running();
-      myTeam();
+      const team = g!.teams[myTeam()];
+      if (a.wordsChanged !== undefined) need(a.wordsChanged === team.swapped, 'Your words changed. Read the new words before tapping Ready.');
+      need(!team.swapAskedBy, 'Decide on the new words before getting ready.');
       if (!g!.ready.includes(id)) g!.ready.push(id);
       maybeBegin(s, env);
       return;
@@ -703,6 +739,7 @@ function apply(s: State, id: string, a: Action, env: Env) {
       during('words');
       hostOnly();
       running();
+      need(!TEAMS.some(t => g!.teams[t].swapAskedBy), 'Both teams must finish deciding on their words first.');
       startRound(s, env);
       return;
     }
@@ -729,6 +766,7 @@ function apply(s: State, id: string, a: Action, env: Env) {
     }
 
     case 'draft':
+    case 'reviseGuess':
     case 'lock': {
       during('guess');
       running();
@@ -742,10 +780,22 @@ function apply(s: State, id: string, a: Action, env: Env) {
       need(!settled(guess), 'That guess is already locked.');
       const digits = readDigits(a.digits, a.type === 'lock');
       const changed = !sameCode(digits, guess.digits);
+      const suggested = guess.proposedBy;
+      if (a.type === 'reviseGuess') {
+        need(suggested && suggested === a.proposedBy && !changed, 'The suggestion changed. Check the latest guess.');
+        guess.proposedBy = null;
+        guess.revisedBy = id;
+        return;
+      }
+      if (a.previous !== undefined) need(Array.isArray(a.previous) && sameCode(a.previous, guess.digits), 'A teammate changed the numbers. Check the latest guess.');
+      if (suggested) {
+        need(a.type === 'lock' && a.confirm !== false && !changed, 'A guess is already suggested. Confirm it or choose to revise it.');
+      } else if (a.type === 'lock') {
+        need(!a.confirm, 'That suggestion changed. Check the latest guess.');
+      }
       if (changed) {
         guess.digits = digits;
         guess.editedBy = id;
-        guess.proposedBy = null; // RND-12: a change clears the confirmation
       }
       if (a.type === 'draft') return;
       const alone = connectedGuessers(s, r, t, a.kind).every(x => x.id === id);
@@ -788,9 +838,20 @@ function apply(s: State, id: string, a: Action, env: Env) {
       return;
     }
 
+    case 'readResult': {
+      during('reveal', 'named');
+      myTeam();
+      need(a.phase === s.phase && a.round === g!.rounds.length && a.turn === (g!.final?.turn ?? null), 'There is a new result to read.');
+      const read = g!.readResult ??= [];
+      if (!read.includes(id)) read.push(id);
+      return;
+    }
+
     case 'next': {
       during('reveal', 'named');
       hostOnly();
+      need(resultReaders(s).every(p => p.id === id || g!.readResult?.includes(p.id)) ||
+        (a.force === true && now >= s.phaseAt + RESULT_WAIT), 'Give everyone time to read the result.');
       if (s.phase === 'named') afterTurn(s, now);
       else if (g!.rounds.length < s.rounds) startRound(s, env);
       else startFinal(s, env);
@@ -798,6 +859,7 @@ function apply(s: State, id: string, a: Action, env: Env) {
     }
 
     case 'draftWord':
+    case 'reviseWords':
     case 'nameWords': {
       during('naming');
       running();
@@ -808,15 +870,28 @@ function apply(s: State, id: string, a: Action, env: Env) {
         need(Number.isInteger(a.index) && a.index >= 0 && a.index < 4, 'Choose one of the four words.');
         const text = cleanText(a.text, 40);
         if (draft.words[a.index] === text) return;
+        need(!draft.proposedBy, 'Answers are already suggested. Confirm them or choose to revise them.');
         draft.words[a.index] = text;
-        draft.proposedBy = null; // as with a code, a change clears the confirmation
         return;
       }
       need(Array.isArray(a.words) && a.words.length === 4, 'Name four words. Leave one empty if you are not sure.');
       const words = a.words.map(w => cleanText(w, 40));
-      if (words.some((w, k) => w !== draft.words[k])) {
-        draft.words = words;
+      const changed = words.some((w, k) => w !== draft.words[k]);
+      if (a.type === 'reviseWords') {
+        need(draft.proposedBy && draft.proposedBy === a.proposedBy && !changed, 'The suggestion changed. Check the latest answers.');
         draft.proposedBy = null;
+        return;
+      }
+      if (draft.proposedBy) {
+        need(a.confirm !== false && !changed, 'Answers are already suggested. Confirm them or choose to revise them.');
+      } else {
+        need(!a.confirm, 'That suggestion changed. Check the latest answers.');
+        if (a.previous !== undefined) {
+          const previous = a.previous;
+          need(Array.isArray(previous) && previous.length === 4 &&
+            draft.words.every((word, k) => word === previous[k] || word === words[k]), 'A teammate changed the answers. Check the latest words.');
+        }
+        draft.words = words;
       }
       const alone = members(s, t).filter(connected).every(p => p.id === id);
       if (alone || (draft.proposedBy && draft.proposedBy !== id)) sendAnswers(s, now);
@@ -865,21 +940,22 @@ function passClues(s: State, t: Team, env: Env) {
 
 function maybeBegin(s: State, env: Env) {
   const playing = s.players.filter(p => p.team && present(p, env.now));
+  if (TEAMS.some(t => s.game!.teams[t].swapAskedBy)) return;
   if (!shortTeam(s, env.now) && playing.every(p => s.game!.ready.includes(p.id))) startRound(s, env);
 }
 
 /** ROOM-07: why the game cannot start yet, or null. */
 export function startProblem(s: State): string | null {
-  for (const t of TEAMS) {
+  const needs = TEAMS.flatMap(t => {
     const missing = MIN_TEAM - members(s, t).filter(connected).length;
-    if (missing > 0) return `${teamName(s, t)} needs ${missing} more ${missing === 1 ? 'player' : 'players'}.`;
-  }
-  return null;
+    return missing > 0 ? [`${teamName(s, t)} needs ${missing} more ${missing === 1 ? 'player' : 'players'}.`] : [];
+  });
+  return needs.join(' ') || null;
 }
 
 // ---------- what one player may see (TECH-04) ----------
 
-const publicPlayer = (p: Player) => ({ id: p.id, name: p.name, team: p.team, connected: connected(p), bot: p.bot === true });
+const publicPlayer = (p: Player) => ({ id: p.id, name: p.name, team: p.team, connected: connected(p), goneAt: p.goneAt, bot: p.bot === true });
 /** After the reveal. `by` chose the numbers, and `confirmedBy` is the teammate who agreed, if there was one (UI-27, END-10). */
 const openGuess = (x: Guess | null) => x && {
   digits: x.digits, missed: x.missed, by: x.editedBy,
@@ -898,7 +974,7 @@ export function view(s: State, id: string, now: number) {
   if (!me) throw new RuleError('You are not in this room.');
   const g = s.game;
   const base = {
-    teams: { m: openLook(s.looks.m), i: openLook(s.looks.i) }, pack: s.pack,
+    teams: { m: openLook(s.looks.m), i: openLook(s.looks.i) }, pack: s.pack, lookChanges: s.lookChanges ?? {},
     now, phase: s.phase, minutes: s.minutes, rounds: s.rounds, you: id, hostId: s.hostId,
     players: s.players.map(publicPlayer),
     endsAt: endsAt(s), skipAt: skipAt(s), pausedAt: s.pausedAt,
@@ -918,12 +994,13 @@ export function view(s: State, id: string, now: number) {
   const round = g.rounds.length ? currentRound(g) : null;
 
   const ownGuess = (x: Guess | null) => x && {
-    digits: x.digits, editedBy: x.editedBy, proposedBy: x.proposedBy, locked: x.locked, missed: x.missed,
+    digits: x.digits, editedBy: x.editedBy, proposedBy: x.proposedBy, revisedBy: x.revisedBy, locked: x.locked, missed: x.missed,
   };
   const live = round && !round.scored ? {
     givers: { m: round.halves.m.giver, i: round.halves.i.giver },
     cluesSent: { m: !!round.halves.m.clues, i: !!round.halves.i.clues },
     code: round.halves[mine].giver === id ? round.halves[mine].code : null, // RND-03
+    sentClues: round.halves[mine].giver === id ? round.halves[mine].clues : null,
     clues: s.phase === 'guess' ? { m: round.halves.m.clues, i: round.halves.i.clues } : null, // RND-08
     decode: ownGuess(round.halves[mine].decode),
     intercept: ownGuess(round.halves[theirs].intercept),
@@ -952,9 +1029,15 @@ export function view(s: State, id: string, now: number) {
   return {
     ...shared,
     game: {
+      startedAt: g.startedAt,
       words: own.words,
       theirWords: over ? g.teams[theirs].words : null, // END-08a
-      swap: { askedBy: own.swapAskedBy, done: own.swapped },
+      swap: { askedBy: own.swapAskedBy, done: own.swapped, decision: own.swapDecision },
+      reading: (s.phase === 'reveal' || s.phase === 'named') ? {
+        read: g.readResult ?? [],
+        waiting: resultReaders(s).filter(p => p.id !== s.hostId && !g.readResult?.includes(p.id)).map(p => p.id),
+        forceAt: s.phaseAt + RESULT_WAIT,
+      } : null,
       ready: g.ready,
       live, past, final,
       result: g.result,

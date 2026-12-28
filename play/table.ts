@@ -145,7 +145,17 @@ export class Table {
 
   async next(label: string | RegExp = 'Next round') {
     await this.all(p => p.getByText('Codes revealed', { exact: true }).click()); // tap to skip the reveal
+    await this.readResult();
     await this.host.getByRole('button', { name: label }).click();
+  }
+
+  async readResult() {
+    await this.all(async p => {
+      if (p === this.host) return;
+      const skip = p.getByRole('button', { name: 'Skip result animation' });
+      if (await skip.count()) await p.locator('.bar > :last-child').click();
+      await p.getByRole('button', { name: 'Done reading' }).click();
+    });
   }
 }
 

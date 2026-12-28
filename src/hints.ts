@@ -43,7 +43,7 @@ Aeroplane: pilot, runway, wings, take-off, clouds
 Rickshaw: meter, auto, driver, three-wheeler, fare
 Bicycle: pedal, chain, helmet, eco, Hercules
 Tractor: farm, plough, field, Punjab, harvest
-Ambulance: siren, emergency, 108, patient, hurry
+Ambulance: siren, emergency, paramedic, patient, hurry
 Submarine: periscope, underwater, navy, torpedo, deep
 Helicopter: rotor, hover, chopper, helipad, rescue
 Rocket: ISRO, launch, space, Diwali, countdown

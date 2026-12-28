@@ -32,7 +32,7 @@ const BURST_MS = 10_000;
 /** Actions a phone may send. Joining and dropping out come from the connection itself. */
 const FROM_PHONE: ReadonlySet<string> = new Set<Action['type']>([
   'leave', 'setTeam', 'setLook', 'setPack', 'addBot', 'shuffle', 'setMinutes', 'setRounds', 'remove', 'start', 'swapWords', 'ready', 'begin', 'sendClues', 'draft', 'lock',
-  'skip', 'replaceGiver', 'next', 'draftWord', 'nameWords', 'mark', 'stop', 'again',
+  'skip', 'replaceGiver', 'readResult', 'next', 'reviseGuess', 'draftWord', 'nameWords', 'reviseWords', 'mark', 'stop', 'again',
 ]);
 
 /**
@@ -219,7 +219,7 @@ export class Room extends DurableObject<Env> {
   private react(ws: WebSocket, id: string, n: unknown, emoji: unknown) {
     const { phase, players } = this.saved!.state;
     const me = players.find(p => p.id === id);
-    if (!me?.team || (phase !== 'reveal' && phase !== 'over')) throw new RuleError('Reactions come after the reveal.');
+    if (!me?.team || (phase !== 'reveal' && phase !== 'named' && phase !== 'over')) throw new RuleError('Reactions come after the reveal.');
     if (!REACTIONS.includes(emoji as Reaction)) throw new RuleError('Choose one of the reactions.');
     const now = Date.now();
     const recent = (this.reacted.get(id) ?? []).filter(t => t > now - 1000);

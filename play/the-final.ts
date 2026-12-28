@@ -49,6 +49,7 @@ try {
   await t.all(p => p.getByText(/^2 of 4 right, for 10 points\. Now it's .* turn\.$/).waitFor());
   await t.host.getByText(/^2 of 4 right/).click();
   await t.shot(t.host, '04-named');
+  await t.readResult();
   await t.host.getByRole('button', { name: 'Next turn' }).click();
 
   const second = await finalists(t);
@@ -59,6 +60,7 @@ try {
   await second.guessers[1]!.getByRole('button', { name: 'Confirm and send' }).click();
   await t.all(p => p.getByText('3 of 4 right, for 15 points.').waitFor()); // nothing to check, so no check
   await t.host.getByText('3 of 4 right').click();
+  await t.readResult();
   await t.host.getByRole('button', { name: 'See the result' }).click();
   await t.all(p => p.getByText('15 points to 10.').waitFor());
   await t.shot(t.host, '05-result');

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Team } from '../rules.ts';
-import { cluesFor } from './GiveClues.tsx';
-import { useKept } from './hooks.ts';
+import { cluesFor, SentClues } from './GiveClues.tsx';
+import { useKept, type Game } from './hooks.ts';
 import { Coin, rival, Ticket } from './pieces.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { Shell } from './Shell.tsx';
@@ -9,7 +9,8 @@ import { Story } from './story.tsx';
 import { useTeams } from './teams.tsx';
 
 /** This player's private guesses at the other team's words (UI-04). Kept on this phone, for this game only. */
-export const useNotes = (code: string, words: readonly string[]) => useKept<string[]>(`notes:${code}:${words.join('-')}`, ['', '', '', '']);
+export const useNotes = (code: string, game: Game) =>
+  useKept<string[]>(`notes:${code}:${game.startedAt ?? game.words.join('-')}`, ['', '', '', '']);
 
 export function ClueGrid({ game, side, onRound }: Pick<PlayProps, 'game'> & { side: Team; onRound?: (round: number) => void }) {
   return (
@@ -34,13 +35,27 @@ export function ClueSheet(play: PlayProps) {
   const them = rival(team);
   const [side, setSide] = useState<Team>(them);
   const [round, setRound] = useState<number | null>(null);
-  const [notes, setNotes] = useNotes(code, game.words);
+  const [notes, setNotes] = useNotes(code, game);
+  const [saved, setSaved] = useState<boolean | null>(null);
   const shown = game.past.find(r => r.number === round);
   const title = `${OWN[side]} clues`;
   return (
     <Shell {...play} table={side} title={title}>
       <div className="row"><h1>{title}</h1><button className="link" onClick={() => { setSide(rival(side)); setRound(null); }}>See {OWN[rival(side)]}</button></div>
-      <p>{!game.past.length ? 'Clues appear here after the first reveal, sorted by number.' : side === them ? 'What word is behind each number? You name them in the final, for 5 points each. Tap a clue to see its round.' : `What ${TEAM[them]} can see of your words.`}</p>
+      {side === team && <SentClues {...play} />}
+      {side === them && (
+        <section className="part">
+          <h2 className="small">My guesses, only on this phone</h2>
+          <div className="notes">
+            {notes.map((note, k) => (
+              <label key={k}><Coin digit={k + 1} /><input className="field" value={note} maxLength={40} autoComplete="off" aria-label={`My guess for word ${k + 1}`}
+                onChange={e => setSaved(setNotes(notes.map((n, j) => (j === k ? e.target.value : n))))} /></label>
+            ))}
+          </div>
+          <p className="lab notes-status" role="status">{saved === true ? 'Saved on this phone' : saved === false ? 'Could not save on this phone' : 'Notes save as you type'}</p>
+        </section>
+      )}
+      <p>{!game.past.length ? 'Clues appear here after the first reveal, sorted by number.' : side === them ? 'Use these clues to work out their words. Tap a clue to see its round.' : `What ${TEAM[them]} can see of your words.`}</p>
       {game.past.length > 0 && <ClueGrid game={game} side={side} onRound={setRound} />}
       {shown && (
         <section className="part" aria-live="polite">
@@ -50,17 +65,6 @@ export function ClueSheet(play: PlayProps) {
             {shown[side].clues?.map(c => <span className="word" key={c}>{c}</span>)}
           </div>
           <p className="told"><Story round={shown} team={side} view={view} /></p>
-        </section>
-      )}
-      {side === them && (
-        <section className="part">
-          <h2 className="small">My guesses, only on this phone</h2>
-          <div className="notes">
-            {notes.map((note, k) => (
-              <label key={k}><Coin digit={k + 1} /><input className="field" value={note} maxLength={40} autoComplete="off" aria-label={`My guess for word ${k + 1}`}
-                onChange={e => setNotes(notes.map((n, j) => (j === k ? e.target.value : n)))} /></label>
-            ))}
-          </div>
         </section>
       )}
     </Shell>

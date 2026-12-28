@@ -10,8 +10,8 @@ try {
   const [ravi, kabir, asha, sana] = t.pages as [typeof t.host, typeof t.host, typeof t.host, typeof t.host];
 
   // TEAM-01 to TEAM-03
-  assert.equal(await asha.getByRole('button', { name: /^Indigo\. Change/ }).count(), 0, "not the other team's");
-  await sana.getByRole('button', { name: /^Indigo\. Change/ }).click();
+  assert.equal(await asha.getByRole('button', { name: 'Edit name or colour for Indigo' }).count(), 0, "not the other team's");
+  await sana.getByRole('button', { name: 'Edit name or colour for Indigo' }).click();
   assert.ok(await sana.getByRole('button', { name: 'Marigold Taken' }).isDisabled());
   await sana.getByRole('button', { name: 'Pink' }).click();
   await sana.getByLabel('Team name').fill('Marigold');
@@ -20,7 +20,8 @@ try {
   await sana.getByLabel('Team name').fill('Tigers');
   await t.shot(sana, '1-edit-team');
   await sana.getByRole('button', { name: 'Save' }).click();
-  await ravi.getByRole('button', { name: /^Marigold\. Change/ }).click();
+  await ravi.getByText('Sana changed Indigo to Tigers.').waitFor();
+  await ravi.getByRole('button', { name: 'Edit name or colour for Marigold' }).click();
   await ravi.getByRole('button', { name: 'Plum' }).click();
   await ravi.getByRole('button', { name: 'Save' }).click();
   await t.all(p => p.locator('.stub.m', { hasText: 'Plum' }).waitFor());
@@ -52,14 +53,15 @@ try {
     if (round === 2) {
       // UI-24: everyone sees who reacted, and it goes away again.
       await asha.getByRole('button', { name: 'Mind blown' }).tap();
-      await t.all((p, k) => p.locator('.floating p', { hasText: k === 2 ? 'You' : 'Asha' }).waitFor());
+      await t.all((p, k) => p.locator('.reaction-log p', { hasText: k === 2 ? 'You' : 'Asha' }).waitFor());
       await kabir.getByRole('button', { name: 'Crying' }).tap();
-      await ravi.locator('.floating p', { hasText: 'Kabir' }).waitFor();
+      await ravi.locator('.reaction-log p', { hasText: 'Kabir' }).waitFor();
       await ravi.waitForTimeout(400);
       if (t.shots) await ravi.screenshot({ path: join(t.shots, '5-reactions.png') });
-      await ravi.waitForFunction(() => !document.querySelector('.floating p'));
-      const box = (await ravi.getByRole('button', { name: 'Clapping' }).boundingBox())!;
-      assert.ok(box.y + box.height <= 740, 'reactions are in reach without scrolling');
+      await ravi.waitForFunction(() => !document.querySelector('.reaction-log p'));
+      const clapping = ravi.getByRole('button', { name: 'Clapping' });
+      await clapping.scrollIntoViewIfNeeded();
+      assert.ok((await clapping.boundingBox())!.y < 740, 'reactions can be reached without covering results');
     }
     await t.next(round === 3 ? 'Go to the final' : 'Next round');
   }
@@ -69,6 +71,7 @@ try {
   await guessers[0]!.getByRole('button', { name: 'Suggest these' }).click();
   await guessers[1]!.getByRole('button', { name: 'Confirm and send' }).click();
   await ravi.getByText('All four! Plum wins the game.').click();
+  await t.readResult();
   await ravi.getByRole('button', { name: 'See the result' }).click();
 
   // END-10, END-11

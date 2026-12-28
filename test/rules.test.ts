@@ -78,7 +78,14 @@ class Table {
     assert.equal(this.state.phase, 'reveal');
     return this;
   }
-  next() { return this.do(this.state.hostId!, { type: 'next' }); }
+  next() {
+    const { hostId, phase, players } = this.state;
+    assert.ok(phase === 'reveal' || phase === 'named');
+    for (const p of players) if (p.team && p.id !== hostId && p.goneAt === null) {
+      this.do(p.id, { type: 'readResult', phase, round: this.round.number, turn: this.game.final?.turn ?? null });
+    }
+    return this.do(hostId!, { type: 'next' });
+  }
   /** Plays every round, with Marigold cracking `m` codes and Indigo `i`, and starts the final. */
   toFinal(m = 0, i = 0) {
     this.begin();
@@ -116,6 +123,7 @@ test('ROOM-06 players choose a team, and only the host moves others or shuffles'
 });
 
 test('ROOM-07 needs two connected players on each team, and says what is missing', () => {
+  assert.equal(startProblem(new Table(['a']).state), 'Marigold needs 1 more player. Indigo needs 2 more players.');
   const t = new Table(['a', 'b', 'c']);
   assert.equal(startProblem(t.state), 'Indigo needs 1 more player.');
   t.fails('a', { type: 'start' }, /Indigo needs 1 more player/);
@@ -218,6 +226,22 @@ test('SET-04 a team can change its words once, if a teammate agrees', () => {
   t.fails(one, { type: 'swapWords' }, /already changed/);
 });
 
+test('a word request can be declined or withdrawn, and Ready checks the set that was displayed', () => {
+  const t = new Table().do('a', { type: 'start' }).do('a', { type: 'ready', wordsChanged: false });
+  t.do('c', { type: 'swapWords', request: null });
+  t.fails('c', { type: 'ready', wordsChanged: false }, /Decide on the new words/);
+  t.do('a', { type: 'swapWords', request: 'c', decision: 'decline' });
+  assert.ok(t.game.ready.includes('a'));
+  t.do('c', { type: 'swapWords', request: null }).do('c', { type: 'swapWords', request: 'c', decision: 'withdraw' });
+  t.fails('a', { type: 'swapWords', request: 'c' }, /request changed/);
+  t.do('c', { type: 'swapWords', request: null }).do('a', { type: 'swapWords', request: 'c' });
+  assert.deepEqual(t.see('a').game!.swap.decision, { askedBy: 'c', by: 'a', outcome: 'accepted' });
+  assert.equal(t.see('b').game!.swap.decision, undefined);
+  assert.ok(!t.game.ready.includes('a'));
+  t.fails('a', { type: 'ready', wordsChanged: false }, /words changed/);
+  t.do('a', { type: 'ready', wordsChanged: true });
+});
+
 test('SET-05 the first round starts when everyone is ready', () => {
   const t = new Table().do('a', { type: 'start' });
   for (const id of 'abc') t.do(id, { type: 'ready' });
@@ -258,6 +282,7 @@ test('RND-05 and RND-06 clue checks', () => {
   assert.match(bad('band baaja baraat')!, /Only one word/);
   assert.equal(bad('चाँद'), null);
   assert.equal(bad('R2D2'), null);
+  assert.match(bad('123')!, /letter/);
   assert.match(bad('')!, /Write a clue/);
   for (const two of ['full tide', 'full/tide', 'full_tide', 'full.tide', 'full,tide']) assert.match(bad(two)!, /Only one word/, two);
   for (const one of ['T-shirt', "rock'n'roll", 'चाँदनी', ' tide ', 'tide!']) assert.equal(bad(one), null, one);
@@ -267,6 +292,7 @@ test('RND-05 and RND-06 clue checks', () => {
   assert.match(bad('MOONlight')!, /your word Moon/);
   assert.match(bad('cafe')!, /your word Café/);
   assert.match(bad(' NIGHT ', ['night'])!, /already used/);
+  assert.match(bad('winters', ['Winter!'])!, /already used/);
   assert.equal(bad('काला', ['कल']), null, 'Hindi vowel signs make a different word');
 });
 
@@ -307,20 +333,35 @@ test('RND-11 teammates see a draft, and the other team never does', () => {
   assert.deepEqual(t.see(t.team('i')[0]!).game!.live!.decode!.digits, [0, 0, 0]);
 });
 
-test('RND-12 one player suggests, another confirms, and a change starts again', () => {
+test('RND-12 a suggestion needs a second player and can only be changed by explicitly revising it', () => {
   const t = new Table([...'abcdef']).begin().clues();
   const [one, two] = t.team('m').filter(id => id !== t.giver('m')) as [string, string];
   const guess = () => t.round.halves.m.decode;
   t.do(one, { type: 'lock', kind: 'decode', digits: [1, 2, 3] }).do(one, { type: 'lock', kind: 'decode', digits: [1, 2, 3] });
   assert.equal(guess().locked, false, 'nobody confirms their own guess');
-  t.do(two, { type: 'draft', kind: 'decode', digits: [1, 2, 4] });
-  assert.equal(guess().proposedBy, null);
+  t.fails(two, { type: 'draft', kind: 'decode', digits: [1, 2, 4] }, /already suggested/);
+  t.fails(two, { type: 'lock', kind: 'decode', digits: [1, 2, 4], confirm: true }, /already suggested/);
+  t.do(two, { type: 'reviseGuess', kind: 'decode', digits: [1, 2, 3], proposedBy: one });
+  t.fails(two, { type: 'lock', kind: 'decode', digits: [1, 2, 3], confirm: true }, /suggestion changed/);
+  t.do(two, { type: 'draft', kind: 'decode', digits: [1, 2, 4], previous: [1, 2, 3] });
+  t.fails(one, { type: 'draft', kind: 'decode', digits: [1, 3, 2], previous: [1, 2, 3] }, /changed the numbers/);
   t.do(two, { type: 'lock', kind: 'decode', digits: [1, 2, 4] });
-  t.do(one, { type: 'lock', kind: 'decode', digits: [1, 2, 3] });
-  assert.equal(guess().locked, false, 'confirming different numbers is a new suggestion');
-  t.do(two, { type: 'lock', kind: 'decode', digits: [1, 2, 3] });
+  t.fails(one, { type: 'lock', kind: 'decode', digits: [1, 2, 4], confirm: false }, /already suggested/);
+  t.do(one, { type: 'lock', kind: 'decode', digits: [1, 2, 4], confirm: true });
   assert.equal(guess().locked, true);
   t.fails(one, { type: 'draft', kind: 'decode', digits: [4, 3, 2] }, /already locked/);
+});
+
+test('the host waits for connected players to read results, with a delayed override for idle players', () => {
+  const t = new Table().begin().play();
+  t.fails('a', { type: 'next', force: true }, /Give everyone time/);
+  t.fails('b', { type: 'readResult', phase: 'reveal', round: 2, turn: null }, /new result/);
+  t.do('b', { type: 'readResult', phase: 'reveal', round: 1, turn: null });
+  t.do('c', { type: 'disconnect' });
+  assert.deepEqual(t.see('a').game!.reading!.waiting, ['d']);
+  t.fails('a', { type: 'next' }, /Give everyone time/);
+  t.wait(MIN).do('a', { type: 'next', force: true });
+  assert.equal(t.state.phase, 'clues');
 });
 
 test('RND-13 a lone guesser locks alone', () => {
@@ -419,10 +460,12 @@ test('END-06 a team fills in the words together, and the other team never sees t
   t.fails(x, { type: 'draftWord', index: 0, text: 'no' }, /other team's turn/);
   t.fails(a, { type: 'draftWord', index: 4, text: 'no' }, /four words/);
   const words = ['Moon', '', 'Kite', ''];
+  t.fails(a, { type: 'nameWords', words: ['Moon', '', '', ''], previous: ['', '', '', ''] }, /teammate changed the answers/);
   t.do(a, { type: 'nameWords', words }).do(a, { type: 'nameWords', words });
   assert.equal(t.state.phase, 'naming', 'asking twice is not agreement');
-  t.do(b, { type: 'draftWord', index: 1, text: 'Drum' });
-  assert.equal(t.see(a).game!.final!.draft!.proposedBy, null, 'a change clears it');
+  t.fails(b, { type: 'draftWord', index: 1, text: 'Drum' }, /already suggested/);
+  t.do(b, { type: 'reviseWords', words, proposedBy: a }).do(b, { type: 'draftWord', index: 1, text: 'Drum' });
+  assert.equal(t.see(a).game!.final!.draft!.proposedBy, null, 'explicit revision reopens the draft');
   t.do(b, { type: 'nameWords', words: ['Moon', 'Drum', 'Kite', ''] }).do(c, { type: 'nameWords', words: ['Moon', 'Drum', 'Kite', ''] });
   assert.notEqual(t.state.phase, 'naming');
   const lone = new Table().toFinal(1);
@@ -543,7 +586,11 @@ test('TECH-04 whole games of random play never send a phone something secret', (
           assert.deepEqual(live.code, r.halves[p.team].giver === p.id ? r.halves[p.team].code : null);
           assert.ok(!text.includes('usedCodes'));
           if (t.state.phase === 'clues') {
-            for (const c of [...(r.halves.m.clues ?? []), ...(r.halves.i.clues ?? [])]) assert.ok(!text.includes(`"${c}"`));
+            assert.equal(live.clues, null);
+            for (const t of ['m', 'i'] as const) {
+              if (r.halves[t].giver === p.id && p.team === t) assert.deepEqual(live.sentClues, r.halves[t].clues);
+              else for (const c of r.halves[t].clues ?? []) assert.ok(!text.includes(`"${c}"`));
+            }
           }
         }
       }

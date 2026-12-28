@@ -13,9 +13,11 @@ async function check(page: Page, name: string) {
     await page.setViewportSize({ width, height });
     await page.evaluate(on => document.documentElement.classList.toggle('big', on), big);
     // Compared with the real width: a phone's browser widens its own idea of the page to fit what overflows.
-    const faults = await page.evaluate(width => {
+    const faults = await page.evaluate(({ width, height }) => {
       const out: string[] = [];
       if (document.documentElement.scrollWidth > width) out.push(`page is ${document.documentElement.scrollWidth - width}px too wide`);
+      const tabs = document.querySelector('.game > .tabs')?.getBoundingClientRect();
+      if (tabs && (tabs.top < 0 || tabs.bottom > height)) out.push('game tabs are outside the viewport');
       const texts: { r: DOMRect; text: string; fixed: boolean }[] = [];
       const walk = document.createTreeWalker(document.querySelector('dialog[open]') ?? document.querySelector('.screen')!, NodeFilter.SHOW_TEXT);
       while (walk.nextNode()) {
@@ -23,7 +25,7 @@ async function check(page: Page, name: string) {
         if (!node.textContent!.trim() || node.parentElement!.closest('.hush')) continue;
         const range = document.createRange();
         range.selectNodeContents(node);
-        for (const r of range.getClientRects()) if (r.width > 1) texts.push({ r, text: node.textContent!, fixed: !!node.parentElement!.closest('.stick') });
+        for (const r of range.getClientRects()) if (r.width > 1) texts.push({ r, text: node.textContent!, fixed: !node.parentElement!.closest('.game-scroll') });
       }
       for (const { r, text } of texts) if (r.left < 0 || r.right > width) out.push(`text "${text}" runs off the screen`);
       for (const [k, a] of texts.entries()) for (const b of texts.slice(k + 1)) {
@@ -39,7 +41,7 @@ async function check(page: Page, name: string) {
         if (r.height && r.height < 44 && !e.closest('.hist')) out.push(`"${label}" is only ${Math.round(r.height)}px high`);
       }
       return [...new Set(out)];
-    }, width);
+    }, { width, height });
     t.faults.push(...faults.map(f => `${name} at ${size}: ${f}`));
     if (size === '200') await t.shot(page, `${name}-200`);
   }
@@ -50,7 +52,7 @@ async function check(page: Page, name: string) {
 try {
   await t.seat(['Venkatanarasimharaju', 'WWWWWWWWWWWWWWWWWWWW', 'Asha', 'Sana']);
   for (const [team, name] of [['Marigold', 'WMWMWMWMWMWMWM'], ['Indigo', 'Venkatanarasim']] as const) {
-    await t.host.getByRole('button', { name: new RegExp(`^${team}\\. Change`) }).click();
+    await t.host.getByRole('button', { name: `Edit name or colour for ${team}` }).click();
     await t.host.getByLabel('Team name').fill(name);
     if (team === 'Indigo') await check(t.host, '0-edit-team');
     await t.host.getByRole('button', { name: 'Save' }).click();

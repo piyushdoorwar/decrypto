@@ -25,7 +25,7 @@ export function Welcome({ code, problem, onSignIn }: { code: string | null; prob
       <main>
         <h1>{code ? "You're invited to play Decrypto" : 'Decrypto'}</h1>
         <p>Two teams, secret words and a three-number code. Give clues your team will understand and the other team won't.</p>
-        {code && <div className="part"><Seats /><p><strong>Sign in to see who's there.</strong></p></div>}
+        {code && <div className="part"><Seats /><p><strong>Sign in to see how many players are in the room.</strong></p></div>}
         <div className="example">
           <Ticket className="slots">
             {EXAMPLE.map(([clue, digit]) => (

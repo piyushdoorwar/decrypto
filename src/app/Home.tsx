@@ -149,7 +149,8 @@ export function Join({ code, you, onYou, onJoin, onHome }: {
   return (
     <form className="screen front" onSubmit={join}>
       <main>
-        <h1>{gone ? "This room isn't there" : "You're invited to play Decrypto"}</h1>
+        <h1>{gone ? "This room isn't there" : !seen ? 'Opening the room' : seen.seated
+          ? seen.playing ? 'Return to your game' : 'Return to your room' : "You're invited to play Decrypto"}</h1>
         <div className="part">
           <div><p className="lab">Room code</p><p className="code">{code}</p></div>
           {!gone && <><Seats seen={seen} /><p role="status">{seen ? whoIsThere(seen) : 'Looking into the room'}</p></>}

@@ -31,7 +31,7 @@ try {
   const asked: string[] = [];
   page.on('request', q => { if (q.url().includes('/api/')) asked.push(new URL(q.url()).pathname); });
   await page.goto(`${t.home}/r/ABC234`);
-  await page.getByText("Sign in to see who's there.").waitFor();
+  await page.getByText('Sign in to see how many players are in the room.').waitFor();
   assert.deepEqual([...new Set(asked)], ['/api/me'], 'signed out, the page does not even ask about the room');
   await t.shot(page, '1-invited');
   await page.getByRole('link', { name: 'Sign in with Google' }).click();

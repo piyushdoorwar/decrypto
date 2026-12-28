@@ -1,11 +1,11 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { Team } from '../rules.ts';
-import { useMove } from './hooks.ts';
-import { Coin, Mark, nameOf, Problem, rival, Symbol } from './pieces.tsx';
+import { useMove, useNow } from './hooks.ts';
+import { Ask, Coin, list, Mark, nameOf, Problem, rival, Symbol } from './pieces.tsx';
 import { ReactionBar } from './Reactions.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
-import { crew, outcome, Totals, useHeadline } from './story.tsx';
-import { ScoreBar, Where } from './Shell.tsx';
+import { crew, earned, outcome, Totals, useHeadline } from './story.tsx';
+import { Shell } from './Shell.tsx';
 import { buzz, play, type Sound } from './sound.ts';
 import { useTeams } from './teams.tsx';
 
@@ -16,9 +16,9 @@ const VERDICT = 1.5;
 const STARTS: readonly [Team, number][] = [['m', 0.2], ['i', 2.6]];
 
 /** The one big moment: coins turn over one by one, then the result (UI-20). Tap to skip. */
-export function Reveal({ view, game, room }: PlayProps) {
+export function Reveal(playProps: PlayProps) {
+  const { view, game } = playProps;
   const [done, setDone] = useState(false);
-  const { move, busy, problem } = useMove(room);
   const round = game.past[game.past.length - 1]!;
   useEffect(() => {
     if (done) return;
@@ -36,24 +36,42 @@ export function Reveal({ view, game, room }: PlayProps) {
   }, [done]);
   const headline = useHeadline(round);
   const next = view.round < view.rounds ? 'Next round' : 'Go to the final';
-  const host = view.hostId === view.you;
-
+  const points = done ? undefined : { m: view.score!.m.points - earned(round, 'm'), i: view.score!.i.points - earned(round, 'i') };
   return (
-    <div className={`screen ${done ? '' : 'play'}`} onClick={() => setDone(true)}>
-      <ScoreBar view={view} hideScore right="Codes revealed" />
-      <Where phase={view.phase} />
-      <main className="still">
+    <Shell {...playProps} table={null} title="Round result" right="Codes revealed" points={points} animating={!done} onSkipAnimation={done ? undefined : () => setDone(true)}
+      foot={done && <ResultControls {...playProps} next={next} />}>
         <h1 className="headline late" style={at(4.7)}>{headline}</h1>
         {STARTS.map(([t, start]) => <Half key={t} team={t} round={round} start={start} view={view} />)}
         <div className="late" style={at(4.8)}><Totals view={view} round={round} /></div>
-      </main>
-      <div className="foot stick late" style={at(5.1)}>
-        <ReactionBar room={room} />
-        <Problem>{problem?.message}</Problem>
-        {host ? <button className="go" disabled={busy} onClick={() => void move({ type: 'next' })}>{next}</button>
-          : <p>Waiting for {nameOf(view, view.hostId)} to go on.</p>}
-      </div>
-    </div>
+    </Shell>
+  );
+}
+
+export function ResultControls({ view, game, room, next }: PlayProps & { next: string }) {
+  const { move, busy, problem } = useMove(room);
+  const [ask, setAsk] = useState(false);
+  const now = useNow(room.offset);
+  const reading = game.reading!;
+  const host = view.hostId === view.you;
+  const read = reading.read.includes(view.you);
+  const waiting = list(reading.waiting.map(id => nameOf(view, id)));
+  return (
+    <>
+      <Problem>{problem?.message}</Problem>
+      {host ? <>
+        <p role="status">{waiting ? `Waiting for ${waiting} to finish reading.` : 'Everyone here is ready to continue.'}</p>
+        <button className="go" disabled={busy || !!waiting} onClick={() => void move({ type: 'next' })}>{next}</button>
+        {waiting && now >= reading.forceAt && <button className="link" onClick={() => setAsk(true)}>Continue without everyone</button>}
+        {ask && waiting && <Ask title="Continue before everyone is ready?" text={`${waiting} may still be reading the result.`} yes={next}
+          onClose={() => setAsk(false)} onYes={() => void move({ type: 'next', force: true })} />}
+      </> : <>
+        <button className="go" disabled={busy || read} onClick={() => void move({
+          type: 'readResult', phase: view.phase === 'named' ? 'named' : 'reveal', round: view.round, turn: game.final?.turn ?? null,
+        })}>{read ? 'Ready to continue' : 'Done reading'}</button>
+        {read && <p role="status">Waiting for {nameOf(view, view.hostId)} to continue.</p>}
+      </>}
+      <ReactionBar room={room} />
+    </>
   );
 }
 

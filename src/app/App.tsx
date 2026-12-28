@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Person } from '../session.ts';
 import { api, ApiError } from './api.ts';
 import { Home, Join } from './Home.tsx';
@@ -32,6 +32,8 @@ export function App() {
   const [attempt, setAttempt] = useState(0);
   const [code, setCode] = useState(() => roomIn(location.pathname));
   const [inside, setInside] = useState(() => code !== null && joined.has(code));
+  const backGuard = useRef<(() => void) | null>(null);
+  const guardBack = useCallback((guard: (() => void) | null) => { backGuard.current = guard; }, []);
 
   useEffect(() => {
     let current = true;
@@ -46,6 +48,7 @@ export function App() {
 
   useEffect(() => {
     const back = () => {
+      if (backGuard.current) { backGuard.current(); return; }
       const next = roomIn(location.pathname);
       setCode(next);
       setInside(next !== null && joined.has(next));
@@ -55,7 +58,8 @@ export function App() {
   }, []);
 
   const goHome = useCallback(() => {
-    history.pushState(null, '', '/');
+    if (history.state?.gameBack) history.replaceState(null, '', '/');
+    else history.pushState(null, '', '/');
     setCode(null);
     setInside(false);
   }, []);
@@ -85,7 +89,7 @@ export function App() {
   if (!you) return <Arrival code={code} onSignIn={setYou} />;
   const last = lastRoom(you.id);
   if (code && (inside || (last?.code === code && !last.left))) { // NET-07
-    return <RoomScreen key={code} code={code} onSignedOut={signedOut} onLeave={() => { joined.set(code, false); stepOut(you.id); goHome(); }} />;
+    return <RoomScreen key={code} code={code} onSignedOut={signedOut} guardBack={guardBack} onLeave={() => { joined.set(code, false); stepOut(you.id); goHome(); }} />;
   }
   if (code) return <Join key={code} code={code} you={you} onYou={setYou} onJoin={() => enter(code)} onHome={goHome} />;
   return <Home you={you} onYou={setYou} onEnter={enter} onSignOut={() => { forgetRoom(); signedOut(); }} />;

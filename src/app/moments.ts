@@ -10,16 +10,17 @@ export function mustAct(view: View): boolean {
   const g = view.game;
   const me = view.players.find(p => p.id === view.you);
   if (!g || !me?.team) return false;
+  const teammates = view.players.filter(p => p.team === me.team && p.connected && p.id !== view.you);
   const { live, final } = g;
   switch (view.phase) {
     case 'clues': return !!live?.code && !live.cluesSent[me.team];
     case 'guess': {
       if (!live) return false;
       const giver = live.givers[me.team] === view.you;
-      const open = (x: typeof live.decode) => !settled(x) && x!.proposedBy !== view.you;
-      return (!giver && open(live.decode)) || open(live.intercept);
+      const open = (guess: typeof live.decode, hasHelp: boolean) => !settled(guess) && (guess!.proposedBy !== view.you || !hasHelp);
+      return (!giver && open(live.decode, teammates.some(p => p.id !== live.givers[me.team!]))) || open(live.intercept, teammates.length > 0);
     }
-    case 'naming': return final?.turn === me.team && final.draft?.proposedBy !== view.you;
+    case 'naming': return final?.turn === me.team && (final.draft?.proposedBy !== view.you || teammates.length === 0);
     case 'marking': return final?.turn !== me.team;
     default: return false;
   }

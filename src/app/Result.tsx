@@ -8,7 +8,7 @@ import { drawResult, shareResult } from './picture.ts';
 import { ReactionBar } from './Reactions.tsx';
 import type { PlayProps } from './RoomScreen.tsx';
 import { Story, Totals } from './story.tsx';
-import { ScoreBar } from './Shell.tsx';
+import { Shell } from './Shell.tsx';
 import { useTeams, winsText } from './teams.tsx';
 
 /** The winning team's coins rain down once (LOOK-15). */
@@ -25,7 +25,8 @@ function Rain() {
   );
 }
 
-export function Result({ view, game, team, room, onLeave }: PlayProps) {
+export function Result(play: PlayProps) {
+  const { view, game, team, room, onLeave } = play;
   const { TEAM, OWN } = useTeams();
   const { move, busy, problem } = useMove(room);
   const { winner, reason } = game.result!;
@@ -51,13 +52,16 @@ export function Result({ view, game, team, room, onLeave }: PlayProps) {
   }, []);
 
   return (
-    <div className={`screen ${winner ?? ''}`}>
-      {winner && <Rain />}
-      <ScoreBar view={view} right="Final" />
-      <main>
+    <Shell {...play} table={winner} title="Game result" right="Final" extra={winner && <Rain />} foot={<>
+      <Problem>{problem?.message}</Problem>
+      {host ? <button className="go" disabled={busy} onClick={() => void move({ type: 'again' })}>Play again</button>
+        : <p>Waiting for {nameOf(view, view.hostId)} to start another game.</p>}
+      <button className="second" disabled={!picture} onClick={() => { if (picture) void shareResult(picture, winner && TEAM[winner]); }}>Share the result</button>
+      <button className="link" onClick={() => { forgetRoom(); onLeave(); }}>Leave the room</button>
+    </>}>
         <div><h1 className="win">{winner && <Symbol team={winner} />}{winner ? winsText(TEAM[winner]) : reason === 'draw' ? "It's a draw" : 'Game ended'}</h1><p>{why}</p></div>
-        <ReactionBar room={room} />
         {reason !== 'stopped' && <Totals view={view} />}
+        <ReactionBar room={room} />
         {prizes.length > 0 && (
           <section className="part">
             <h2 className="small">Awards</h2>
@@ -91,14 +95,6 @@ export function Result({ view, game, team, room, onLeave }: PlayProps) {
             </Ticket>
           </section>
         )}
-      </main>
-      <div className="foot">
-        <Problem>{problem?.message}</Problem>
-        {host ? <button className="go" disabled={busy} onClick={() => void move({ type: 'again' })}>Play again</button>
-          : <p>Waiting for {nameOf(view, view.hostId)} to start another game.</p>}
-        <button className="second" disabled={!picture} onClick={() => { if (picture) void shareResult(picture, winner && TEAM[winner]); }}>Share the result</button>
-        <button className="link" onClick={() => { forgetRoom(); onLeave(); }}>Leave the room</button>
-      </div>
-    </div>
+    </Shell>
   );
 }

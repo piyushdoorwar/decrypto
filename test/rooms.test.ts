@@ -178,6 +178,10 @@ test('A full round on six live phones, with nothing secret sent to the wrong one
   const refused = await one.send({ type: 'sendClues', clues: ['fine', one.view!.game!.words[0]!, 'good'] });
   assert.equal(refused.field, 1);
   await one.do({ type: 'sendClues', clues: ['q1', 'q2', 'q3'] });
+  assert.deepEqual(one.live.sentClues, ['q1', 'q2', 'q3']);
+  const teammate = phones.find(p => p.team === one.team && p !== one)!;
+  await until('the first team to learn their clues were sent', () => teammate.live.cluesSent[one.team]);
+  assert.equal(teammate.live.sentClues, null, 'the clue-giver alone gets the submitted ticket before both teams send');
   await until('the first clues to be noticed', () => two.live.cluesSent[one.team]);
   assert.ok(!two.raw.includes('"q1"'), 'clues wait for both teams');
   await two.do({ type: 'sendClues', clues: ['r1', 'r2', 'r3'] });

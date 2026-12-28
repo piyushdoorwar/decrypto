@@ -26,7 +26,8 @@ export function Seats({ seen }: { seen?: Peek | null }) {
 export function whoIsThere({ people, bots, playing, full, seated }: Peek): string {
   const others = seated && people ? ' else' : '';
   const said = [
-    people ? `${COUNT[people]}${others} ${people === 1 ? 'is' : 'are'} in the room${bots ? `, with ${bots === 1 ? 'a practice bot' : `${bots} practice bots`}` : ''}.` : 'Nobody else is in the room yet.',
+    people ? `${COUNT[people]}${others} ${people === 1 ? 'is' : 'are'} in the room${bots ? `, with ${bots === 1 ? 'a practice bot' : `${bots} practice bots`}` : ''}.`
+      : seated ? 'No other players are connected right now.' : 'No players are connected right now.',
   ];
   if (seated) said.push(playing ? 'Your game is still going, and your seat is waiting.' : 'Your seat is waiting.');
   else if (full) said.push('Every seat is taken, so you may not get in.');

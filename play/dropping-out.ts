@@ -5,7 +5,7 @@ import { Table } from './table.ts';
 const t = await Table.set('dropping-out', 8803);
 try {
   await t.seat(['Ravi', 'Kabir', 'Asha', 'Sana', 'Meera', 'Dev']);
-  await t.host.getByRole('button', { name: /^Dev\. Change/ }).click();
+  await t.host.getByRole('button', { name: 'Team options for Dev' }).click();
   await t.shot(t.host, '01-seat');
   await t.host.getByRole('button', { name: 'Remove from the room' }).click();
   const dev = t.pages.pop()!;
@@ -69,11 +69,16 @@ try {
 
   // Leaving keeps the seat, and the host can end the game.
   const leaver = t.pages.find(p => p !== page && p !== t.host)!;
+  await leaver.goBack();
+  await leaver.getByRole('heading', { name: 'Leave the game?' }).waitFor();
+  await leaver.getByRole('button', { name: 'Cancel' }).click();
   await leaver.getByRole('button', { name: 'Help', exact: true }).click();
+  await leaver.getByRole('button', { name: 'Room controls' }).click();
   await leaver.getByRole('button', { name: 'Leave the game' }).click();
   await leaver.getByRole('button', { name: 'Leave', exact: true }).click();
   await leaver.getByRole('button', { name: 'Create a room' }).waitFor();
   await leaver.goBack();
+  await leaver.getByRole('heading', { name: 'Return to your game' }).waitFor();
   await leaver.getByRole('button', { name: 'Take your seat' }).click();
   await leaver.getByRole('button', { name: 'Play', exact: true }).waitFor();
 
@@ -99,6 +104,7 @@ try {
   t.pages[t.pages.indexOf(leaver)] = again; // the first tab has given up its seat
 
   await t.host.getByRole('button', { name: 'Help', exact: true }).click();
+  await t.host.getByRole('button', { name: 'Room controls' }).click();
   await t.host.getByRole('button', { name: 'End the game for everyone' }).click();
   await t.shot(t.host, '08-end-question');
   await t.host.getByRole('button', { name: 'End the game', exact: true }).click();

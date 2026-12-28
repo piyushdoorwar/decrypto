@@ -5,26 +5,22 @@ import type { ScreenProps } from './RoomScreen.tsx';
 /** UI-24: six buttons, each sending one reaction to everybody. */
 export function ReactionBar({ room }: Pick<ScreenProps, 'room'>) {
   return (
-    <div className="react" role="group" aria-label="React">
-      {REACTIONS.map(emoji => (
-        <button key={emoji} aria-label={REACTION_NAMES[emoji]} onClick={e => {
-          e.stopPropagation();
-          void room.react(emoji);
-        }}>{emoji}</button>
-      ))}
+    <div className="part">
+      <p className="lab">Everyone playing can see your reaction.</p>
+      <div className="react" role="group" aria-label="React">
+        {REACTIONS.map(emoji => (
+          <button key={emoji} aria-label={REACTION_NAMES[emoji]} onClick={() => void room.react(emoji)}>{emoji}</button>
+        ))}
+      </div>
     </div>
   );
 }
 
-/** What people have just sent, floating up the screen. */
-export function Floating({ room, view }: Pick<ScreenProps, 'room' | 'view'>) {
+export function ReactionLog({ room, view }: Pick<ScreenProps, 'room' | 'view'>) {
+  const latest = room.reactions.at(-1);
   return (
-    <div className="floating" role="log" aria-label="Reactions">
-      {room.reactions.map(({ key, from, emoji }) => (
-        <p key={key} style={{ left: `${6 + (key * 29) % 64}%` }}>
-          <span aria-hidden="true">{emoji}</span><b>{nameOf(view, from)}</b><span className="hush">{REACTION_NAMES[emoji]}</span>
-        </p>
-      ))}
+    <div className="reaction-log lab" role="log" aria-label="Reactions">
+      {latest && <p key={latest.key}><span aria-hidden="true">{latest.emoji} </span>{nameOf(view, latest.from)}<span className="hush"> {REACTION_NAMES[latest.emoji]}</span></p>}
     </div>
   );
 }

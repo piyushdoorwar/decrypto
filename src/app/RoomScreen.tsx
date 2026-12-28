@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Team, View } from '../rules.ts';
 import { ClueSheet } from './ClueSheet.tsx';
 import { GiveClues } from './GiveClues.tsx';
@@ -8,7 +8,7 @@ import { forgetRoom, rememberRoom } from './lastRoom.ts';
 import { Lobby } from './Lobby.tsx';
 import { Menu } from './Menu.tsx';
 import { Final } from './Final.tsx';
-import { Floating } from './Reactions.tsx';
+import { Ask } from './pieces.tsx';
 import { Result } from './Result.tsx';
 import { Reveal } from './Reveal.tsx';
 import { useMoments } from './moments.ts';
@@ -31,15 +31,32 @@ export interface PlayProps extends ScreenProps {
 }
 export type Tab = 'play' | 'clues' | 'help';
 
-export function RoomScreen({ code, onSignedOut, onLeave }: { code: string; onSignedOut: () => void; onLeave: () => void }) {
+export function RoomScreen({ code, onSignedOut, onLeave, guardBack }: {
+  code: string; onSignedOut: () => void; onLeave: () => void;
+  guardBack: (guard: (() => void) | null) => void;
+}) {
   const room = useRoom(code, onSignedOut);
   const { view, link } = room;
+  const [leaving, setLeaving] = useState(false);
+  const pressed = useRef<Node | null>(null);
   const you = view?.you;
   useEffect(() => { if (you) rememberRoom(code, you); }, [code, you]);
   const over = link.at === 'closed' && [1000, 4003, 4004].includes(link.code); // left, removed or ended
   useEffect(() => { if (over) forgetRoom(); }, [over]);
   useMoments(view);
-  useAwake(view !== null && view.phase !== 'lobby' && view.phase !== 'over');
+  const playing = !!view?.game && view.phase !== 'over' && link.at !== 'closed';
+  useAwake(playing);
+  useEffect(() => {
+    if (!playing) { setLeaving(false); return; }
+    // A same-document Back works even when the game was the first page opened.
+    const key = `/r/${code}`;
+    const keepRoom = () => history.pushState({ gameBack: code }, '', key);
+    if (history.state?.gameBack !== code) keepRoom();
+    guardBack(() => { keepRoom(); setLeaving(true); });
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };
+    addEventListener('beforeunload', warn);
+    return () => { guardBack(null); removeEventListener('beforeunload', warn); };
+  }, [playing, code, guardBack]);
 
   if (link.at === 'closed') {
     const moved = link.code === 4000;
@@ -59,10 +76,17 @@ export function RoomScreen({ code, onSignedOut, onLeave }: { code: string; onSig
   }
   return (
     <>
-      {link.at === 'lost' && <p className="banner" role="status">Connection lost. Reconnecting.</p>}
       <TeamsIn teams={view.teams}>
-        <Inside code={code} room={room} view={view} onLeave={onLeave} />
-        <Floating room={room} view={view} />
+        <div className="room-view" onPointerDownCapture={event => { pressed.current = event.target as Node; }} onClickCapture={event => {
+          // An update may have replaced the screen since the finger went down.
+          if (event.detail && pressed.current && !pressed.current.isConnected) { event.preventDefault(); event.stopPropagation(); }
+          pressed.current = null;
+        }}>
+          {link.at === 'lost' && <p className="connection banner" role="status">Connection lost. Reconnecting.</p>}
+          <Inside code={code} room={room} view={view} onLeave={onLeave} />
+        </div>
+        {leaving && <Ask title="Leave the game?" text="Your seat stays open, so you can come back with the same link." yes="Leave" onClose={() => setLeaving(false)}
+          onYes={() => void room.send({ type: 'leave' }).catch(() => {}).then(onLeave)} />}
       </TeamsIn>
     </>
   );
@@ -73,15 +97,14 @@ function Inside(props: ScreenProps) {
   const [hidden, setHidden] = useKept('hide-words', false);
   const [tab, setTab] = useState<Tab>('play');
   const step = `${view.phase}-${view.round}-${view.game?.final?.turn ?? ''}`;
-  useEffect(() => { setTab('play'); scrollTo(0, 0); }, [step]);
+  useEffect(() => { if (view.phase === 'lobby') { setTab('play'); scrollTo(0, 0); } }, [view.phase]);
 
   if (view.phase === 'lobby') return <Lobby {...props} />;
   const team = view.players.find(p => p.id === view.you)?.team;
   if (!view.game || !team) return <Late {...props} />;
 
   const play: PlayProps = { ...props, game: view.game, team, hidden, setHidden, tab, setTab };
-  if (view.phase === 'reveal') return <Reveal key={step} {...play} />;
-  if (view.phase === 'over') return <Result {...play} />;
+  if (view.phase === 'over' && tab === 'play') return <Result {...play} />;
   if (tab === 'clues') return <ClueSheet {...play} />;
   if (tab === 'help') return <Menu {...play} />;
   const { live } = view.game;
@@ -89,6 +112,7 @@ function Inside(props: ScreenProps) {
     case 'words': return <YourWords {...play} />;
     case 'clues': return live?.code && !live.cluesSent[team] ? <GiveClues key={step} {...play} /> : <Waiting {...play} />;
     case 'guess': return <Guess key={step} {...play} />;
+    case 'reveal': return <Reveal key={step} {...play} />;
     default: return <Final key={step} {...play} />;
   }
 }

@@ -4,7 +4,7 @@ import { play } from './sound.ts';
 import { MoveError, type Room } from './useRoom.ts';
 
 /** State kept in this browser, so a reload does not lose what someone typed (NET-02). */
-export function useKept<T>(key: string, initial: T): [T, (value: T) => void] {
+export function useKept<T>(key: string, initial: T): [T, (value: T) => boolean] {
   const read = () => {
     try {
       const saved = localStorage.getItem(key);
@@ -15,7 +15,7 @@ export function useKept<T>(key: string, initial: T): [T, (value: T) => void] {
   const value = state.key === key ? state.value : read();
   const set = useCallback((next: T) => {
     setState({ key, value: next });
-    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* storage may be off or full */ }
+    try { localStorage.setItem(key, JSON.stringify(next)); return true; } catch { return false; }
   }, [key]);
   return [value, set];
 }

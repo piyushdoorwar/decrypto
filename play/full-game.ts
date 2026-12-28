@@ -20,6 +20,18 @@ try {
 
   await t.host.getByRole('button', { name: 'Start the game' }).click();
   await t.host.getByRole('heading', { name: /these are your words/ }).waitFor();
+  const request = t.pages[2]!;
+  const oldWords = await t.host.locator('.words .word').allInnerTexts();
+  await t.host.getByRole('button', { name: 'Clues', exact: true }).tap();
+  await t.host.getByLabel('My guess for word 1').fill('Keep this note');
+  await t.host.getByRole('button', { name: 'Help', exact: true }).tap();
+  await request.getByRole('button', { name: 'Ask for different words' }).tap();
+  await t.pages[4]!.getByRole('button', { name: 'Agree to new words' }).tap();
+  await t.host.locator('.tabs').getByText('Words changed').waitFor();
+  await t.host.getByRole('button', { name: 'Clues', exact: true }).tap();
+  assert.equal(await t.host.getByLabel('My guess for word 1').inputValue(), 'Keep this note');
+  await t.host.getByRole('button', { name: 'Play', exact: true }).tap();
+  assert.notDeepEqual(await t.host.locator('.words .word').allInnerTexts(), oldWords);
   await t.shot(t.host, '04-words');
   await t.all(p => p.getByRole('button', { name: 'Ready', exact: true }).click());
 
@@ -50,7 +62,18 @@ try {
       await t.shot(givers[0]!.page, '05-waiting-computer');
       await givers[0]!.page.setViewportSize({ width: 360, height: 740 });
     }
+    if (round === 1) {
+      await waiting.getByRole('button', { name: 'Clues', exact: true }).tap();
+      await waiting.getByLabel('My guess for word 4').fill('part');
+    }
     await t.write(givers[1]!.page);
+    if (round === 1) {
+      await waiting.locator('.tabs').getByText('Your turn').waitFor();
+      await waiting.keyboard.type('ial');
+      assert.equal(await waiting.getByLabel('My guess for word 4').inputValue(), 'partial');
+      await waiting.getByText('Saved on this phone', { exact: true }).waitFor();
+      await waiting.getByRole('button', { name: 'Play', exact: true }).tap();
+    }
     await t.host.getByText(/Which numbers|Crack|straight face/).first().waitFor();
     if (round === 1) {
       await t.shot(givers[0]!.page, '07-watching');
@@ -73,6 +96,10 @@ try {
     await t.guess((kind, side) => (kind === 'decode' ? code[side] : side === 'i' && round > 1 ? code.i : wrong(code[side])));
     await t.all(p => p.getByText('Codes revealed', { exact: true }).waitFor());
     await t.host.getByText('Codes revealed', { exact: true }).click();
+    if (round === 1) {
+      assert.ok(await t.host.getByRole('button', { name: 'Next round' }).isDisabled());
+      await t.host.getByText(/Waiting for .* to finish reading/).waitFor();
+    }
     // UI-23: each guess says whether it was right, and marks the numbers that missed.
     const verdicts = t.host.locator('.verdicts li');
     assert.deepEqual((await verdicts.locator('.word').allInnerTexts()).map(x => x.trim()), round === 1 ? ['Decoded', 'Decoded'] : ['Decoded', 'Not cracked', 'Decoded', 'Cracked']);
@@ -105,6 +132,7 @@ try {
   await two.getByRole('button', { name: 'Confirm and send' }).click();
   await t.all(p => p.getByText('All four! Marigold wins the game.').waitFor());
   await t.host.getByRole('heading', { name: /guessed Indigo's words/ }).click();
+  await t.readResult();
   await t.shot(t.host, '14-named');
   await t.host.getByRole('button', { name: 'See the result' }).click();
   await t.all(p => p.getByRole('heading', { name: 'Marigold wins' }).waitFor());
