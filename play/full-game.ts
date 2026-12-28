@@ -1,4 +1,4 @@
-// Five players, three against two, three rounds, and all four words named in the first turn. Then another game.
+// Five players, three against two, three rounds, and all four words named by the first team. Then another game.
 import assert from 'node:assert/strict';
 import { broughtBack, finalists, firstRevealScore, inViewport, leaveAndReturnToResult, skipResult, Table, wrong } from './table.ts';
 
@@ -25,7 +25,7 @@ try {
   await t.host.getByRole('button', { name: 'Clues', exact: true }).tap();
   await t.host.getByLabel('My guess for word 1').fill('Keep this note');
   await t.host.getByRole('button', { name: 'Help', exact: true }).tap();
-  await request.getByRole('button', { name: 'Ask for different words' }).tap();
+  await request.getByRole('button', { name: 'Ask your team for new words' }).tap();
   await t.pages[4]!.getByRole('button', { name: 'Agree to new words' }).tap();
   await t.host.locator('.tabs').getByText('Words changed').waitFor();
   await t.host.getByRole('button', { name: 'Clues', exact: true }).tap();
@@ -71,10 +71,10 @@ try {
       await waiting.locator('.tabs').getByText('Your turn').waitFor();
       await waiting.keyboard.type('ial');
       assert.equal(await waiting.getByLabel('My guess for word 4').inputValue(), 'partial');
-      await waiting.getByText('Saved on this phone', { exact: true }).waitFor();
+      await waiting.getByText('Saved', { exact: true }).waitFor();
       await waiting.getByRole('button', { name: 'Play', exact: true }).tap();
     }
-    await t.host.getByText(/Which numbers|Crack|straight face/).first().waitFor();
+    await t.host.getByText(/Which numbers|Crack|Do not give hints/).first().waitFor();
     if (round === 1) {
       await t.shot(givers[0]!.page, '07-watching');
       const guesser = t.pages.find(p => !givers.some(g => g.page === p))!;
@@ -140,15 +140,15 @@ try {
     await t.readResult();
     if (round === 2) {
       const reader = t.pages[1]!;
-      await reader.getByRole('button', { name: 'Ready to continue' }).waitFor();
+      await reader.getByText('You are done. Waiting for Ravi to go on.').waitFor();
       await leaveAndReturnToResult(reader);
       assert.equal(await reader.getByRole('button', { name: 'Skip animation' }).count(), 0, 'the reveal does not replay after acknowledging');
-      assert.ok(await reader.getByRole('button', { name: 'Ready to continue' }).isDisabled());
+      assert.equal(await reader.locator('.primary-action button').count(), 0, 'nothing left to press');
       await reader.getByText('Codes revealed', { exact: true }).waitFor();
     }
     await next.click();
   }
-  // END-05, END-06, END-08: the team ahead goes first, writes together, and wins at once with all four.
+  // END-05, END-06, END-08: the team ahead goes first and writes together, and the other team still gets its turn.
   const { guessers, owners, words } = await finalists(t);
   assert.ok(guessers.includes(t.host), 'Marigold leads, so it goes first');
   const [one, two] = guessers as [typeof t.host, typeof t.host];
@@ -162,14 +162,24 @@ try {
   await two.locator('#answer-3').focus();
   await one.getByRole('button', { name: 'Suggest these' }).click();
   await two.getByRole('button', { name: 'Confirm and send' }).click();
-  await t.all(p => p.getByText('All four! Marigold wins the game.').waitFor());
+  await t.all(p => p.getByText("All four right, for 20 points. Now it's Indigo's turn.").waitFor());
   await skipResult(t.host);
   await t.readResult();
   await t.shot(t.host, '14-named');
+  await t.host.getByRole('button', { name: 'Next turn' }).click();
+  const last = await finalists(t);
+  assert.ok(last.guessers.includes(owners[0]!));
+  await last.guessers[0]!.getByText('This is the last turn. Marigold have 22 points and you have 0.').waitFor();
+  await last.guessers[0]!.locator('#answer-0').fill(last.words[0]!);
+  await last.guessers[0]!.getByRole('button', { name: 'Suggest these' }).click();
+  await last.guessers[1]!.getByRole('button', { name: 'Confirm and send' }).click();
+  await t.all(p => p.getByText('1 of 4 right, for 5 points.').waitFor());
+  await skipResult(t.host);
+  await t.readResult();
   await owners[0]!.getByRole('button', { name: 'Help', exact: true }).click();
   await t.host.getByRole('button', { name: 'See the result' }).click();
   await t.all(p => p.getByRole('heading', { name: 'Marigold wins' }).waitFor());
-  await t.host.getByText("Marigold named all four of Indigo's words in the first turn.").waitFor();
+  await t.host.getByText('22 points to 5.').waitFor();
   assert.equal(await t.host.locator('.rain .coin').count(), 18, 'coins rain for the winners');
   await t.host.waitForTimeout(900);
   await t.shot(t.host, '15-result');

@@ -34,7 +34,7 @@ try {
   const addBot = () => p.getByRole('button', { name: 'Add a practice bot' }).tap();
   await addBot();
   assert.ok(await notes(addBot, 700) > 0, 'a player joining is heard');
-  const sound = p.getByRole('switch', { name: 'Sound on this phone' });
+  const sound = p.getByRole('switch', { name: 'Sound on this device' });
   await sound.tap();
   assert.equal(await sound.getAttribute('aria-checked'), 'false');
   assert.equal(await notes(addBot, 700), 0, 'nothing is heard when sound is off');

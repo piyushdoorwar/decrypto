@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { PACKS } from '../src/words.ts';
-import { finalists, Table, wrong } from './table.ts';
+import { finalists, skipResult, Table, wrong } from './table.ts';
 
 const t = await Table.set('party', 8810);
 try {
@@ -67,22 +67,36 @@ try {
   }
 
   const { guessers, words } = await finalists(t);
+  await asha.getByRole('button', { name: 'Clues', exact: true }).click();
+  await asha.getByLabel('My guess for word 1').fill('Sholay');
+  await asha.getByRole('button', { name: 'Play', exact: true }).click();
   for (const [k, w] of words.entries()) await guessers[0]!.locator(`#answer-${k}`).fill(w);
   await guessers[0]!.getByRole('button', { name: 'Suggest these' }).click();
   await guessers[1]!.getByRole('button', { name: 'Confirm and send' }).click();
-  await ravi.getByText('All four! Plum wins the game.').click();
+  await ravi.getByText('All four right, for 20 points.').waitFor();
+  await skipResult(ravi);
+  await t.readResult();
+  await ravi.getByRole('button', { name: 'Next turn' }).click();
+  const last = await finalists(t);
+  await last.guessers[0]!.locator('#answer-0').fill('no idea');
+  await last.guessers[0]!.getByRole('button', { name: 'Suggest these' }).click();
+  await last.guessers[1]!.getByRole('button', { name: 'Confirm and send' }).click();
+  await last.owners[0]!.getByRole('button', { name: 'Done checking' }).click();
+  await ravi.getByText('0 of 4 right, for 0 points.').waitFor();
+  await skipResult(ravi);
   await t.readResult();
   await ravi.getByRole('button', { name: 'See the result' }).click();
 
   // END-10, END-11
   await t.all(p => p.getByRole('heading', { name: 'Plum wins' }).waitFor());
-  for (const title of ['Code-cracker', 'Clearest clues', 'Most confusing clue', 'Open book']) await ravi.getByRole('heading', { name: title }).waitFor();
+  for (const title of ['Code-cracker', 'Clearest clues', 'Most confusing clue', 'Most often cracked']) await ravi.getByRole('heading', { name: title }).waitFor();
   await ravi.waitForTimeout(3500); // the coins have fallen
   await t.shot(ravi, '6-result');
   const button = ravi.getByRole('button', { name: 'Share the result' });
   await ravi.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }); });
   const [download] = await Promise.all([ravi.waitForEvent('download'), button.click()]);
   assert.equal(download.suggestedFilename(), 'decrypto-result.png');
+  await ravi.getByText('Picture saved in your downloads').waitFor();
   if (t.shots) await download.saveAs(join(t.shots, '7-picture.png'));
   await ravi.evaluate(() => {
     Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
@@ -90,6 +104,17 @@ try {
   });
   await button.click();
   assert.match(await ravi.title(), /^image\/png Plum wins at Decrypto\. http/);
+  // UI-04: afterwards the Clues tab shows the real words beside this player's guesses. Nothing is cut off on a small phone.
+  await asha.setViewportSize({ width: 320, height: 568 });
+  await t.shot(asha, '8-result-small');
+  const cut = await asha.locator('.log .story > *').evaluateAll(all => all.filter(e => e.getBoundingClientRect().right > innerWidth - 16).map(e => e.textContent));
+  assert.deepEqual(cut, [], 'names are not cut off');
+  await asha.locator('.log').last().scrollIntoViewIfNeeded();
+  await t.shot(asha, '9-result-small-end');
+  await asha.getByRole('button', { name: 'Clues', exact: true }).click();
+  await asha.getByRole('heading', { name: 'Their words, and your guesses' }).waitFor();
+  assert.equal(await asha.getByText('You wrote').count(), 1);
+  await t.shot(asha, '10-clues-after');
   await ravi.getByRole('button', { name: 'Play again' }).click();
   await t.all(p => p.locator('.stub.i', { hasText: 'Tigers' }).waitFor());
   console.log('party: ok');

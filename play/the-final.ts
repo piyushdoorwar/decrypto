@@ -11,7 +11,7 @@ try {
     const givers = await t.givers();
     const code = Object.fromEntries(givers.map(g => [g.team, g.code])) as Record<'m' | 'i', number[]>;
     await Promise.all(givers.map(g => t.write(g.page)));
-    await t.host.getByText(/Which numbers|Crack|straight face/).first().waitFor();
+    await t.host.getByText(/Which numbers|Crack|Do not give hints/).first().waitFor();
     if (round === 3) for (const p of t.pages) { // private notes, for later
       await p.getByRole('button', { name: 'Clues', exact: true }).click();
       await p.getByLabel('My guess for word 3').fill('My hunch');
@@ -24,14 +24,14 @@ try {
   const first = await finalists(t);
   const [a, b] = first.guessers as [typeof t.host, typeof t.host];
   const [x] = first.owners as [typeof t.host];
-  await x.getByText('If they name all four, they win.').waitFor();
+  await x.getByText('Your turn is next, so study their clues now.').waitFor();
   await a.locator('#answer-0').fill(first.words[0]!);
   await a.locator('#answer-1').pressSequentially('close enough ', { delay: 30 });
   assert.equal(await a.locator('#answer-1').inputValue(), 'close enough ', 'sharing does not disturb typing');
   await b.waitForFunction(() => (document.querySelector('#answer-1') as HTMLInputElement).value === 'close enough');
   await b.reload();
   assert.equal(await b.locator('#answer-0').inputValue(), first.words[0], 'a reload loses nothing');
-  await b.getByRole('button', { name: 'Fill in my notes' }).click();
+  await b.getByRole('button', { name: 'Copy my notes into the empty boxes' }).click();
   await a.waitForFunction(() => (document.querySelector('#answer-2') as HTMLInputElement).value === 'My hunch');
   assert.ok(!(await x.locator('body').innerText()).includes('My hunch'), 'the other team sees nothing');
   const suggest = a.getByRole('button', { name: 'Suggest these' });

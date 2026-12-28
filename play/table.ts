@@ -11,6 +11,8 @@ export class Table {
   names: string[] = [];
   code = '';
   faults: string[] = [];
+  /** This player has a mouse and a keyboard instead of a phone. */
+  atComputer = '';
   readonly home: string;
   readonly server: ViteDevServer;
   readonly browser: Browser;
@@ -45,7 +47,7 @@ export class Table {
   }
 
   async player(name: string, width = 360, height = 740) {
-    const context = await this.browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] });
+    const context = await this.browser.newContext({ viewport: { width, height }, hasTouch: name !== this.atComputer, isMobile: name !== this.atComputer, permissions: ['clipboard-read', 'clipboard-write'] });
     await context.addInitScript(() => sessionStorage.setItem('intro', 'yes')); // play/sign-in.ts watches the opening
     const page = await context.newPage();
     page.setDefaultTimeout(process.env.CI ? 20_000 : 8000); // GitHub's computers are slower
@@ -86,6 +88,9 @@ export class Table {
   async shot(page: Page, name: string) {
     const wide = await page.evaluate(() => document.documentElement.scrollWidth) - page.viewportSize()!.width;
     if (wide > 0) this.faults.push(`${name} is ${wide}px too wide`);
+    // During a game the page itself never scrolls, or its menu could slide away and leave an empty screen.
+    const long = await page.evaluate(() => (document.querySelector('.game') ? document.documentElement.scrollHeight - innerHeight : 0));
+    if (long > 0) this.faults.push(`${name} is ${long}px longer than the screen`);
     if (this.shots) await page.screenshot({ path: join(this.shots, `${name}.png`), fullPage: true });
   }
 
@@ -154,6 +159,13 @@ export class Table {
     }
     const screens = await Promise.all(this.pages.map(async (p, k) => `${this.names[k]}: ${(await p.locator('body').innerText()).replace(/\s+/g, ' ')}`));
     assert.fail(`the guesses never finished\n${screens.join('\n')}`);
+  }
+
+  /** Decodes alone, as the only partner of the clue-giver. */
+  async decode(page: Page, code: number[]) {
+    await page.getByRole('heading', { name: /^Which numbers/ }).waitFor();
+    for (const d of code) await page.locator('.pick button').nth(d - 1).click();
+    await page.getByRole('button', { name: 'Lock guess' }).click();
   }
 
   async next(label: string | RegExp = 'Next round') {

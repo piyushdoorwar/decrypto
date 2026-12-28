@@ -51,10 +51,10 @@ try {
   const late = await t.player('Late');
   await late.goto(`${t.home}/r/${t.code.toLowerCase()}`);
   await t.signIn(late, 'Late');
-  // ROOM-14: a head count, with no names.
-  await late.getByText('Five people are in the room. A game is on, so you join the next one.').waitFor();
+  // ROOM-14: a head count, and only the host's name.
+  await late.getByText("This is Ravi's room. Five people are in the room. A game is on, so you join the next one.").waitFor();
   assert.equal(await late.locator('.seats .taken').count(), 5);
-  for (const name of t.names.slice(0, 5)) assert.ok(!(await late.locator('body').innerText()).includes(name), `${name} is not shown`);
+  for (const name of t.names.slice(1, 5)) assert.ok(!(await late.locator('body').innerText()).includes(name), `${name} is not shown`);
   await late.waitForTimeout(900);
   await t.shot(late, '05-invited');
   await late.getByRole('button', { name: 'Join the room' }).click();
