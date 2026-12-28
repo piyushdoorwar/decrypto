@@ -1,7 +1,7 @@
 // The harsh cases: 200% text, the longest names and clues, a wide phone, and little height with the keyboard open.
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright-core';
-import { finalists, Table, wrong } from './table.ts';
+import { finalists, inViewport, skipResult, Table, wrong } from './table.ts';
 
 const t = await Table.set('phone-sizes', 8804);
 const LONG = 'Wmxqzwjkvw'.repeat(4);
@@ -9,9 +9,11 @@ const LONG = 'Wmxqzwjkvw'.repeat(4);
 /** Looks at one screen at each size, and reports anything that sticks out or is too small to tap. */
 async function check(page: Page, name: string) {
   await page.addStyleTag({ content: 'html.big{font-size:200%}' });
-  for (const [size, width, height, big] of [['360', 360, 740, false], ['430', 430, 932, false], ['200', 360, 740, true]] as const) {
+  for (const [size, width, height, big] of [['360', 360, 740, false], ['390', 390, 780, false], ['430', 430, 932, false], ['200', 360, 740, true]] as const) {
     await page.setViewportSize({ width, height });
     await page.evaluate(on => document.documentElement.classList.toggle('big', on), big);
+    const action = page.locator('.primary-action > button');
+    if (await action.count() && !await page.locator('dialog[open]').count()) await inViewport(action, `${name} primary action at ${size}`);
     // Compared with the real width: a phone's browser widens its own idea of the page to fit what overflows.
     const faults = await page.evaluate(({ width, height }) => {
       const out: string[] = [];
@@ -25,7 +27,7 @@ async function check(page: Page, name: string) {
         if (!node.textContent!.trim() || node.parentElement!.closest('.hush')) continue;
         const range = document.createRange();
         range.selectNodeContents(node);
-        for (const r of range.getClientRects()) if (r.width > 1) texts.push({ r, text: node.textContent!, fixed: !node.parentElement!.closest('.game-scroll') });
+        for (const r of range.getClientRects()) if (r.width > 1) texts.push({ r, text: node.textContent!, fixed: !node.parentElement!.closest('.game-scroll, .lobby-scroll') });
       }
       for (const { r, text } of texts) if (r.left < 0 || r.right > width) out.push(`text "${text}" runs off the screen`);
       for (const [k, a] of texts.entries()) for (const b of texts.slice(k + 1)) {
@@ -74,10 +76,7 @@ try {
         await g.page.locator('#clue-2').tap();
         const box = (await g.page.locator('#clue-2').boundingBox())!;
         assert.ok(box.y >= 0 && box.y + box.height <= 360, 'the box in use is visible');
-        const send = g.page.getByRole('button', { name: 'Send clues' });
-        await send.scrollIntoViewIfNeeded();
-        const at = (await send.boundingBox())!;
-        assert.ok(at.y + at.height <= 360, 'Send can be reached');
+        await inViewport(g.page.getByRole('button', { name: 'Send clues' }), 'Send clues with the keyboard open');
         const size = await g.page.locator('#clue-2').evaluate(e => parseFloat(getComputedStyle(e).fontSize));
         assert.ok(size >= 16, 'iPhones zoom in on smaller text');
         await g.page.setViewportSize({ width: 360, height: 740 });
@@ -100,7 +99,8 @@ try {
       await giver.getByRole('button', { name: 'Play', exact: true }).click();
     }
     await t.guess((kind, side) => (kind === 'decode' ? wrong(code[side]) : code[side])); // everyone misreads
-    await t.host.getByText('Codes revealed', { exact: true }).click();
+    await t.host.getByText('Codes revealed', { exact: true }).waitFor();
+    await skipResult(t.host);
     if (round === 2) await check(t.host, '8-reveal');
     await t.next(round === 3 ? 'Go to the final' : 'Next round');
   }
@@ -114,7 +114,7 @@ try {
   await check(owners[0]!, '11-check');
   await check(guessers[0]!, '12-being-checked');
   await owners[0]!.getByRole('button', { name: 'Done checking' }).click();
-  await t.host.getByText(/^0 of 4 right/).click();
+  await t.host.getByRole('button', { name: 'Skip animation' }).click();
   await check(t.host, '13-named');
   console.log('phone sizes: ok');
 } finally { await t.clear(); }

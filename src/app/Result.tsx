@@ -52,10 +52,10 @@ export function Result(play: PlayProps) {
   }, []);
 
   return (
-    <Shell {...play} table={winner} title="Game result" right="Final" extra={winner && <Rain />} foot={<>
+    <Shell {...play} table={winner} title="Game result" extra={winner && <Rain />}
+      action={host && <button className="go" disabled={busy} onClick={() => void move({ type: 'again' })}>Play again</button>} foot={<>
       <Problem>{problem?.message}</Problem>
-      {host ? <button className="go" disabled={busy} onClick={() => void move({ type: 'again' })}>Play again</button>
-        : <p>Waiting for {nameOf(view, view.hostId)} to start another game.</p>}
+      {!host && <p>Waiting for {nameOf(view, view.hostId)} to start another game.</p>}
       <button className="second" disabled={!picture} onClick={() => { if (picture) void shareResult(picture, winner && TEAM[winner]); }}>Share the result</button>
       <button className="link" onClick={() => { forgetRoom(); onLeave(); }}>Leave the room</button>
     </>}>
@@ -69,7 +69,8 @@ export function Result(play: PlayProps) {
               {prizes.map(({ title, who, about }) => (
                 <div key={title}><h3>{title}</h3><p className="word">{list(who.map(id => nameOf(view, id)))}</p>
                   <p className="soft">{title === 'Most confusing clue' ? `"${about.clue}" fooled their own team.`
-                    : `${about.count} ${about.count === 1 ? 'code' : 'codes'} ${{ 'Code-cracker': 'cracked', 'Clearest clues': 'their team got, and nobody cracked', 'Open book': 'given away to the other team' }[title]}.`}</p></div>
+                    : title === 'Code-cracker' ? `Chose the correct numbers for ${about.count} cracked ${about.count === 1 ? 'code' : 'codes'}. The round recap also credits any teammate who confirmed the guess.`
+                      : `${about.count} ${about.count === 1 ? 'code' : 'codes'} ${{ 'Clearest clues': 'their team got, and nobody cracked', 'Open book': 'given away to the other team' }[title]}.`}</p></div>
               ))}
             </Ticket>
           </section>

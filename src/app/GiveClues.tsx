@@ -53,11 +53,9 @@ export function GiveClues(play: PlayProps) {
   };
 
   return (
-    <Shell {...play} table={team} title="Give a clue for each word" foot={<>
-      <Problem>{problem && problem.field === null ? problem.message : null}</Problem>
-      <button className="go" disabled={busy || view.pausedAt !== null || clues.some(c => !c.trim())} onClick={send}>Send clues</button>
-      <HostHelp {...play} />
-    </>}>
+    <Shell {...play} table={team} title="Give a clue for each word"
+      action={<button className="go" disabled={busy || view.pausedAt !== null || clues.some(c => !c.trim())} onClick={send}>Send clues</button>}
+      foot={<HostHelp {...play} />}>
       <div><p className="task">Your turn</p><div className="row"><h1>Give a clue for each word</h1><HideWords {...play} /></div>
         <p className="sub">One word each. Clear for your team, hard for {TEAM[rival(team)]}. Once both teams send, everyone sees the clues.</p></div>
       {view.round === 1 && <p>Cracking the other team’s code starts in round 2.</p>}
@@ -82,6 +80,7 @@ export function GiveClues(play: PlayProps) {
           );
         })}
       </Ticket>
+      <Problem>{problem && problem.field === null ? problem.message : null}</Problem>
     </Shell>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Team, View } from '../rules.ts';
 import { ClueSheet } from './ClueSheet.tsx';
 import { GiveClues } from './GiveClues.tsx';
@@ -30,6 +30,7 @@ export interface PlayProps extends ScreenProps {
   setTab: (tab: Tab) => void;
 }
 export type Tab = 'play' | 'clues' | 'help';
+export interface ResultPresentation { done: boolean; settle: () => void }
 
 export function RoomScreen({ code, onSignedOut, onLeave, guardBack }: {
   code: string; onSignedOut: () => void; onLeave: () => void;
@@ -96,24 +97,34 @@ function Inside(props: ScreenProps) {
   const { view } = props;
   const [hidden, setHidden] = useKept('hide-words', false);
   const [tab, setTab] = useState<Tab>('play');
+  const [presentedResult, setPresentedResult] = useState<string | null>(null);
   const step = `${view.phase}-${view.round}-${view.game?.final?.turn ?? ''}`;
-  useEffect(() => { if (view.phase === 'lobby') { setTab('play'); scrollTo(0, 0); } }, [view.phase]);
+  const reading = view.game?.reading;
+  const resultId = reading ? `${props.code}:${view.you}:${view.game?.startedAt}:${step}` : null;
+  const settle = useCallback(() => setPresentedResult(resultId), [resultId]);
+  useEffect(() => {
+    if (view.phase === 'lobby') { setTab('play'); setPresentedResult(null); scrollTo(0, 0); }
+  }, [view.phase]);
 
   if (view.phase === 'lobby') return <Lobby {...props} />;
   const team = view.players.find(p => p.id === view.you)?.team;
   if (!view.game || !team) return <Late {...props} />;
 
-  const play: PlayProps = { ...props, game: view.game, team, hidden, setHidden, tab, setTab };
+  const play: PlayProps = { ...props, game: view.game, team, hidden, setHidden, tab, setTab: next => {
+    if (resultId && tab === 'play' && next !== 'play') settle();
+    setTab(next);
+  } };
   if (view.phase === 'over' && tab === 'play') return <Result {...play} />;
   if (tab === 'clues') return <ClueSheet {...play} />;
   if (tab === 'help') return <Menu {...play} />;
+  const presentation = { done: !!resultId && (presentedResult === resultId || !!reading?.read.includes(view.you)), settle };
   const { live } = view.game;
   switch (view.phase) {
     case 'words': return <YourWords {...play} />;
     case 'clues': return live?.code && !live.cluesSent[team] ? <GiveClues key={step} {...play} /> : <Waiting {...play} />;
     case 'guess': return <Guess key={step} {...play} />;
-    case 'reveal': return <Reveal key={step} {...play} />;
-    default: return <Final key={step} {...play} />;
+    case 'reveal': return <Reveal key={step} {...play} presentation={presentation} />;
+    default: return <Final key={step} {...play} presentation={presentation} />;
   }
 }
 

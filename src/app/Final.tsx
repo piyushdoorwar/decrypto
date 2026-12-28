@@ -4,8 +4,8 @@ import { WORD_POINTS } from '../rules.ts';
 import { ClueGrid, useNotes } from './ClueSheet.tsx';
 import { useMove } from './hooks.ts';
 import { Coin, list, Mark, nameOf, Problem, rival, Ticket } from './pieces.tsx';
-import { ResultControls } from './Reveal.tsx';
-import type { PlayProps } from './RoomScreen.tsx';
+import { ResultShell } from './Reveal.tsx';
+import type { PlayProps, ResultPresentation } from './RoomScreen.tsx';
 import { HostHelp, Shell } from './Shell.tsx';
 import { play as sound } from './sound.ts';
 import { Totals } from './story.tsx';
@@ -13,9 +13,9 @@ import { useTeams } from './teams.tsx';
 import { WaitList } from './WaitList.tsx';
 import { WordTicket } from './YourWords.tsx';
 
-export function Final(play: PlayProps) {
+export function Final({ presentation, ...play }: PlayProps & { presentation: ResultPresentation }) {
   const { view, game, team } = play;
-  if (view.phase === 'named') return <Named {...play} />;
+  if (view.phase === 'named') return <Named {...play} presentation={presentation} />;
   const mine = game.final!.turn === team;
   if (view.phase === 'marking') return mine ? <BeingChecked {...play} /> : <Check {...play} />;
   return mine ? <NameWords {...play} /> : <TheirTurn {...play} />;
@@ -68,15 +68,14 @@ function NameWords(play: PlayProps) {
     : mates.length ? 'Your whole team can type here. A teammate must confirm. You can leave boxes empty.' : 'You can send the answers yourself. You can leave boxes empty.';
 
   return (
-    <Shell {...play} table={them} title={title} foot={<>
-      <Problem>{problem?.message ?? editProblem?.message}</Problem>
-      <p aria-live="polite">{message}</p>
-      <button className={by && by !== view.you ? 'go nudge' : 'go'} disabled={busy || paused || (by === view.you && !!mates.length) || (!by && shown.every(w => !w.trim()))}
+    <Shell {...play} table={them} title={title} action={
+      <button key={by && by !== view.you ? 'confirm' : 'name'} className={by && by !== view.you ? 'go nudge' : 'go'} disabled={busy || paused || (by === view.you && !!mates.length) || (!by && shown.every(w => !w.trim()))}
         onClick={async () => {
           Object.values(timers.current).forEach(clearTimeout);
           if (await move({ type: 'nameWords', words: shown, previous: draft!.words, confirm: !!by })) setTyping({});
         }}>
         {by && by !== view.you ? 'Confirm and send' : by && mates.length ? 'Suggested' : mates.length ? 'Suggest these' : 'Send our answers'}</button>
+    } foot={<>
       {by && <button className="link" disabled={busy || paused} onClick={async () => {
         if (await move({ type: 'reviseWords', words: draft!.words, proposedBy: by })) setTyping({});
       }}>Revise suggested answers</button>}
@@ -87,6 +86,10 @@ function NameWords(play: PlayProps) {
         <p className="sub">{first === team
           ? `You go first. Each right word is ${points(WORD_POINTS)}, and all four win the game at once.`
           : `${TEAM[them]} ${rivals.points === 1 ? 'has 1 point' : `have ${points(rivals.points)}`} and you have ${us.points}. Each right word is ${points(WORD_POINTS)}.`}</p>
+      </div>
+      <div className="part">
+        <p aria-live="polite">{message}</p>
+        <Problem>{problem?.message ?? editProblem?.message}</Problem>
       </div>
       <Ticket>
         {shown.map((w, k) => (
@@ -135,12 +138,11 @@ function Check(play: PlayProps) {
   const { move, busy, problem } = useMove(room);
   const title = `Check ${OWN[them]} answers`;
   return (
-    <Shell {...play} table={team} title={title} foot={<>
-      <Problem>{problem?.message}</Problem>
-      <button className="go" disabled={busy || view.pausedAt !== null} onClick={() => void move({ type: 'mark', marks: extra })}>Done checking</button>
-      <HostHelp {...play} />
-    </>}>
+    <Shell {...play} table={team} title={title}
+      action={<button className="go" disabled={busy || view.pausedAt !== null} onClick={() => void move({ type: 'mark', marks: extra })}>Done checking</button>}
+      foot={<HostHelp {...play} />}>
       <div><p className="task">Your team’s turn</p><h1>{title}</h1><p className="sub">The game has accepted matches and close spellings. Do any others mean the same as your word?</p></div>
+      <Problem>{problem?.message}</Problem>
       <Ticket>
         {words.map((a, k) => (
           <div className="clue" key={k}>
@@ -179,27 +181,26 @@ function BeingChecked(play: PlayProps) {
 const ROW = 0.7;
 
 /** What one turn came to, a word at a time, before the game goes on (END-08). */
-function Named(play: PlayProps) {
+function Named({ presentation: { done, settle }, ...play }: PlayProps & { presentation: ResultPresentation }) {
   const { view, game } = play;
   const { TEAM, OWN } = useTeams();
   const { turn, first } = game.final!;
   const { words, marks } = game.final![turn]!;
   const right = marks!.filter(Boolean).length;
-  const [done, setDone] = useState(false);
   useEffect(() => {
     if (done) return;
     const timers = marks!.map((ok, k) => setTimeout(() => sound(ok ? 'decoded' : 'misread'), (0.4 + k * ROW) * 1000));
-    timers.push(setTimeout(() => setDone(true), 4400));
+    timers.push(setTimeout(settle, 4400));
     return () => timers.forEach(clearTimeout);
-  }, [done]);
+  }, [done, settle]);
   const after = (seconds: number) => ({ '--d': `${seconds}s` }) as CSSProperties;
   const last = turn !== first;
   const sweep = !last && right === 4;
   const score = { m: view.score!.m.points, i: view.score!.i.points };
   if (!done) score[turn] -= right * WORD_POINTS;
   return (
-    <Shell {...play} table={null} title="Final word result" right="The final" points={score} animating={!done} onSkipAnimation={done ? undefined : () => setDone(true)}
-      foot={done && <ResultControls {...play} next={last || sweep ? 'See the result' : 'Next turn'} />}>
+    <ResultShell {...play} title="Final word result" right="Words revealed" points={score} onSkipAnimation={done ? undefined : settle}
+      next={last || sweep ? 'See the result' : 'Next turn'}>
         <h1>{TEAM[turn]} guessed {OWN[rival(turn)]} words</h1>
         <Ticket className="waits">
           <ul>
@@ -216,6 +217,6 @@ function Named(play: PlayProps) {
           <p className="headline">{sweep ? `All four! ${TEAM[turn]} wins the game.` : `${right} of 4 right, for ${points(right * WORD_POINTS)}. ${last ? '' : `Now it's ${OWN[rival(turn)]} turn.`}`}</p>
           <Totals view={view} />
         </div>
-    </Shell>
+    </ResultShell>
   );
 }

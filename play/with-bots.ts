@@ -24,7 +24,7 @@ try {
     await p.getByRole('button', { name: /^(Suggest this|Lock guess)$/ }).click();
   }
   await p.getByText('Codes revealed', { exact: true }).waitFor({ timeout: 25_000 });
-  await p.getByText('Codes revealed', { exact: true }).click();
+  await p.getByRole('button', { name: 'Skip animation' }).click();
   await t.shot(p, '3-reveal');
   console.log('with bots: ok');
 } finally { await t.clear(); }

@@ -82,28 +82,33 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
   const label = confirming ? 'Confirm' : proposed && helpers.length ? 'Suggested' : helpers.length ? 'Suggest this' : 'Lock guess';
 
   return (
-    <Shell {...play} table={side} title={title} foot={<>
-      {!full && <p>Choose three different numbers to send a guess.</p>}
+    <Shell {...play} table={side} title={title} action={
       <button key={confirming ? 'confirm' : 'own'} className={confirming ? 'go nudge' : 'go'} disabled={busy || !!mine || stopped || !full || (proposed === view.you && !!helpers.length)}
         onClick={() => void move({ type: 'lock', kind, digits, previous: guess.digits, confirm: !!proposed })}>{label}</button>
+    } foot={<>
       {proposed && <button className="link" disabled={busy || stopped} onClick={() => void move({ type: 'reviseGuess', kind, digits: guess.digits, proposedBy: proposed })}>Revise suggested guess</button>}
       {onSwitch && <button className="link" onClick={onSwitch}>{decode ? `Crack ${OWN[rival(team)]} code` : 'Decode your own'}</button>}
       <HostHelp {...play} />
     </>}>
       <div><p className="task">{confirming ? 'Your teammate needs confirmation' : proposed === view.you && helpers.length ? 'Waiting for confirmation' : 'Your turn'}</p>
         <div className="row"><h1>{title}</h1>{decode && <HideWords {...play} />}</div>
-        <p className="sub">{decode ? `Match each clue to one of your words. If you get it wrong, ${TEAM[rival(team)]} gets a point.` : 'Which number is each clue about? Their older clues are a hint. Right is 1 point, and wrong costs nothing.'}</p></div>
+        <p className="sub">{decode ? `Match each clue to one of your words. If you get it wrong, ${TEAM[rival(team)]} gets a point.` : 'Use their older clues to match numbers. A crack earns 1 point. A miss costs nothing.'}</p>
+        {proposed && <p className="sub" role="status">{message}</p>}
+      </div>
       {!live.intercept && view.round === 1 && <p>Cracking the other team’s code starts in round 2.</p>}
-      <Ticket className="slots">
-        {clues.map((clue, k) => (
-          <div key={k} ref={el => { spaces.current[k] = el; }} className={over === k ? 'over' : ''}>
-            <span className="word">{clue}</span>
-            <button {...grip(digits[k]!, () => { sound('clear'); void change(digits.map((x, j) => (j === k ? 0 : x))); })} className={held && held === digits[k] ? 'held' : ''} disabled={!digits[k] || !editable} aria-label={digits[k] ? `Clear ${digits[k]} from ${clue}` : `${clue}, empty`}>
-              <Coin key={digits[k]} digit={digits[k]!} team={side} big />
-            </button>
-          </div>
-        ))}
-      </Ticket>
+      <div className="part">
+        {editable && <p className="lab">Choose three different numbers. Tap to fill the slots from left to right, or drag to a slot.</p>}
+        <Ticket className="slots">
+          {clues.map((clue, k) => (
+            <div key={k} ref={el => { spaces.current[k] = el; }} className={over === k ? 'over' : ''}>
+              <span className="word">{clue}</span>
+              <button {...grip(digits[k]!, () => { sound('clear'); void change(digits.map((x, j) => (j === k ? 0 : x))); })} className={held && held === digits[k] ? 'held' : ''} disabled={!digits[k] || !editable} aria-label={digits[k] ? `Clear ${digits[k]} from ${clue}` : `${clue}, empty`}>
+                <Coin key={digits[k]} digit={digits[k]!} team={side} big />
+              </button>
+            </div>
+          ))}
+        </Ticket>
+      </div>
       <div className={decode ? 'pick' : 'pick past'}>
         {[1, 2, 3, 4].map(d => {
           const past = cluesFor(game, side, d).map(c => c.clue);
@@ -117,12 +122,12 @@ function Choose({ kind, onSwitch, ...play }: PlayProps & { kind: GuessKind; onSw
         })}
       </div>
       <Problem>{problem?.message}</Problem>
-      <section className="guess-status" aria-live="polite">
+      {live[otherKind]?.locked && <p>{decode ? `Locked crack against ${TEAM[otherSide]}` : 'Your team’s decode is locked'} <strong>{spaced(live[otherKind]!.digits)}</strong></p>}
+      {!proposed && <section className="guess-status" aria-live="polite">
         <p>{message}</p>
-        {!proposed && guess.revisedBy && <p>{nameOf(view, guess.revisedBy)} reopened the suggested guess.</p>}
-        {!proposed && guess.editedBy && <p>{nameOf(view, guess.editedBy)} last edited the numbers.</p>}
-      </section>
-      {live[otherKind]?.locked && <p>{decode ? `Locked crack against ${TEAM[otherSide]}` : 'Locked decode'} <strong>{spaced(live[otherKind]!.digits)}</strong></p>}
+        {guess.revisedBy && <p>{nameOf(view, guess.revisedBy)} reopened the suggested guess.</p>}
+        {guess.editedBy && <p>{nameOf(view, guess.editedBy)} last edited the numbers.</p>}
+      </section>}
       {ghost}
     </Shell>
   );
@@ -162,7 +167,7 @@ function Watch({ giver, ...play }: PlayProps & { giver: boolean }) {
         <h2 className="small">Your locked crack against {TEAM[them]}</h2>
         <Ticket className="slots">{guessed.map((clue, k) => <div key={k}><span className="word">{clue}</span><Coin digit={live.intercept!.digits[k]!} team={them} big /></div>)}</Ticket>
       </section>}
-      <WaitList items={steps.map(({ team: t, kind, done }) => {
+      <WaitList label="Guess progress for both teams" items={steps.map(({ team: t, kind, done }) => {
         const guess = t === team ? kind === 'decode' ? live.decode : live.intercept : null;
         const eligible = view.players.filter(p => p.team === t && (kind === 'intercept' || p.id !== live.givers[t]));
         const others = eligible.filter(p => p.connected && p.id !== guess?.proposedBy);

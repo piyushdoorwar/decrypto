@@ -156,7 +156,7 @@ Both teams play at the same time, so nobody waits through the other team's turn.
 - **END-08** The result of the turn is shown to everyone, with the same reading check as a round reveal (RND-18). If the first team named all four words, it wins at once and the other team gets no turn. Otherwise the other team takes its turn, and then the most points wins. If the points are level, the team that named more words wins. If that is level too, it is a draw.
 - **END-08a** The real words are shown only when the game is over. If the host skips a turn, whatever is in the boxes counts. If the host skips the owners' check, only the answers the game accepted count.
 - **END-09** The final screen shows the winner and why, how each team's points add up from the rounds and the words, both teams' words, and every code and clue by round.
-- **END-10** It also gives up to four awards, worked out from the game: **Code-cracker** (put in the most correct intercepts), **Clearest clues** (most codes their team decoded and nobody intercepted), **Most confusing clue** (their own team got that number wrong) and **Open book** (codes intercepted most often). An award is left out if nobody earned it or more than two people tie.
+- **END-10** It also gives up to four awards, worked out from the game: **Code-cracker** (chose the numbers for the most correct intercepts), **Clearest clues** (most codes their team decoded and nobody intercepted), **Most confusing clue** (their own team got that number wrong) and **Open book** (codes intercepted most often). The recap credits both the player who chose the numbers and the teammate who confirmed. An award is left out if nobody earned it or more than two people tie.
 - **END-11** "Share the result" makes a picture with the winner, the score and both teams' words, and opens the phone's share sheet, which includes WhatsApp. Where that is not possible the picture is downloaded. It is drawn on the phone, sent nowhere by us, and shows no players' names.
 
 Worked examples for testing:
@@ -268,9 +268,9 @@ This is the check against the generic look of last year's version, whose stylesh
 | Result | The winner, all the words, the full history | Play again, for the host |
 | How to play | Section 1, one picture per step. Always one tap away | Got it |
 
-- **UI-01** Each screen has one main button, fixed at the bottom within thumb reach. On a computer or tablet, the screens before a room keep their parts together in the middle instead of spreading them over the height of the window, and questions open in the middle. A link alone under a wide button is centred.
-- **UI-02** A thin top bar always shows the round, both scores and the player's team. The screen instruction below it says what to do now.
-- **UI-03** During play, three tabs are always available: **Play**, **Clues** and **Help**. Help holds How to play, who is in the room, leaving, and the host's controls. The reveal has no tabs.
+- **UI-01** The main action stays within thumb reach at the bottom, above the game tabs when present. On a computer or tablet, the screens before a room keep their parts together in the middle instead of spreading them over the height of the window, and questions open in the middle. A link alone under a wide button is centred.
+- **UI-02** A thin top bar shows the round or final stage and both scores. The screen instruction below it says what to do now.
+- **UI-03** During play and reveals, three tabs are always available: **Play**, **Clues** and **Help**. Help holds How to play, who is in the room, leaving, and the host's controls.
 - **UI-04** Each player has private notes for guessing the other team's four words. They stay on that phone and save as the player types. Help and Clues stay open when a step changes. The Play tab tells the player when they need to act.
 - **UI-05** A "Hide words" button covers the secret words, for when people sit side by side.
 - **UI-06** The on-screen keyboard never covers the box being typed in or the main button.
@@ -350,7 +350,7 @@ The sketches show order and emphasis, not final artwork.
 
 **Reveal** (Mist)
 
-- **UI-20** The reveal is the exciting moment, so it gets the longest animation. The three coins of a code turn over one at a time, then the result appears as a word: **Decoded**, **Misread** or **Intercepted**. Then the second code follows. The whole sequence takes under 6 seconds, and any player can tap to skip it on their own phone.
+- **UI-20** The reveal is the exciting moment, so it gets the longest animation. The three coins of a code turn over one at a time, then the result appears as a word: **Decoded**, **Misread** or **Intercepted**. Then the second code follows. The whole sequence takes under 6 seconds. Players can tap **Skip animation** on their own phone. Returning to a reveal from another tab shows the settled result without replaying the animation.
 - **UI-21** All phones start the reveal together, so people in one room react together.
 - **UI-23** Every guess gets its own line under the code: the team, a verdict in a word with a tick or a cross, and the three numbers they chose. The verdicts are **Decoded** or **Misread** for a team's own code, and **Intercepted** or **Not intercepted** for the other team's. Right is green. Wrong is red, and each number that missed is solid red while the ones that were right are only outlined, so nobody has to compare codes in their head and nothing depends on colour alone. A missing guess says so in words.
 - **UI-25** Whenever a player has nothing left to do in a step, the screen shows a ticket listing what everyone is waiting for: each person or team, what they are doing, and a tick once it is done. Whoever is still busy has moving dots, and someone who has dropped out is marked Away. Progress never shows the other team's numbers (RND-11).

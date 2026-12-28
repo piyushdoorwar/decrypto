@@ -57,9 +57,9 @@ export const earned = (round: Past, team: Team) => {
 export function Totals({ view, round }: { view: View; round?: Past }) {
   const { TEAM } = useTeams();
   const words = ['naming', 'marking', 'named', 'over'].includes(view.phase);
-  const head = round ? [`After round ${round.number}`, 'This round', 'Points'] : words ? ['', 'Rounds', 'Words', 'Points'] : [`Round ${view.round}`, 'Points'];
+  const head = round ? [`After round ${round.number}`, 'This round', 'Points'] : words ? ['', 'Round points', 'Word points', 'Total'] : [`Round ${view.round}`, 'Points'];
   return (
-    <table className="tally">
+    <table className={words ? 'tally final-tally' : 'tally'}>
       <thead><tr>{head.map((h, k) => <th scope="col" key={k}>{h || <span className="hush">Team</span>}</th>)}</tr></thead>
       <tbody>{(['m', 'i'] as const).map(t => {
         const s = view.score![t];

@@ -59,12 +59,15 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
     </Ticket>
   );
   return (
-    <div className="screen">
+    <div className="screen lobby">
+      <div className="lobby-scroll">
       <main>
         <div className="row">
           <div><p className="lab">Room code</p><h1 className="code">{code}</h1></div>
           <button className="link" onClick={() => void copy()}>{copied ? 'Link copied' : 'Copy link'}</button>
         </div>
+        {view.startProblem && <p>{view.startProblem}</p>}
+        {!host && !view.startProblem && <p>Waiting for {hostName} to start the game.</p>}
         {team('m')}
         {team('i')}
         <div aria-live="polite" className="part lobby-changes">
@@ -115,17 +118,13 @@ export function Lobby({ code, room, view, onLeave }: ScreenProps) {
         <Problem>{problem?.message}</Problem>
       </main>
       <div className="foot">
-        {view.startProblem ? (
-          <><p>{view.startProblem}</p><button className="go" onClick={() => void invite()}>Invite players</button></>
-        ) : host ? (
-          <>
-            <button className="go" disabled={busy} onClick={() => void move({ type: 'start' })}>Start the game</button>
-            {view.players.length < 8 && <button className="second" onClick={() => void invite()}>Invite more players</button>}
-          </>
-        ) : (
-          <><p>Waiting for {hostName} to start the game.</p><button className="go" onClick={() => void invite()}>Invite more players</button></>
-        )}
+        {host && !view.startProblem && view.players.length < 8 && <button className="second" onClick={() => void invite()}>Invite more players</button>}
         <button className="link" onClick={() => { void room.send({ type: 'leave' }).catch(() => {}); forgetRoom(); onLeave(); }}>Leave the room</button>
+      </div>
+      </div>
+      <div className="primary-action">
+        {host && !view.startProblem ? <button className="go" disabled={busy} onClick={() => void move({ type: 'start' })}>Start the game</button>
+          : <button className="go" onClick={() => void invite()}>{view.startProblem ? 'Invite players' : 'Invite more players'}</button>}
       </div>
       {rules && <Sheet title="How to play" onClose={() => setRules(false)}><HowToPlay /><button className="go" onClick={() => setRules(false)}>Back to the lobby</button></Sheet>}
       {editing && <EditTeam key={editing} team={editing} view={view} room={room} onClose={() => setEditing(null)} />}

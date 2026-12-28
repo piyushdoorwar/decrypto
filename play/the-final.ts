@@ -1,6 +1,6 @@
 // Level after three rounds. One team names the words, the owners check them, and then the other team has its turn.
 import assert from 'node:assert/strict';
-import { finalists, Table, wrong } from './table.ts';
+import { finalists, inViewport, leaveAndReturnToResult, skipResult, Table, wrong } from './table.ts';
 
 const t = await Table.set('the-final', 8802);
 try {
@@ -34,7 +34,9 @@ try {
   await b.getByRole('button', { name: 'Fill in my notes' }).click();
   await a.waitForFunction(() => (document.querySelector('#answer-2') as HTMLInputElement).value === 'My hunch');
   assert.ok(!(await x.locator('body').innerText()).includes('My hunch'), 'the other team sees nothing');
-  await a.getByRole('button', { name: 'Suggest these' }).click();
+  const suggest = a.getByRole('button', { name: 'Suggest these' });
+  await inViewport(suggest, 'Suggest the final words');
+  await suggest.click();
   await t.shot(b, '01-confirm');
   await b.getByRole('button', { name: 'Confirm and send' }).click();
 
@@ -47,10 +49,15 @@ try {
   await t.shot(a, '03-being-checked');
   await x.getByRole('button', { name: 'Done checking' }).click();
   await t.all(p => p.getByText(/^2 of 4 right, for 10 points\. Now it's .* turn\.$/).waitFor());
-  await t.host.getByText(/^2 of 4 right/).click();
+  await t.host.getByRole('button', { name: 'Skip animation' }).waitFor();
+  assert.match((await t.host.locator('.score').getAttribute('aria-label'))!, /Marigold 0, Indigo 0$/);
+  await leaveAndReturnToResult(t.host); // leave the first turn while its reveal is running
+  const nextTurn = t.host.getByRole('button', { name: 'Next turn' });
+  assert.ok(await nextTurn.isDisabled(), 'returning from Clues settles the first turn without advancing');
+  await inViewport(nextTurn, 'Next turn');
   await t.shot(t.host, '04-named');
   await t.readResult();
-  await t.host.getByRole('button', { name: 'Next turn' }).click();
+  await nextTurn.click();
 
   const second = await finalists(t);
   assert.ok(second.guessers.includes(x));
@@ -59,10 +66,17 @@ try {
   await second.guessers[0]!.getByRole('button', { name: 'Suggest these' }).click();
   await second.guessers[1]!.getByRole('button', { name: 'Confirm and send' }).click();
   await t.all(p => p.getByText('3 of 4 right, for 15 points.').waitFor()); // nothing to check, so no check
-  await t.host.getByText('3 of 4 right').click();
+  const skip = t.host.getByRole('button', { name: 'Skip animation' });
+  await skip.waitFor();
+  await inViewport(skip, 'Skip the second final reveal');
+  await skipResult(t.host);
   await t.readResult();
-  await t.host.getByRole('button', { name: 'See the result' }).click();
+  const result = t.host.getByRole('button', { name: 'See the result' });
+  await leaveAndReturnToResult(t.host);
+  assert.ok(await result.isEnabled(), 'the settled second turn retains the host’s action');
+  await result.click();
   await t.all(p => p.getByText('15 points to 10.').waitFor());
+  assert.deepEqual(await t.host.locator('.final-tally thead th').allInnerTexts(), ['Team', 'Round points', 'Word points', 'Total']);
   await t.shot(t.host, '05-result');
   console.log('the final: ok');
 } finally { await t.clear(); }

@@ -13,9 +13,11 @@ type Points = Record<Team, number>;
 export function ScoreBar({ view, right, points }: Pick<PlayProps, 'view'> & { right: ReactNode; points?: Points }) {
   const { TEAM } = useTeams();
   const score = points ?? (view.score && { m: view.score.m.points, i: view.score.i.points });
+  const phase = view.phase === 'over' ? 'Game over' : ['naming', 'marking', 'named'].includes(view.phase) ? 'The final'
+    : view.round ? `Round ${view.round} of ${view.rounds}` : 'New game';
   return (
     <header className="bar">
-      <span>{view.round ? `Round ${view.round} of ${view.rounds}` : 'New game'}</span>
+      <span>{phase}</span>
       {score && (
         <span className="score" role="img" aria-label={`Points: ${TEAM.m} ${score.m}, ${TEAM.i} ${score.i}`}>
           <Symbol team="m" /><b className="bump" key={`m${score.m}`}>{score.m}</b>:<b className="bump" key={`i${score.i}`}>{score.i}</b><Symbol team="i" />
@@ -26,7 +28,7 @@ export function ScoreBar({ view, right, points }: Pick<PlayProps, 'view'> & { ri
   );
 }
 
-const STEPS: readonly [string, readonly Phase[]][] = [['Writing clues', ['clues']], ['Guessing codes', ['guess']], ['Round result', ['reveal']], ['Final words', ['naming', 'marking', 'named']]];
+const STEPS: readonly [string, readonly Phase[]][] = [['Writing clues', ['clues']], ['Guessing codes', ['guess']], ['Round result', ['reveal']]];
 
 /** UI-29: where the game is. The first three repeat every round. */
 function Where({ phase }: { phase: Phase }) {
@@ -35,8 +37,8 @@ function Where({ phase }: { phase: Phase }) {
 }
 
 /** The frame around every step of a game: score, tabs, pauses, and the colour of the table. */
-export function Shell({ table, title, children, foot, right, animating, extra, points, onSkipAnimation, ...play }: PlayProps & {
-  table: Team | null; title: string; children: ReactNode; foot?: ReactNode; right?: string; animating?: boolean; extra?: ReactNode; points?: Points; onSkipAnimation?: () => void;
+export function Shell({ table, title, children, action, foot, right, extra, points, onSkipAnimation, ...play }: PlayProps & {
+  table: Team | null; title: string; children: ReactNode; action?: ReactNode; foot?: ReactNode; right?: string; extra?: ReactNode; points?: Points; onSkipAnimation?: () => void;
 }) {
   const { TEAM } = useTeams();
   const { view, tab, setTab, team } = play;
@@ -44,23 +46,29 @@ export function Shell({ table, title, children, foot, right, animating, extra, p
   const scroll = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { if (scroll.current) scroll.current.scrollTop = 0; }, [tab]);
   const turn = view.pausedAt === null && mustAct(view);
-  const unread = view.game?.reading && !view.game.reading.read.includes(view.you);
+  const reading = play.game.reading;
+  const resultStatus = reading && (view.hostId === view.you ? (reading.waiting.length ? 'Waiting for readers' : 'Ready to continue')
+    : reading.read.includes(view.you) ? 'Waiting for host' : 'Result to read');
   const ready = view.phase === 'words' && !play.game.ready.includes(view.you);
-  const prompt = view.pausedAt !== null ? 'Paused' : turn ? 'Your turn' : unread ? 'Result to read'
+  const prompt = view.pausedAt !== null ? 'Paused' : turn ? 'Your turn' : resultStatus ? resultStatus
     : view.phase === 'words' && play.game.swap.askedBy ? 'Word request'
-      : ready ? play.game.swap.done ? 'Words changed' : 'Read your words' : view.phase === 'over' && tab !== 'play' ? 'Game result' : '';
+      : ready ? play.game.swap.done ? 'Words changed' : 'Read your words' : view.phase === 'over' && tab !== 'play' ? 'Game result'
+        : tab !== 'play' && ['words', 'clues', 'guess', 'naming', 'marking'].includes(view.phase) ? 'Waiting' : '';
   return (
-    <div className={`screen game ${table ?? ''} ${animating ? 'play' : ''}`}>
+    <div className={`screen game ${table ?? ''} ${onSkipAnimation ? 'play' : ''}`}>
       {extra}
-      <ScoreBar view={view} points={points} right={onSkipAnimation ? <button className="link" onClick={onSkipAnimation} aria-label="Skip result animation">{right}</button> : right ?? <Clock {...play} />} />
+      <ScoreBar view={view} points={points} right={right ?? <Clock {...play} />} />
       <TimeLine {...play} />
       <div className="game-scroll" ref={scroll} onClick={onSkipAnimation}>
         {tab === 'play' && <Where phase={view.phase} />}
         {tab === 'play' && view.pausedAt !== null && <Paused {...play} />}
-        <main className={tab !== 'play' || right ? 'still' : undefined} aria-label={title}>{children}</main>
+        <main className={tab !== 'play' || right || view.phase === 'over' ? 'still' : undefined} aria-label={title}>{children}</main>
         {foot && <div className="foot">{foot}</div>}
       </div>
-      {tab === 'play' && (view.game?.reading || view.phase === 'over') && <ReactionLog {...play} />}
+      {tab === 'play' && (reading || view.phase === 'over') && <ReactionLog {...play} />}
+      {(onSkipAnimation || action) && <div className="primary-action">
+        {onSkipAnimation ? <button key="skip" className="second" onClick={onSkipAnimation}>Skip animation</button> : action}
+      </div>}
       <p id="play-status" className="hush" role="status">{prompt}</p>
       <nav className="tabs" aria-label={`Game, you are on ${TEAM[team]}`}>
         {tabs.map(([key, label]) => <button key={key} aria-label={label} aria-describedby={key === 'play' ? 'play-status' : undefined}

@@ -33,9 +33,10 @@ export function YourWords(play: PlayProps) {
         : done ? 'Your team has new words. Check all four before tapping Ready.' : null;
   const title = `${TEAM[team]}, these are your words`;
   return (
-    <Shell {...play} table={team} title={title} foot={<>
+    <Shell {...play} table={team} title={title}
+      action={<button className="go" disabled={busy || ready || paused || !!askedBy} onClick={() => void move({ type: 'ready', wordsChanged: done })}>{ready ? "You're ready" : 'Ready'}</button>}
+      foot={<>
       <Problem>{problem?.message}</Problem>
-      <button className="go" disabled={busy || ready || paused || !!askedBy} onClick={() => void move({ type: 'ready', wordsChanged: done })}>{ready ? "You're ready" : 'Ready'}</button>
       {mayBegin && <button className="link" disabled={busy || paused || !!askedBy} onClick={() => void move({ type: 'begin' })}>Start without waiting</button>}
     </>}>
       <div className="row"><h1>{title}</h1><HideWords {...play} /></div>

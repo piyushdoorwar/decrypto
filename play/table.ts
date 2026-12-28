@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, errors, type Browser, type Page } from 'playwright-core';
+import { chromium, errors, type Browser, type Locator, type Page } from 'playwright-core';
 import { createServer, type ViteDevServer } from 'vite';
 
 export class Table {
@@ -120,7 +120,12 @@ export class Table {
         if (await page.getByText('Codes revealed', { exact: true }).count()) return;
         try {
           const confirm = page.getByRole('button', { name: 'Confirm' });
-          if (await confirm.isVisible()) { await confirm.click({ timeout: 800 }); left = true; continue; }
+          if (await confirm.isVisible()) {
+            await inViewport(confirm, 'Confirm');
+            await confirm.click({ timeout: 800 });
+            left = true;
+            continue;
+          }
           if (!await page.getByRole('button', { name: /^(Suggest this|Lock guess)$/ }).count()) continue;
           const side = await page.locator('.screen.m').count() ? 'm' : 'i';
           const kind = await page.getByRole('heading', { name: /^Which numbers/ }).count() ? 'decode' : 'intercept';
@@ -129,7 +134,10 @@ export class Table {
             if (await coin.isEnabled()) await coin.click({ timeout: 800 });
           }
           const lock = page.getByRole('button', { name: /^(Suggest this|Lock guess)$/ });
-          if (await lock.count() && await lock.isEnabled()) await lock.click({ timeout: 800 });
+          if (await lock.count() && await lock.isEnabled()) {
+            await inViewport(lock, 'Lock or suggest guess');
+            await lock.click({ timeout: 800 });
+          }
           left = true;
         } catch (error) {
           // The screen moved on under the finger. Look again.
@@ -144,7 +152,8 @@ export class Table {
   }
 
   async next(label: string | RegExp = 'Next round') {
-    await this.all(p => p.getByText('Codes revealed', { exact: true }).click()); // tap to skip the reveal
+    await this.host.getByText('Codes revealed', { exact: true }).waitFor();
+    await skipResult(this.host);
     await this.readResult();
     await this.host.getByRole('button', { name: label }).click();
   }
@@ -152,11 +161,32 @@ export class Table {
   async readResult() {
     await this.all(async p => {
       if (p === this.host) return;
-      const skip = p.getByRole('button', { name: 'Skip result animation' });
-      if (await skip.count()) await p.locator('.bar > :last-child').click();
-      await p.getByRole('button', { name: 'Done reading' }).click();
+      await p.locator('.game').getByText(/^(Codes revealed|Words revealed)$/).waitFor();
+      await skipResult(p);
+      const read = p.getByRole('button', { name: 'Done reading' });
+      await inViewport(read, 'Done reading');
+      await read.click();
     });
   }
+}
+
+export async function skipResult(page: Page) {
+  const skip = page.getByRole('button', { name: 'Skip animation' });
+  if (await skip.count()) await skip.click();
+}
+
+export async function leaveAndReturnToResult(page: Page) {
+  await page.getByRole('button', { name: 'Clues', exact: true }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+}
+
+/** Playwright clicks can scroll to offscreen controls, so check the live hit target first. */
+export async function inViewport(button: Locator, label: string) {
+  assert.ok(await button.evaluate(e => {
+    const { top, bottom, left, right } = e.getBoundingClientRect();
+    const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+    return top >= 0 && bottom <= innerHeight && left >= 0 && right <= innerWidth && e.contains(hit);
+  }), `${label} is in the viewport and tappable`);
 }
 
 /** The pages of the team whose turn it is in the final, the other team's pages, and the words to be named. */

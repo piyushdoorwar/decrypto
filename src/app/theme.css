@@ -148,11 +148,15 @@ h3 { margin: 0; font-size: var(--body); font-weight: 700; }
 .score { display: flex; align-items: center; gap: 8px; font-size: var(--body); font-weight: 700; white-space: nowrap; }
 .banner { padding: 8px max(16px, calc(50% - 224px)); background: var(--ink); color: var(--white); font-weight: 600; }
 .connection { position: fixed; z-index: 3; top: 0; inset-inline: 0; pointer-events: none; }
-.game { height: 100dvh; min-height: 0; overflow: hidden; }
-.game > .game-scroll { max-width: none; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
-.game-scroll > * { flex-shrink: 0; width: 100%; max-width: 480px; margin-inline: auto; }
-.game-scroll > .foot { padding-bottom: 16px; }
+.game, .lobby { height: 100dvh; min-height: 0; overflow: hidden; }
+.screen > :is(.game-scroll, .lobby-scroll) { max-width: none; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+:is(.game-scroll, .lobby-scroll) > * { flex-shrink: 0; width: 100%; max-width: 480px; margin-inline: auto; }
+:is(.game-scroll, .lobby-scroll) > .foot { padding-bottom: 16px; }
 .game > .bar, .game > .tabs, .game > .timeline { flex-shrink: 0; }
+.primary-action { flex-shrink: 0; padding: 8px 16px; }
+.primary-action > .second { width: 100%; }
+.lobby > .primary-action { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.lobby-scroll > main { padding-top: max(24px, env(safe-area-inset-top)); }
 .tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-top: var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .tabs button { min-height: 56px; padding: 4px; line-height: 1.1; text-align: center; font-weight: 500; }
 .tabs small:not(:empty) { display: block; margin-top: 4px; font-weight: 700; }
@@ -217,9 +221,11 @@ h3 { margin: 0; font-size: var(--body); font-weight: 700; }
 .clue > div { padding: 16px 16px 16px 12px; border-left: 3px dotted var(--ink); }
 .clue .lab { margin-top: 8px; }
 .clue .field { font-stretch: 80%; }
+/* Keep both the coins and their drop slots in view on a typical phone. */
+.game-scroll main:has(.pick) { gap: 12px; padding-block: 16px; }
 .pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin-top: auto; }
 .pick button { min-height: 64px; display: flex; align-items: center; gap: 12px; }
-.pick.past button { align-items: flex-start; padding: 8px 0; min-height: 80px; }
+.pick.past button { align-items: flex-start; padding: 8px 0; }
 .pick.past .word { min-height: 48px; display: grid; align-content: center; }
 .pick .used { opacity: .45; }
 /* Dragging starts on the coin itself, so the rest of the screen still scrolls. */
@@ -271,8 +277,9 @@ main, .sheet { container-type: inline-size; }
 .tally { width: 100%; border-collapse: collapse; table-layout: fixed; overflow-wrap: anywhere; text-align: left; }
 .tally th { font-size: var(--label); font-weight: 500; }
 .tally td { font-size: var(--word); font-weight: 700; }
-.tally th, .tally td { padding: 4px 0; border-bottom: var(--line); line-height: 1.3; }
+.tally th, .tally td { padding: 4px 4px 4px 0; border-bottom: var(--line); line-height: 1.3; }
 .tally tr > :first-child { width: 42%; }
+.final-tally tr > :first-child { width: 34%; }
 .tally tbody tr:last-child > * { border: 0; }
 .tally .t { display: flex; align-items: center; gap: 8px; font-size: var(--body); font-weight: 600; }
 .win { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }

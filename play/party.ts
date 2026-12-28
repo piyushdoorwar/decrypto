@@ -49,7 +49,7 @@ try {
       await t.shot(cracker, '4-crack');
     }
     await t.guess((kind, side) => (side === 'm' ? (kind === 'decode' ? code.m : wrong(code.m)) : kind === 'decode' ? wrong(code.i) : code.i));
-    await t.all(p => p.getByText('Codes revealed', { exact: true }).click());
+    await t.all(p => p.getByRole('button', { name: 'Skip animation' }).click());
     if (round === 2) {
       // UI-24: everyone sees who reacted, and it goes away again.
       await asha.getByRole('button', { name: 'Mind blown' }).tap();
