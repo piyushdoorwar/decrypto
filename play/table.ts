@@ -172,12 +172,44 @@ export class Table {
 
 export async function skipResult(page: Page) {
   const skip = page.getByRole('button', { name: 'Skip animation' });
-  if (await skip.count()) await skip.click();
+  if (!await skip.count()) return;
+  try {
+    await skip.click({ timeout: 1500 });
+  } catch (error) {
+    // The animation can finish while Playwright is trying to tap its skip button.
+    if (!(error instanceof errors.TimeoutError) || await skip.count()) throw error;
+  }
+}
+
+/** Capture the opening score in the browser, before the animation can finish. */
+export async function firstRevealScore(page: Page, reveal: () => Promise<void>) {
+  const start = await page.evaluateHandle(() => {
+    const snapshot = { score: null as string | null };
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('.primary-action button')?.textContent !== 'Skip animation') return;
+      snapshot.score = document.querySelector('.score')?.getAttribute('aria-label') ?? null;
+      if (snapshot.score !== null) observer.disconnect();
+    });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+    return { snapshot, observer };
+  });
+  try {
+    await reveal();
+    const score = await page.waitForFunction(start => start.snapshot.score, start);
+    return await score.jsonValue();
+  } finally {
+    await start.evaluate(({ observer }) => observer.disconnect());
+    await start.dispose();
+  }
 }
 
 export async function leaveAndReturnToResult(page: Page) {
-  await page.getByRole('button', { name: 'Clues', exact: true }).click();
-  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const current = page.locator('[aria-current="page"]');
+  for (const name of ['Clues', 'Play']) {
+    const tab = page.getByRole('button', { name, exact: true });
+    await tab.click();
+    await tab.and(current).waitFor();
+  }
 }
 
 /** Playwright clicks can scroll to offscreen controls, so check the live hit target first. */

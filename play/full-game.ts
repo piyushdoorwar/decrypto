@@ -1,6 +1,6 @@
 // Five players, three against two, three rounds, and all four words named in the first turn. Then another game.
 import assert from 'node:assert/strict';
-import { finalists, inViewport, leaveAndReturnToResult, skipResult, Table, wrong } from './table.ts';
+import { finalists, firstRevealScore, inViewport, leaveAndReturnToResult, skipResult, Table, wrong } from './table.ts';
 
 const t = await Table.set('full-game', 8801);
 try {
@@ -93,10 +93,14 @@ try {
       await t.shot(page, '11-help');
       await page.getByRole('button', { name: 'Play', exact: true }).click();
     }
-    await t.guess((kind, side) => (kind === 'decode' ? code[side] : side === 'i' && round > 1 ? code.i : wrong(code[side])));
+    const guess = () => t.guess((kind, side) => (kind === 'decode' ? code[side] : side === 'i' && round > 1 ? code.i : wrong(code[side])));
+    if (round === 2) {
+      assert.equal(await firstRevealScore(t.host, guess), 'Points: Marigold 0, Indigo 0', 'the first view starts with the old score');
+    } else {
+      await guess();
+    }
     await t.all(p => p.getByText('Codes revealed', { exact: true }).waitFor());
     const next = t.host.getByRole('button', { name: round === 3 ? 'Go to the final' : 'Next round' });
-    if (round === 2) assert.equal(await t.host.locator('.score').getAttribute('aria-label'), 'Points: Marigold 0, Indigo 0', 'the first view starts with the old score');
     await skipResult(t.host);
     if (round === 1) {
       assert.ok(await t.host.getByRole('button', { name: 'Next round' }).isDisabled());
