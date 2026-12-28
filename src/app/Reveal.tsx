@@ -4,7 +4,7 @@ import { useMove, useNow } from './hooks.ts';
 import { Ask, Coin, list, Mark, nameOf, Problem, rival, Symbol } from './pieces.tsx';
 import { ReactionBar } from './Reactions.tsx';
 import type { PlayProps, ResultPresentation } from './RoomScreen.tsx';
-import { crew, earned, outcome, Totals, useHeadline } from './story.tsx';
+import { crew, outcome, Totals, useHeadline } from './story.tsx';
 import { Shell } from './Shell.tsx';
 import { buzz, play, type Sound } from './sound.ts';
 import { useTeams } from './teams.tsx';
@@ -35,9 +35,8 @@ export function Reveal({ presentation: { done, settle }, ...playProps }: PlayPro
   }, [done, settle]);
   const headline = useHeadline(round);
   const next = view.round < view.rounds ? 'Next round' : 'Go to the final';
-  const points = done ? undefined : { m: view.score!.m.points - earned(round, 'm'), i: view.score!.i.points - earned(round, 'i') };
   return (
-    <ResultShell {...playProps} title="Round result" right="Codes revealed" points={points} next={next} onSkipAnimation={done ? undefined : settle}>
+    <ResultShell {...playProps} title="Round result" right="Codes revealed" next={next} onSkipAnimation={done ? undefined : settle}>
         <h1 className="headline late" style={at(4.7)}>{headline}</h1>
         {STARTS.map(([t, start]) => <Half key={t} team={t} round={round} start={start} view={view} />)}
         <div className="late" style={at(4.8)}><Totals view={view} round={round} /></div>
@@ -45,8 +44,8 @@ export function Reveal({ presentation: { done, settle }, ...playProps }: PlayPro
   );
 }
 
-export function ResultShell({ next, title, right, points, onSkipAnimation, children, ...playProps }: PlayProps & {
-  next: string; title: string; right: string; points?: Record<Team, number>; onSkipAnimation?: () => void; children: ReactNode;
+export function ResultShell({ next, title, right, onSkipAnimation, children, ...playProps }: PlayProps & {
+  next: string; title: string; right: string; onSkipAnimation?: () => void; children: ReactNode;
 }) {
   const { view, game, room } = playProps;
   const { move, busy, problem } = useMove(room);
@@ -61,7 +60,7 @@ export function ResultShell({ next, title, right, points, onSkipAnimation, child
       type: 'readResult', phase: view.phase === 'named' ? 'named' : 'reveal', round: view.round, turn: game.final?.turn ?? null,
     })}>{read ? 'Ready to continue' : 'Done reading'}</button>;
   return (
-    <Shell {...playProps} table={null} title={title} right={right} points={points} action={action} onSkipAnimation={onSkipAnimation}
+    <Shell {...playProps} table={null} title={title} right={right} action={action} onSkipAnimation={onSkipAnimation}
       foot={!onSkipAnimation && <>
         <Problem>{problem?.message}</Problem>
         {host ? <>

@@ -196,10 +196,8 @@ function Named({ presentation: { done, settle }, ...play }: PlayProps & { presen
   const after = (seconds: number) => ({ '--d': `${seconds}s` }) as CSSProperties;
   const last = turn !== first;
   const sweep = !last && right === 4;
-  const score = { m: view.score!.m.points, i: view.score!.i.points };
-  if (!done) score[turn] -= right * WORD_POINTS;
   return (
-    <ResultShell {...play} title="Final word result" right="Words revealed" points={score} onSkipAnimation={done ? undefined : settle}
+    <ResultShell {...play} title="Final word result" right="Words revealed" onSkipAnimation={done ? undefined : settle}
       next={last || sweep ? 'See the result' : 'Next turn'}>
         <h1>{TEAM[turn]} guessed {OWN[rival(turn)]} words</h1>
         <Ticket className="waits">

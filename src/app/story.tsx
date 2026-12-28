@@ -1,5 +1,5 @@
 // Who did what in a finished round, in words (UI-27, UI-28).
-import { other, type Team, type View } from '../rules.ts';
+import { other, WORD_POINTS, type Team, type View } from '../rules.ts';
 import { list, nameOf, Symbol } from './pieces.tsx';
 import { useTeams } from './teams.tsx';
 
@@ -52,6 +52,17 @@ export const earned = (round: Past, team: Team) => {
   const theirs = outcome(round[other(team)]);
   return Number(theirs.intercepted) + Number(!theirs.decoded);
 };
+
+/** The points before the result now being shown, for a player who has not watched it yet. */
+export function scoreBefore(view: View): Record<Team, number> {
+  const { past, final } = view.game!;
+  const round = view.phase === 'reveal' ? past[past.length - 1] : undefined;
+  const before = (team: Team) => {
+    const words = view.phase === 'named' && final!.turn === team ? final![team]!.marks!.filter(Boolean).length : 0;
+    return view.score![team].points - (round ? earned(round, team) : 0) - words * WORD_POINTS;
+  };
+  return { m: before('m'), i: before('i') };
+}
 
 /** How each team's points add up. During the rounds, `round` adds what the last one was worth. */
 export function Totals({ view, round }: { view: View; round?: Past }) {

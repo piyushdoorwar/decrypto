@@ -38,7 +38,7 @@ function Where({ phase }: { phase: Phase }) {
 
 /** The frame around every step of a game: score, tabs, pauses, and the colour of the table. */
 export function Shell({ table, title, children, action, foot, right, extra, points, onSkipAnimation, ...play }: PlayProps & {
-  table: Team | null; title: string; children: ReactNode; action?: ReactNode; foot?: ReactNode; right?: string; extra?: ReactNode; points?: Points; onSkipAnimation?: () => void;
+  table: Team | null; title: string; children: ReactNode; action?: ReactNode; foot?: ReactNode; right?: string; extra?: ReactNode; onSkipAnimation?: () => void;
 }) {
   const { TEAM } = useTeams();
   const { view, tab, setTab, team } = play;

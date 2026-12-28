@@ -47,8 +47,14 @@ try {
   await x.waitForTimeout(400);
   await t.shot(x, '02-check');
   await t.shot(a, '03-being-checked');
+  const aside = first.guessers.find(p => p !== t.host)!;
+  await aside.getByRole('button', { name: 'Clues', exact: true }).click();
   const firstScore = await firstRevealScore(t.host, () => x.getByRole('button', { name: 'Done checking' }).click());
   assert.equal(firstScore, 'Points: Marigold 0, Indigo 0', 'the first turn starts with the old score');
+  await aside.locator('.tabs').getByText('Result to read').waitFor();
+  assert.equal(await aside.locator('.score').getAttribute('aria-label'), 'Points: Marigold 0, Indigo 0', 'the Clues tab does not give the points away');
+  await aside.getByRole('button', { name: 'Play', exact: true }).click();
+  await aside.getByRole('button', { name: 'Skip animation' }).waitFor();
   await t.all(p => p.getByText(/^2 of 4 right, for 10 points\. Now it's .* turn\.$/).waitFor());
   await leaveAndReturnToResult(t.host);
   assert.equal(await t.host.getByRole('button', { name: 'Skip animation' }).count(), 0, 'returning from Clues settles the first reveal');

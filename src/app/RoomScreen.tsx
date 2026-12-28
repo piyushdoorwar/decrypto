@@ -15,7 +15,7 @@ import { useMoments } from './moments.ts';
 import { useRoom, type Room } from './useRoom.ts';
 import { Waiting } from './Waiting.tsx';
 import { YourWords } from './YourWords.tsx';
-import { Totals } from './story.tsx';
+import { scoreBefore, Totals } from './story.tsx';
 import { TeamsIn } from './teams.tsx';
 
 export interface ScreenProps { code: string; room: Room; view: View; onLeave: () => void }
@@ -28,6 +28,8 @@ export interface PlayProps extends ScreenProps {
   setHidden: (hidden: boolean) => void;
   tab: Tab;
   setTab: (tab: Tab) => void;
+  /** Set while a result has not been watched yet, so that the top bar does not give it away. */
+  points?: Record<Team, number>;
 }
 export type Tab = 'play' | 'clues' | 'help';
 export interface ResultPresentation { done: boolean; settle: () => void }
@@ -110,14 +112,17 @@ function Inside(props: ScreenProps) {
   const team = view.players.find(p => p.id === view.you)?.team;
   if (!view.game || !team) return <Late {...props} />;
 
-  const play: PlayProps = { ...props, game: view.game, team, hidden, setHidden, tab, setTab: next => {
+  const seen = !!resultId && (presentedResult === resultId || !!reading?.read.includes(view.you));
+  const unseen = !!resultId && !seen;
+  const play: PlayProps = { ...props, game: view.game, team, hidden, setHidden, tab, points: unseen ? scoreBefore(view) : undefined, setTab: next => {
     if (resultId && tab === 'play' && next !== 'play') settle();
     setTab(next);
   } };
   if (view.phase === 'over' && tab === 'play') return <Result {...play} />;
-  if (tab === 'clues') return <ClueSheet {...play} />;
+  // The Clues tab stays open when a step changes (UI-04), so it waits for the reveal to be watched as well.
+  if (tab === 'clues') return <ClueSheet {...play} game={unseen && view.phase === 'reveal' ? { ...play.game, past: play.game.past.slice(0, -1) } : play.game} />;
   if (tab === 'help') return <Menu {...play} />;
-  const presentation = { done: !!resultId && (presentedResult === resultId || !!reading?.read.includes(view.you)), settle };
+  const presentation = { done: seen, settle };
   const { live } = view.game;
   switch (view.phase) {
     case 'words': return <YourWords {...play} />;
