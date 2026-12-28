@@ -50,7 +50,7 @@ A clue must be clear enough for your team and vague enough for the other one.
 | Term | Meaning |
 |---|---|
 | Secret words | A team's four words, numbered 1 to 4, fixed for the whole game |
-| Code | Three different digits from 1 to 4, in order |
+| Code | Three digits from 1 to 4, in order. A digit can be used twice, but not three times |
 | Clue-giver | The player who sees the code and writes the clues this round |
 | Decode | Your guess at your own team's code |
 | Crack | Your guess at the other team's code. A correct one earns 1 point. Called "intercept" in the code and in some requirements here |
@@ -111,12 +111,17 @@ Both teams play at the same time, so nobody waits through the other team's turn.
 ### Step 1: Clues
 
 - **RND-01** Each team has one clue-giver. The role rotates through the team in a fixed order, and everyone can see who is next.
-- **RND-02** The game deals each team a random code of three different digits. A team never gets the same code twice in a game.
+- **RND-02** The clue-giver chooses their team's code. The game suggests one to start with, three different digits picked at random, and the clue-giver can change any of them or keep it. A digit can be used twice, but not three times. (Until 28 December 2026 the game dealt the code and digits never repeated. Players had no way round a word that was hard to tell from another.)
+- **RND-02a** Every digit a team left out of its last code must be in its next one. After 1 1 2 the next code must have a 3 and a 4. This keeps all four words in play. A round for which the team sent no clues does not count. Both teams are told which digits a code must have, since anyone could work it out.
 - **RND-03** Only the clue-giver's phone receives that code before the reveal. Not even their teammates' phones receive it.
-- **RND-04** The clue-giver sees the three digits, each next to its secret word, with one text box for each.
+- **RND-04** The clue-giver sees all four secret words, with those left out of the code marked, so that no clue fits a left-out word by accident. Below are the three digits, each next to its secret word, with one text box for each. Changing a digit empties its box, because the clue was for another word.
 - **RND-05** A clue is a single word of at most 40 characters and must contain a letter. Hyphens and apostrophes are allowed inside words. Changed from three words on 27 December 2026, because longer clues gave too much away. The page says so as soon as a second word is typed. Joining words together to get round this is against the spirit of the game, and players enforce that themselves. Any language or script is allowed. Emojis are not (default).
 - **RND-06** The game rejects a clue that:
   - contains one of the team's own secret words, ignoring case and accents
+  - is too close to one of the team's own secret words, whichever number it is for (since 28 December 2026):
+    - it is the beginning or end of the word, from three letters ("marine" or "sub" for Submarine), or five letters or more from anywhere in it
+    - it differs from the word by one letter, where both have four or more ("cream" for Dream)
+    - it begins with the same five letters ("photocopy" for Photograph), or all but one of its letters are in the word in a row, five or more ("marina" for Submarine)
   - repeats a clue that team already used in this game, including a simple plural formed by adding “s”
 - **RND-07** Players enforce the rest themselves, and the help screen explains it: a clue must be about the word's meaning, not its spelling, its length or its number.
 - **RND-08** Clues are shown to everyone at the same moment, once both teams have submitted. Before then, the clue-giver can review their own submitted clues and code. Submitted clues cannot be changed.
@@ -128,7 +133,7 @@ Both teams play at the same time, so nobody waits through the other team's turn.
 - **RND-11** Players on a team see each other's draft guess change live. The other team never sees it.
 - **RND-12** A guess locks when one eligible player submits it and another confirms. A suggestion holds the numbers in place until an eligible guesser explicitly reopens the draft. The team is then told who reopened whose suggestion, and what it was. If only one eligible player is connected, that player submits alone, and the screens and the result say who was away.
 - **RND-13** In a team of two, the clue-giver's partner always decodes alone.
-- **RND-14** A guess is three different digits, entered by tapping. No keyboard is needed.
+- **RND-14** A guess is three digits, each used at most twice, entered by tapping. It can only be sent if it has the digits that code must have (RND-02a), and the screen says which. No keyboard is needed.
 - **RND-15** The clue-giver can see their team's draft guess, but the screen reminds them not to react.
 
 ### Step 3: Reveal
@@ -310,6 +315,7 @@ The sketches show order and emphasis, not final artwork.
  [         Send clues         ]
 ```
 
+- **UI-12a** Tapping a row's coin opens the four numbers with their words, to choose another. One that is already used twice cannot be chosen.
 - **UI-12** The three rows are in code order, so the clue-giver never has to match numbers to words. The keyboard's Next key moves down the boxes.
 - **UI-13** Under each box, the clues already used for that word are listed. This prevents repeats and shows what the other team has seen.
 - **UI-14** A rejected clue is explained under its own box, and the other boxes keep their text.
@@ -332,7 +338,7 @@ The sketches show order and emphasis, not final artwork.
  [          Confirm           ]
 ```
 
-- **UI-15** Tap a coin and it fills the next empty space. Tap a filled space to clear it. A used coin fades, because digits never repeat.
+- **UI-15** Tap a coin and it fills the next empty space. Tap a filled space to clear it. A coin fades once it has been used twice.
 - **UI-15a** Coins can also be dragged. Drop one anywhere on a clue's column to place it, on a filled space to replace what is there, or from one space to another to swap them. A coin dropped elsewhere goes back. Tapping always does everything dragging can, for people who cannot drag.
 - **UI-16** In Decode, the coins show your secret words. In Intercept, they show the other team's past clues under each number, because the words are unknown.
 - **UI-17** A teammate's draft appears as it changes, with their name.
