@@ -94,7 +94,7 @@ Teams are **Marigold** and **Indigo** (default).
 - **SET-02** A team's words are sent only to that team's phones.
 - **SET-03** Words do not repeat within a room until the word list runs out.
 - **SET-04** Before round 1, any player can ask for a new set for their team, once per game, if a teammate agrees (default). This helps when someone does not know a word. The requester can withdraw it and a teammate can decline. When a teammate agrees, the team sees who approved the request and each player reads the replacement set before tapping Ready again.
-- **SET-05** Each player taps Ready. The game starts when everyone is ready, or when the host starts it.
+- **SET-05** Each player taps Ready. The game starts when everyone is ready, or when the host starts it. A request for new words that nobody has answered by then lapses, and the team keeps its words.
 - **SET-06** The host picks the words in the lobby: **Mixed** (default, the full list), **Bollywood**, **Food** or **New Year**. Each themed set has at least 48 words, follows the same rules as the main list, and has clue ideas for the practice bots. Everyone in the lobby sees the choice.
 
 ### Team names and colours
@@ -350,7 +350,7 @@ The sketches show order and emphasis, not final artwork.
 
 **Reveal** (Mist)
 
-- **UI-20** The reveal is the exciting moment, so it gets the longest animation. The three coins of a code turn over one at a time, then the result appears as a word: **Decoded**, **Misread** or **Intercepted**. Then the second code follows. The whole sequence takes under 6 seconds. Players can tap **Skip animation** on their own phone. Returning to a reveal from another tab shows the settled result without replaying the animation.
+- **UI-20** The reveal is the exciting moment, so it gets the longest animation. The three coins of a code turn over one at a time, then the result appears as a word: **Decoded**, **Misread** or **Intercepted**. Then the second code follows. The whole sequence takes under 6 seconds. Players can tap **Skip animation** on their own phone. Returning to a reveal from another tab shows the settled result without replaying the animation. If a player is on Clues or Help when the result arrives, neither the score nor the clue history gives it away there, and the reveal starts when they come back to Play.
 - **UI-21** All phones start the reveal together, so people in one room react together.
 - **UI-23** Every guess gets its own line under the code: the team, a verdict in a word with a tick or a cross, and the three numbers they chose. The verdicts are **Decoded** or **Misread** for a team's own code, and **Intercepted** or **Not intercepted** for the other team's. Right is green. Wrong is red, and each number that missed is solid red while the ones that were right are only outlined, so nobody has to compare codes in their head and nothing depends on colour alone. A missing guess says so in words.
 - **UI-25** Whenever a player has nothing left to do in a step, the screen shows a ticket listing what everyone is waiting for: each person or team, what they are doing, and a tick once it is done. Whoever is still busy has moving dots, and someone who has dropped out is marked Away. Progress never shows the other team's numbers (RND-11).
