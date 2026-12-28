@@ -71,7 +71,6 @@ export interface TeamState {
   swapDecision?: { askedBy: string; by: string; outcome: 'accepted' | 'declined' | 'withdrawn' };
   interceptions: number;
   misreads: number;
-  usedCodes: string[];
   /** The four boxes this team fills in together in the final (END-06). */
   draft: Draft;
   /** This team's final answers for the other team's words. */
@@ -128,7 +127,7 @@ export type Action =
   | { type: 'swapWords'; request?: string | null; decision?: 'decline' | 'withdraw' }
   | { type: 'ready'; wordsChanged?: boolean }
   | { type: 'begin' }
-  | { type: 'sendClues'; clues: string[] }
+  | { type: 'sendClues'; clues: string[]; code?: number[] }
   | { type: 'draft'; kind: GuessKind; digits: number[]; previous?: number[] }
   | { type: 'lock'; kind: GuessKind; digits: number[]; previous?: number[]; confirm?: boolean }
   | { type: 'reviseGuess'; kind: GuessKind; digits: number[]; proposedBy: string }
@@ -269,6 +268,30 @@ export function plain(text: string): string {
 /** RND-05: no spaces, and nothing used in place of one. Hyphens and apostrophes belong to some words. */
 export const oneWord = (text: string) => /^[\p{L}\p{M}\p{N}\u200c\u200d]+(?:['\u2019-][\p{L}\p{M}\p{N}\u200c\u200d]+)*[.!?]*$/u.test(text.trim());
 
+const letters = (text: string) => [...plain(text).replace(/[^\p{L}\p{M}\p{N}]/gu, '')];
+
+/** Whether two words differ by one letter: changed, added or missing. */
+function oneLetterApart(a: readonly string[], b: readonly string[]): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let k = 0;
+  while (k < a.length && a[k] === b[k]) k++;
+  const [x, y] = [a.slice(k).join(''), b.slice(k).join('')];
+  const [x1, y1] = [a.slice(k + 1).join(''), b.slice(k + 1).join('')];
+  return x1 === y1 || x1 === y || x === y1;
+}
+
+/** RND-06: a clue that gives the word away by its letters instead of its meaning. */
+export function tooClose(clue: string, word: string): boolean {
+  const [a, b] = [letters(clue), letters(word)];
+  const [c, w] = [a.join(''), b.join('')];
+  if (a.length >= 3 && (w.startsWith(c) || w.endsWith(c))) return true;
+  if (a.length >= 5 && w.includes(c)) return true;
+  if (a.length >= 4 && b.length >= 4 && oneLetterApart(a, b)) return true;
+  if (a.length < 5 || b.length < 5) return false;
+  return a.slice(0, 5).join('') === b.slice(0, 5).join('')
+    || (a.length >= 6 && (w.includes(a.slice(1).join('')) || w.includes(a.slice(0, -1).join(''))));
+}
+
 export function clueError(clue: string, ownWords: readonly string[], usedClues: readonly string[]): string | null {
   const text = cleanText(clue, 200);
   if (!text) return 'Write a clue here.';
@@ -279,6 +302,8 @@ export function clueError(clue: string, ownWords: readonly string[], usedClues: 
   const flat = plain(text);
   const own = ownWords.find(word => flat.includes(plain(word)));
   if (own) return `That clue contains your word ${own}. Try another.`;
+  const near = ownWords.find(word => tooClose(text, word));
+  if (near) return `That is too close to your word ${near}. Try another.`;
   const clueKey = (value: string) => plain(value).replace(/[.!?]+$/, '').replaceAll('’', "'");
   const key = clueKey(text);
   if (usedClues.some(used => {
@@ -305,15 +330,28 @@ function dealWords(s: State, count: number, env: Env, avoid: readonly string[]):
   return dealt;
 }
 
-const ALL_CODES: readonly number[][] = [1, 2, 3, 4].flatMap(a =>
-  [1, 2, 3, 4].flatMap(b => [1, 2, 3, 4].filter(c => a !== b && b !== c && a !== c).map(c => [a, b, c])));
+const DIGITS = [1, 2, 3, 4] as const;
 
-/** RND-02: three different digits, never the same code twice for a team in a game. */
-function dealCode(team: TeamState, env: Env): number[] {
-  const left = ALL_CODES.filter(c => !team.usedCodes.includes(c.join('')));
-  const code = left[Math.floor(env.random() * left.length)]!;
-  team.usedCodes.push(code.join(''));
-  return [...code];
+/** RND-02a: the digits this team left out of its last code, which its next one must have. */
+export function mustHave(past: readonly { code: readonly number[]; clues: readonly string[] | null }[]): number[] {
+  const last = past.findLast(half => half.clues);
+  return last ? DIGITS.filter(d => !last.code.includes(d)) : [];
+}
+
+/** Why these three digits cannot be a team's code, or null (RND-02, RND-02a, RND-14). */
+export function codeProblem(code: readonly number[], must: readonly number[]): string | null {
+  if (DIGITS.some(d => code.filter(x => x === d).length > 2)) return 'Use a number at most twice.';
+  const missing = must.filter(d => !code.includes(d));
+  return missing.length ? `The code must have ${must.join(' and ')} in it, because ${must.length > 1 ? 'they were' : 'it was'} left out last time.` : null;
+}
+
+const mustOf = (g: Game, team: Team) => mustHave(g.rounds.filter(r => r.scored).map(r => r.halves[team]));
+
+/** RND-02: a code to start from, with three different digits. */
+function suggestCode(must: readonly number[], env: Env, not?: readonly number[]): number[] {
+  const rest = shuffled(DIGITS.filter(d => !must.includes(d)), env.random);
+  const code = shuffled([...must, ...rest].slice(0, 3), env.random);
+  return not && sameCode(code, [...not]) ? [code[1]!, code[2]!, code[0]!] : code;
 }
 
 /** RND-01: the next in the fixed order, passing over anyone who is away. */
@@ -337,7 +375,7 @@ function startRound(s: State, env: Env) {
   const last = g.rounds.length ? currentRound(g) : null;
   const half = (team: Team): Half => ({
     giver: giverAfter(s, team, last ? last.halves[team].giver : null, p => present(p, env.now)),
-    code: dealCode(g.teams[team], env),
+    code: suggestCode(mustOf(g, team), env),
     clues: null,
     decode: emptyGuess(),
     intercept: g.rounds.length > 0 ? emptyGuess() : null, // RND-10: none in round 1
@@ -350,7 +388,7 @@ function startGame(s: State, env: Env) {
   const words = dealWords(s, 8, env, []);
   const team = (t: Team, own: string[]): TeamState => ({
     order: members(s, t).map(p => p.id), words: own, swapAskedBy: null, swapped: false,
-    interceptions: 0, misreads: 0, usedCodes: [],
+    interceptions: 0, misreads: 0,
     draft: { words: ['', '', '', ''], proposedBy: null }, answers: null, marks: null,
   });
   s.game = {
@@ -386,7 +424,7 @@ function readDigits(value: unknown, complete: boolean): number[] {
     'Choose three numbers from 1 to 4.');
   const digits = value as number[];
   const chosen = digits.filter(d => d > 0);
-  need(new Set(chosen).size === chosen.length, 'Each number can be used only once.');
+  need(DIGITS.every(d => chosen.filter(x => x === d).length <= 2), 'Use a number at most twice.');
   need(!complete || chosen.length === 3, 'Choose three numbers first.');
   return [...digits];
 }
@@ -420,11 +458,8 @@ export function sameWord(answer: string, word: string): boolean {
   const [a, b] = [flat(answer), flat(word)];
   if (!a) return false;
   if (a === b || a === `${b}s` || b === `${a}s`) return true;
-  if (b.length < 7 || Math.abs(a.length - b.length) > 1) return false;
-  let k = 0;
-  while (k < a.length && a[k] === b[k]) k++;
-  const [x, y] = [a.slice(k), b.slice(k)];
-  return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1);
+  if (b.length < 7) return false;
+  return oneLetterApart([...a], [...b]);
 }
 
 function scoreRound(s: State, now: number) {
@@ -773,6 +808,13 @@ function apply(s: State, id: string, a: Action, env: Env) {
       need(half.giver === id, 'You are not giving clues this round.');
       need(!half.clues, 'Your clues are already sent.');
       need(Array.isArray(a.clues) && a.clues.length === 3, 'Write three clues.');
+      // A page opened before codes could be chosen sends none, and keeps the suggested one.
+      if (a.code !== undefined) {
+        const code = readDigits(a.code, true);
+        const wrong = codeProblem(code, mustOf(g!, t));
+        need(!wrong, wrong ?? '');
+        half.code = code;
+      }
       const used = usedClues(g!, t);
       const clean: string[] = [];
       a.clues.forEach((clue, k) => {
@@ -972,7 +1014,7 @@ function passClues(s: State, t: Team, env: Env) {
   const next = giverAfter(s, t, half.giver, connected);
   need(next !== half.giver && connected(find(s, next)!), 'Nobody else on that team is here to give clues.');
   half.giver = next;
-  half.code = dealCode(s.game!.teams[t], env);
+  half.code = suggestCode(mustOf(s.game!, t), env, half.code);
 }
 
 function maybeBegin(s: State, env: Env) {
@@ -1043,6 +1085,7 @@ export function view(s: State, id: string, now: number) {
     clues: s.phase === 'guess' ? { m: round.halves.m.clues, i: round.halves.i.clues } : null, // RND-08
     decode: ownGuess(round.halves[mine].decode),
     intercept: ownGuess(round.halves[theirs].intercept),
+    must: { m: mustOf(g, 'm'), i: mustOf(g, 'i') }, // RND-02a
     // The other team's progress, never its digits (RND-11).
     theyLocked: { decode: settled(round.halves[theirs].decode), intercept: settled(round.halves[mine].intercept) },
   } : null;

@@ -19,7 +19,8 @@ export function HowToPlay() {
         <Ticket className="slots">
           {[['band', 4], ['juice', 1], ['night', 3]].map(([clue, d]) => <div key={clue}><span className="word">{clue}</span><Coin digit={d as number} team="m" /></div>)}
         </Ticket>
-        <p>The code uses three different numbers from 1 to 4. In this example, it’s 4&nbsp;1&nbsp;3. The player writes one clue for each number, in that order. Players take turns at this.</p>
+        <p>The code is three numbers from 1 to 4. In this example, it’s 4&nbsp;1&nbsp;3. The player writes one clue for each number, in that order. Players take turns at this.</p>
+        <p>The game suggests three numbers, and the player can change them. A number can be used twice, like 1&nbsp;1&nbsp;2. Numbers you leave out must be in your next code: after 1&nbsp;1&nbsp;2, it must have a 3 and a 4.</p>
       </section>
       <section>
         <h3>Read your own team's clues</h3>
@@ -45,7 +46,7 @@ export function HowToPlay() {
       </section>
       <section>
         <h3>Fair clues</h3>
-        <p>A clue is about what the word means, not how it is spelled, how long it is or which number it has. Use one word, in any language. Never use one of your secret words, and never use the same clue twice.</p>
+        <p>A clue is about what the word means, not how it is spelled, how long it is or which number it has. Use one word, in any language. Never use one of your secret words or a part of it, like “marine” for Submarine. Nearly the same letters are not allowed either, like “cream” for Dream. Never use the same clue twice.</p>
       </section>
       <p className="teams"><Symbol team="m" /> {TEAM.m} <Symbol team="i" /> {TEAM.i}</p>
     </div>

@@ -86,7 +86,7 @@ function Half({ team, round, start, view }: Pick<PlayProps, 'view'> & { team: Te
       <div className="row"><h2 className="who"><Symbol team={team} />{OWN[team]} code</h2>
         {half.clues && <span>Clues by {half.giver === view.you ? 'you' : nameOf(view, half.giver)}</span>}</div>
       <div className="trio">
-        {half.code.map((d, k) => <div key={d} style={at(start + k * STEP)}><Coin digit={d} team={team} big /></div>)}
+        {half.code.map((d, k) => <div key={k} style={at(start + k * STEP)}><Coin digit={d} team={team} big /></div>)}
         {half.clues?.map((c, k) => <Fit key={k}>{c}</Fit>)}
       </div>
       <ul className="verdicts">

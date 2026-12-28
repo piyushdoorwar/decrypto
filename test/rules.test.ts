@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HOLD_TIME,
-  act, clueError, decide, endsAt, newRoom, sameWord, nextTick, skipAt, startProblem, tick, upgrade, view,
+  act, clueError, codeProblem, decide, endsAt, newRoom, sameWord, nextTick, skipAt, startProblem, tick, tooClose, upgrade, view,
   type Action, type GuessKind, type State, type Team,
 } from '../src/rules.ts';
 import { awards } from '../src/awards.ts';
@@ -268,16 +268,45 @@ test('RND-01 clue-giving rotates in a fixed order', () => {
   assert.deepEqual(seen.slice(3), seen.slice(0, 3));
 });
 
-test('RND-02 codes have three different digits and never repeat for a team', () => {
+test('RND-02 the game suggests a code of three different digits that has what was left out', () => {
   for (let seed = 0; seed < 30; seed++) {
     const t = new Table(undefined, seed).do('a', { type: 'setRounds', rounds: 6 }).begin();
     for (let k = 0; k < 6; k++) t.play().next();
     for (const team of ['m', 'i'] as const) {
       const codes = t.game.rounds.map(r => r.halves[team].code);
-      for (const c of codes) { assert.equal(new Set(c).size, 3); assert.ok(c.every(d => d >= 1 && d <= 4)); }
-      assert.equal(new Set(codes.map(c => c.join(''))).size, codes.length);
+      codes.forEach((c, k) => {
+        assert.equal(new Set(c).size, 3);
+        assert.equal(codeProblem(c, k ? [1, 2, 3, 4].filter(d => !codes[k - 1]!.includes(d)) : []), null);
+      });
     }
   }
+});
+
+test('RND-02 and RND-02a the clue-giver chooses, a digit counts twice at most, and left-out digits come next', () => {
+  const t = new Table().begin();
+  const clues = (n: number) => [`tide${n}`, `cloud${n}`, `brick${n}`];
+  const send = (team: 'm' | 'i', code: number[], n: number) => ({ type: 'sendClues' as const, clues: clues(n), code });
+  assert.deepEqual(t.see('a').game!.live!.must, { m: [], i: [] });
+  t.fails(t.giver('m'), send('m', [1, 1, 1], 1), /at most twice/);
+  t.fails(t.giver('m'), send('m', [1, 2, 0], 1), /three numbers/);
+  t.do(t.giver('m'), send('m', [1, 1, 2], 1)).do(t.giver('i'), send('i', [4, 1, 3], 1));
+  assert.deepEqual(t.round.halves.m.code, [1, 1, 2]);
+  assert.equal(t.see(t.guesser('m')).game!.live!.code, null, 'RND-03 teammates still do not see it');
+  t.lock('m', 'decode', [1, 1, 2]).lock('i', 'decode', [4, 1, 3]).next();
+  assert.equal(t.game.teams.m.misreads, 0, 'a repeated digit can be guessed');
+  for (const id of ['a', 'b']) assert.deepEqual(t.see(id).game!.live!.must, { m: [3, 4], i: [2] }, 'both teams are told');
+  t.fails(t.giver('m'), send('m', [1, 2, 3], 2), /must have 3 and 4 in it, because they were left out/);
+  t.fails(t.giver('i'), send('i', [4, 1, 3], 2), /must have 2 in it, because it was left out/);
+  t.do(t.giver('m'), send('m', [3, 4, 4], 2));
+  t.wait(3 * MIN).do('a', { type: 'skip' }); // Indigo sends nothing
+  t.lock('m', 'decode', [3, 4, 4]).lock('i', 'intercept', [3, 4, 4]).next();
+  assert.deepEqual(t.see('a').game!.live!.must, { m: [1, 2], i: [2] }, 'a round without clues does not count');
+});
+
+test('RND-06 a clue may not be close to a secret word', () => {
+  for (const [clue, word] of [['marine', 'Submarine'], ['sub', 'Submarine'], ['marina', 'Submarine'], ['Sub-Marine', 'Submarine'], ['cream', 'Dream'], ['dreams', 'Dream'], ['dram', 'Dream'], ['photocopy', 'Photograph'], ['neck', 'Necklace'], ['café', 'Cafes']] as const) assert.ok(tooClose(clue, word), `${clue} for ${word}`);
+  for (const [clue, word] of [['water', 'Submarine'], ['subway', 'Submarine'], ['sleep', 'Dream'], ['rat', 'Cat'], ['Oreo', 'Choreographer'], ['jewellery', 'Necklace'], ['mug', 'Smuggler'], ['पानी', 'Submarine']] as const) assert.ok(!tooClose(clue, word), `${clue} for ${word}`);
+  assert.match(clueError('marine', ['Dream', 'Submarine'], [])!, /too close to your word Submarine/);
 });
 
 test('RND-05 and RND-06 clue checks', () => {
@@ -380,10 +409,10 @@ test('RND-13 a lone guesser locks alone', () => {
   assert.equal(three.round.halves.m.decode.locked, true);
 });
 
-test('RND-14 a guess is three different digits from 1 to 4', () => {
+test('RND-14 a guess is three digits from 1 to 4, each at most twice', () => {
   const t = new Table().begin().clues();
   const id = t.guesser('m');
-  for (const digits of [[1, 1, 2], [1, 2, 5], [1, 2], [1, 2, 0], [1.5, 2, 3], 'abc' as never, null as never]) {
+  for (const digits of [[1, 1, 1], [1, 2, 5], [1, 2], [1, 2, 0], [1.5, 2, 3], 'abc' as never, null as never]) {
     assert.throws(() => t.do(id, { type: 'lock', kind: 'decode', digits }), { name: 'RuleError' });
   }
 });
@@ -612,7 +641,7 @@ test('TECH-04 whole games of random play never send a phone something secret', (
         const r = g.rounds.at(-1);
         if (live && r) {
           assert.deepEqual(live.code, r.halves[p.team].giver === p.id ? r.halves[p.team].code : null);
-          assert.ok(!text.includes('usedCodes'));
+          assert.ok(!text.includes('"interceptions"'));
           if (t.state.phase === 'clues') {
             assert.equal(live.clues, null);
             for (const t of ['m', 'i'] as const) {

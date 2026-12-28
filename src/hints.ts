@@ -59,7 +59,7 @@ Petrol: pump, fuel, litre, car, queue
 Helmet: safety, head, biker, batsman, fine
 Traffic: jam, signal, horn, Bengaluru, rush-hour
 Moon: tide, night, Chandrayaan, crescent, Armstrong
-Rainbow: seven, colours, arc, rain, VIBGYOR
+Rainbow: seven, colours, arc, monsoon, VIBGYOR
 Thunder: loud, storm, clouds, rumble, Thor
 Desert: camel, sand, Thar, oasis, dunes
 Volcano: lava, erupt, ash, Pompeii, crater
@@ -117,7 +117,7 @@ Puppet: strings, kathputli, Pinocchio, hand, control
 Magician: wand, rabbit, abracadabra, tricks, hat
 Orchestra: conductor, violins, symphony, baton, musicians
 Microphone: singer, stage, mute, karaoke, loud
-Cricket: bat, Sachin, wicket, IPL, insect
+Cricket: bat, Sachin, stumps, IPL, insect
 Football: goal, Messi, kick, referee, FIFA
 Chess: king, checkmate, Anand, board, sixty-four
 Kite: Uttarayan, string, fly, wind, manjha
@@ -176,12 +176,12 @@ Fountain: coins, Trevi, pen, plaza, spray
 Elevator: lift, floors, buttons, stuck, up
 Balcony: view, railing, flat, Romeo, plants
 Basement: below, parking, underground, storage, cellar
-Rooftop: terrace, chhat, top, stargazing, kites
+Rooftop: terrace, chhat, tank, stargazing, kites
 Umbrella: rain, black, Rihanna, open, monsoon
 Spectacles: eyes, Gandhi, frame, reading, vision
 Turban: pagdi, Sikh, wrapped, head, royal
 Slipper: chappal, flip-flop, Cinderella, foot, bathroom
-Necklace: jewellery, pearls, neck, mangalsutra, gold
+Necklace: jewellery, pearls, bride, mangalsutra, gold
 Pocket: jeans, keys, money, kangaroo, hanky
 Button: shirt, press, hole, sew, click
 Zipper: jeans, stuck, YKK, bag, fly
@@ -231,7 +231,7 @@ Calendar: dates, months, wall, January, Mayan
 Map: Google, directions, treasure, atlas, route
 Letter: alphabet, post, love, write, envelope
 Poem: rhyme, Tagore, verse, stanza, haiku
-Signature: cheque, autograph, sign, bank, style
+Signature: cheque, autograph, pen, bank, style
 Homework: school, evening, copy, teacher, sums
 Blackboard: chalk, classroom, duster, writing, dark
 Certificate: degree, framed, proof, course, birth
@@ -244,7 +244,7 @@ Eyebrow: thread, raise, Frida, arch, face
 Shoulder: bag, shrug, cold, pads, joint
 Moustache: Virappan, twirl, wax, Dali, handlebar
 Fever: thermometer, Paracetamol, hot, shivering, temperature
-Bandage: wound, wrap, Band-Aid, mummy, injury
+Bandage: wound, wrap, plaster, mummy, injury
 Vaccine: injection, Covid, polio, immunity, dose
 Medicine: tablet, chemist, bitter, cure, syrup
 Sneeze: achoo, cold, tissue, dust, bless-you
@@ -377,7 +377,7 @@ Gift: wrapping, surprise, birthday, box, bow
 Cake: candles, slice, icing, bakery, birthday
 Crowd: stadium, pushing, station, packed, mob
 Taxi: meter, Uber, driver, Ola, cab
-Invitation: card, RSVP, wedding, envelope, invited
+Invitation: card, RSVP, wedding, envelope, guests
 Guest: visitor, atithi, doorbell, hotel, welcome
 Mask: Covid, carnival, hidden, Zorro, surgeon
 Clock: tick, hands, wall, hours, cuckoo

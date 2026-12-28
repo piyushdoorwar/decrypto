@@ -1,5 +1,5 @@
 // What the practice bots do next (BOT-02 to BOT-05). They run in the room, so they need no sign-in.
-import { clueError, other, TEAMS, usedClues, type Action, type Game, type Player, type State, type Team } from './rules.ts';
+import { clueError, codeProblem, mustHave, other, TEAMS, usedClues, type Action, type Game, type Player, type State, type Team } from './rules.ts';
 import { HINTS } from './hints.ts';
 
 const DECODES = 0.85;
@@ -41,7 +41,7 @@ export function botMove(s: State, random: () => number): Move | null {
         if (guess.proposedBy) return { id: helper.id, action: { type: 'lock', kind, digits: guess.digits } };
         if (people(team).some(may)) continue; // BOT-03: a person decides
         const right = random() < (kind === 'decode' ? DECODES : INTERCEPTS);
-        return { id: helper.id, action: { type: 'lock', kind, digits: right ? half.code : wrongCode(half.code, random) } };
+        return { id: helper.id, action: { type: 'lock', kind, digits: right ? half.code : wrongCode(half.code, mustHave(g.rounds.slice(0, -1).map(r => r.halves[kind === 'decode' ? team : other(team)])), random) } };
       }
       return null;
     case 'naming': {
@@ -66,9 +66,10 @@ export function botMove(s: State, random: () => number): Move | null {
 
 function pick<T>(items: readonly T[], random: () => number): T { return items[Math.floor(random() * items.length)]!; }
 
-function wrongCode(code: readonly number[], random: () => number): number[] {
-  const spare = [1, 2, 3, 4].find(d => !code.includes(d))!;
-  return pick([[code[1]!, code[0]!, code[2]!], [code[0]!, code[2]!, code[1]!], [spare, code[1]!, code[2]!], [code[0]!, spare, code[2]!]], random);
+/** One that could be right, but is not (RND-14). */
+function wrongCode(code: readonly number[], must: readonly number[], random: () => number): number[] {
+  const all = [1, 2, 3, 4].flatMap(a => [1, 2, 3, 4].flatMap(b => [1, 2, 3, 4].map(c => [a, b, c])));
+  return pick(all.filter(c => codeProblem(c, must) === null && c.some((d, k) => d !== code[k])), random);
 }
 
 export function writeClues(g: Game, team: Team, code: readonly number[], random: () => number): string[] {

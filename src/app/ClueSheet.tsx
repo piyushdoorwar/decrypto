@@ -19,7 +19,7 @@ export function ClueGrid({ game, side, onRound }: Pick<PlayProps, 'game'> & { si
         <div key={d}>
           <Coin digit={d} team={side} />
           <ul>{cluesFor(game, side, d).map(({ clue, round }) => (
-            <li key={round}>{onRound
+            <li key={clue}>{onRound
               ? <button onClick={() => onRound(round)} aria-label={`${clue}, round ${round}. Show the code`}><span className="word">{clue}</span><small>R{round}</small></button>
               : <><span className="word">{clue}</span><small>R{round}</small></>}</li>
           ))}</ul>
@@ -70,7 +70,7 @@ export function ClueSheet(play: PlayProps) {
         <section className="part" aria-live="polite">
           <h2 className="small">Round {shown.number}</h2>
           <div className="trio">
-            {shown[side].code.map(d => <Coin key={d} digit={d} />)}
+            {shown[side].code.map((d, k) => <Coin key={k} digit={d} />)}
             {shown[side].clues?.map(c => <span className="word" key={c}>{c}</span>)}
           </div>
           <p className="told"><Story round={shown} team={side} view={view} /></p>

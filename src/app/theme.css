@@ -233,6 +233,16 @@ h3 { margin: 0; font-size: var(--body); font-weight: 700; }
 .clue { display: grid; grid-template-columns: 72px minmax(0, 1fr); border-bottom: var(--line); }
 .clue:last-child { border: 0; }
 .clue > .coin { margin: 16px 12px; }
+.change { padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.change small { font-size: var(--label); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.numbers button { min-height: 48px; padding: 4px 8px; display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--ink); border-radius: 8px; }
+.numbers .fit { font-size: clamp(.75rem, calc((50cqi - 100px) / (var(--n) * .52)), var(--label)); }
+.numbers [aria-pressed=true] { background: var(--ink); color: var(--white); }
+.numbers :disabled { opacity: .4; }
+.all-words .out .coin { opacity: .4; }
+.all-words small { display: block; color: var(--wrong); font-size: var(--label); font-weight: 600; }
+.must { font-weight: 700; }
 .clue > div { padding: 16px 16px 16px 12px; border-left: 3px dotted var(--ink); }
 .clue .lab { margin-top: 8px; }
 .clue .field { font-stretch: 80%; }

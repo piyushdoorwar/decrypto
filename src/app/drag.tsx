@@ -8,18 +8,18 @@ const SLOP = 8;
 /** How far outside the ticket a drop still counts. */
 const REACH = 32;
 
-interface Hold { digit: number; pointer: number; startX: number; startY: number; moving: boolean }
+interface Hold { digit: number; from: number | null; pointer: number; startX: number; startY: number; moving: boolean }
 
 /**
  * Dragging and tapping coins (UI-15, UI-15a). A tap counts when the finger lifts, because browsers can
  * leave out the click that should follow a quick drag. Keyboards and screen readers still use the click.
  */
-export function useCoinDrag(onDrop: (digit: number, space: number) => void, team: Team, on: boolean) {
+export function useCoinDrag(onDrop: (digit: number, space: number, from: number | null) => void, team: Team, on: boolean) {
   const hold = useRef<Hold | null>(null);
   /** The click belonging to a touch already dealt with is ignored until then. */
   const ignoreUntil = useRef(0);
   const spaces = useRef<(HTMLElement | null)[]>([]);
-  const [at, setAt] = useState<{ digit: number; x: number; y: number; over: number | null } | null>(null);
+  const [at, setAt] = useState<{ digit: number; from: number | null; x: number; y: number; over: number | null } | null>(null);
 
   const stop = () => { hold.current = null; setAt(null); };
   // If the game pauses mid-drag, let go.
@@ -42,11 +42,12 @@ export function useCoinDrag(onDrop: (digit: number, space: number) => void, team
     return k < 0 ? null : k;
   };
 
-  const grip = (digit: number, onTap: () => void) => ({
+  /** `from` is the space a coin is in, or null for one of the four to choose from. */
+  const grip = (digit: number, onTap: () => void, from: number | null = null) => ({
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       ignoreUntil.current = 0;
       if (!on || !digit || !e.isPrimary || e.button !== 0) return;
-      hold.current = { digit, pointer: e.pointerId, startX: e.clientX, startY: e.clientY, moving: false };
+      hold.current = { digit, from, pointer: e.pointerId, startX: e.clientX, startY: e.clientY, moving: false };
       e.currentTarget.setPointerCapture(e.pointerId);
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
@@ -54,7 +55,7 @@ export function useCoinDrag(onDrop: (digit: number, space: number) => void, team
       if (!h || h.pointer !== e.pointerId) return;
       if (!h.moving && Math.hypot(e.clientX - h.startX, e.clientY - h.startY) < SLOP) return;
       h.moving = true;
-      setAt({ digit: h.digit, x: e.clientX, y: e.clientY, over: spaceAt(e.clientX, e.clientY) });
+      setAt({ digit: h.digit, from: h.from, x: e.clientX, y: e.clientY, over: spaceAt(e.clientX, e.clientY) });
     },
     onPointerUp: (e: PointerEvent<HTMLElement>) => {
       const h = hold.current;
@@ -63,7 +64,7 @@ export function useCoinDrag(onDrop: (digit: number, space: number) => void, team
       const space = h.moving ? spaceAt(e.clientX, e.clientY) : null;
       stop();
       if (!h.moving) onTap();
-      else if (space !== null) onDrop(h.digit, space);
+      else if (space !== null) onDrop(h.digit, space, h.from);
     },
     // The browser took over, for example to scroll.
     onPointerCancel: stop,
@@ -81,5 +82,5 @@ export function useCoinDrag(onDrop: (digit: number, space: number) => void, team
     </div>,
     document.body, // outside the page, so nothing around it can move or clip it
   );
-  return { ghost, over: at?.over ?? null, held: at?.digit ?? null, spaces, grip };
+  return { ghost, over: at?.over ?? null, held: at && { digit: at.digit, from: at.from }, spaces, grip };
 }

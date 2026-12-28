@@ -49,7 +49,7 @@ export function YourWords(play: PlayProps) {
       {swapMessage && <p className="word-request" role="status">{swapMessage}</p>}
       <WordTicket {...play} />
         <ol className="steps">
-          <li>Each round, one of you gives three clues. They stand for three of these words, in a secret order.</li>
+          <li>Each round, one of you gives three clues. Each clue is about one of these words, and the order is secret.</li>
           <li>From round 2, crack {OWN[team === 'm' ? 'i' : 'm']} code to win 1 point. If your team gets its own code wrong, they win 1 point.</li>
           <li>After {view.rounds} rounds, name {OWN[team === 'm' ? 'i' : 'm']} four words for {WORD_POINTS} points each. The most points wins.</li>
         </ol>
