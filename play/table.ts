@@ -114,8 +114,10 @@ export class Table {
 
   /** Makes every guess on the screen until nothing is left. `pick` decides the numbers for each code. */
   async guess(pick: (kind: 'decode' | 'intercept', side: 'm' | 'i') => number[]) {
-    for (let turn = 0; turn < 60; turn++) {
-      let left = false;
+    // Limited by time, not by looks: a button waiting for the room's answer can be looked at 60 times in a second.
+    const until = Date.now() + (process.env.CI ? 60_000 : 20_000);
+    while (Date.now() < until) {
+      let acted = false;
       for (const page of this.pages) {
         if (await page.getByText('Codes revealed', { exact: true }).count()) return;
         try {
@@ -123,7 +125,7 @@ export class Table {
           if (await confirm.isVisible()) {
             await inViewport(confirm, 'Confirm');
             await confirm.click({ timeout: 800 });
-            left = true;
+            acted = true;
             continue;
           }
           if (!await page.getByRole('button', { name: /^(Suggest this|Lock guess)$/ }).count()) continue;
@@ -131,21 +133,24 @@ export class Table {
           const kind = await page.getByRole('heading', { name: /^Which numbers/ }).count() ? 'decode' : 'intercept';
           for (const d of pick(kind, side)) {
             const coin = page.locator('.pick button').nth(d - 1);
-            if (await coin.isEnabled()) await coin.click({ timeout: 800 });
+            if (await coin.isEnabled()) {
+              await coin.click({ timeout: 800 });
+              acted = true;
+            }
           }
           const lock = page.getByRole('button', { name: /^(Suggest this|Lock guess)$/ });
           if (await lock.count() && await lock.isEnabled()) {
             await inViewport(lock, 'Lock or suggest guess');
             await lock.click({ timeout: 800 });
+            acted = true;
           }
-          left = true;
         } catch (error) {
           // The screen moved on under the finger. Look again.
           if (!(error instanceof errors.TimeoutError)) throw error;
-          left = true;
+          acted = true;
         }
       }
-      if (!left) await this.host.waitForTimeout(50);
+      if (!acted) await this.host.waitForTimeout(50);
     }
     const screens = await Promise.all(this.pages.map(async (p, k) => `${this.names[k]}: ${(await p.locator('body').innerText()).replace(/\s+/g, ' ')}`));
     assert.fail(`the guesses never finished\n${screens.join('\n')}`);
