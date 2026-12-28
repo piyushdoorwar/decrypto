@@ -1,5 +1,5 @@
 // One person and three practice bots, for two rounds.
-import { Table } from './table.ts';
+import { mustHave, Table } from './table.ts';
 
 const t = await Table.set('with-bots', 8806, 'development');
 try {
@@ -20,7 +20,8 @@ try {
   await t.shot(p, '2-bot-clues');
   for (const step of ['Which numbers', 'Crack']) {
     await p.getByRole('heading', { name: new RegExp(`^${step}`) }).waitFor({ timeout: 15_000 });
-    for (const d of [1, 2, 3]) await p.locator('.pick button').nth(d - 1).click();
+    const must = await mustHave(p);
+    for (const d of [...must, ...[1, 2, 3, 4].filter(x => !must.includes(x))].slice(0, 3)) await p.locator('.pick button').nth(d - 1).click();
     await p.getByRole('button', { name: /^(Suggest this|Lock guess)$/ }).click();
   }
   await p.getByText('Codes revealed', { exact: true }).waitFor({ timeout: 25_000 });

@@ -49,7 +49,7 @@ try {
   for (const p of [kabir, asha, sana]) await p.getByRole('button', { name: 'Ready', exact: true }).click();
 
   // UI-33: Enter sends the clues from a computer.
-  const words = async (p: Page) => { for (const k of [0, 1, 2]) await p.locator(`#clue-${k}`).fill(['necklace', 'magician', 'cardamom'][k]! + 'xyz'[t.n]); t.n++; };
+  const words = async (p: Page) => { for (const k of [0, 1, 2]) await p.locator(`#clue-${k}`).fill(['quibbling', 'dithering', 'vexations'][k]! + 'xyz'[t.n]); t.n++; };
   for (let round = 1; round <= 3; round++) {
     const givers = await t.givers();
     const code = Object.fromEntries(givers.map(g => [g.team, g.code])) as Record<'m' | 'i', number[]>;

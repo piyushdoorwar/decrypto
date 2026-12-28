@@ -32,11 +32,11 @@ try {
   const words = (await p.locator('.all-words .word').allInnerTexts()).map(w => w.trim());
   assert.equal(words.length, 4, 'all four words are shown');
   assert.equal(await p.getByText('Left out', { exact: true }).count(), 1);
-  await p.locator('#clue-0').fill('something');
+  await p.locator('#clue-0').fill('quibbling');
   await t.shot(p, '1-give-small');
   await setCode(p, [1, 1, 2]);
   assert.equal(await p.getByText('Left out', { exact: true }).count(), 2);
-  assert.equal(await p.locator('#clue-0').inputValue() === 'something', m.code[0] === 1, 'another number starts its clue again');
+  assert.equal(await p.locator('#clue-0').inputValue() === 'quibbling', m.code[0] === 1, 'another number starts its clue again');
   await p.getByText("Your team’s next code must have 3 and 4 in it.").waitFor();
   await row(p, 2).getByRole('button', { name: /Change it$/ }).click();
   assert.ok(await row(p, 2).locator('.numbers button').first().isDisabled(), 'a third 1 cannot be chosen');
@@ -45,7 +45,7 @@ try {
   // RND-06: the end of a word is refused, even one that was left out.
   await p.locator('#clue-0').fill(words[3]!.slice(-3));
   await p.locator('#clue-1').click();
-  await p.getByText(`That is too close to your word ${words[3]}. Try another.`).waitFor();
+  await p.getByText(/^That (is too close to|clue contains) your word /).waitFor(); // a word of three letters is contained whole
   await t.shot(p, '3-too-close');
   await p.reload();
   await p.locator('#clue-0').waitFor();
@@ -76,7 +76,7 @@ try {
   i = givers.find(g => g.team === 'i')!;
   assert.ok(m.code.includes(3) && m.code.includes(4), 'the suggestion follows the rule');
   await setCode(m.page, [3, 1, 1]);
-  for (const k of [0, 1, 2]) await m.page.locator(`#clue-${k}`).fill(`thing${k}`);
+  for (const k of [0, 1, 2]) await m.page.locator(`#clue-${k}`).fill(`quibbling${k}`);
   await m.page.getByText('The code must have 3 and 4 in it, because they were left out last time.').waitFor();
   assert.ok(await m.page.getByRole('button', { name: 'Send clues' }).isDisabled());
   await t.shot(m.page, '4-must');

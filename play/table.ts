@@ -253,4 +253,10 @@ export async function finalists(t: Table) {
   return { guessers, owners, words: (await owners[0]!.locator('.words .word').allInnerTexts()).map(w => w.trim()) };
 }
 
+/** RND-02a: the numbers the code being guessed must have, as this player is told. */
+export async function mustHave(page: Page): Promise<number[]> {
+  const line = page.locator('.must');
+  return await line.count() ? [...(await line.innerText()).matchAll(/[1-4]/g)].map(m => Number(m[0])) : [];
+}
+
 export const wrong = (c: number[]) => [c[1]!, c[0]!, c[2]!];

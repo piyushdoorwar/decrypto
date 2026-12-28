@@ -1,6 +1,6 @@
 // Dragging coins with a finger and with a mouse, mixed with tapping (UI-15, UI-15a).
 import assert from 'node:assert/strict';
-import { Table } from './table.ts';
+import { mustHave, Table } from './table.ts';
 
 const t = await Table.set('dragging', 8807);
 try {
@@ -79,6 +79,12 @@ try {
   await shows('214', 'a full guess can still be changed by dragging');
   await finger(await space(0), { x: 180, y: 640 });
   await shows('214', 'letting go elsewhere does not clear it');
+  if ((await mustHave(p)).includes(3)) { // 2 1 4 could not be the code then, and is refused
+    assert.ok(await p.getByRole('button', { name: 'Lock guess' }).isDisabled());
+    await p.locator('.slots button').first().tap();
+    await p.locator('.pick button').nth(2).tap();
+    await shows('314', 'the number the code must have');
+  }
   await p.getByRole('button', { name: 'Lock guess' }).tap();
   await p.getByRole('heading', { name: /^Crack/ }).waitFor();
   await finger(await coin(4), await space(0));
