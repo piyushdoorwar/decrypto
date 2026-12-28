@@ -251,6 +251,11 @@ test('SET-05 the first round starts when everyone is ready', () => {
   const early = new Table().do('a', { type: 'start' });
   early.fails('b', { type: 'begin' }, /Only the host/);
   assert.equal(early.do('a', { type: 'begin' }).state.phase, 'clues');
+  const asked = new Table().do('a', { type: 'start' }).do('b', { type: 'swapWords', request: null });
+  const words = asked.game.teams.i.words;
+  assert.equal(asked.do('a', { type: 'begin' }).state.phase, 'clues', 'an unanswered request on the other team does not hold the host up');
+  assert.equal(asked.game.teams.i.swapAskedBy, null);
+  assert.deepEqual(asked.game.teams.i.words, words);
 });
 
 // ---------- a round ----------

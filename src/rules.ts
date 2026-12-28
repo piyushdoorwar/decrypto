@@ -739,7 +739,7 @@ function apply(s: State, id: string, a: Action, env: Env) {
       during('words');
       hostOnly();
       running();
-      need(!TEAMS.some(t => g!.teams[t].swapAskedBy), 'Both teams must finish deciding on their words first.');
+      for (const t of TEAMS) g!.teams[t].swapAskedBy = null; // nor for an answer about new words
       startRound(s, env);
       return;
     }
